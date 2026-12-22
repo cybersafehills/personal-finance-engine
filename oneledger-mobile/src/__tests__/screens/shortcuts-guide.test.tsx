@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, AppState, Linking, Platform, StyleSheet } from "react-native";
 
 import AutomaticTracking from "@/app/(app)/shortcuts";
+import { TrackingExit } from "@/features/tracking/exit";
 import { redirectSystemPath } from "@/app/+native-intent";
 import { resetRouterMock, router } from "@/test/router-mock";
 
@@ -15,6 +16,7 @@ const mockSaveId = jest.fn();
 const mockClearId = jest.fn();
 const mockLoadDone = jest.fn();
 const mockSaveDone = jest.fn();
+const mockAgreed = { current: true };
 const mockPending = { current: null as null | { sessionId: string; expiresAtIso: string } };
 let iosVersion: jest.SpyInstance;
 const mockSettings = { url: "https://www.icloud.com/shortcuts/combined", bundled: false };
@@ -44,6 +46,8 @@ jest.mock("@/features/ios-shortcuts/store", () => ({
   loadPendingCheck: async () => mockPending.current,
   savePendingCheck: async (check: typeof mockPending.current) => { mockPending.current = check; },
   clearPendingCheck: async () => { mockPending.current = null; },
+  loadTrackingAgreed: async () => mockAgreed.current,
+  saveTrackingAgreed: async () => { mockAgreed.current = true; },
 }));
 
 const account = { id: "a1", name: "MTN MoMo", provider: "mtn_momo", workspaceId: "w1" };
@@ -60,6 +64,7 @@ beforeEach(() => {
   mockSettings.url = "https://www.icloud.com/shortcuts/combined";
   mockSettings.bundled = false;
   mockPending.current = null;
+  mockAgreed.current = true;
   mockSaveId.mockResolvedValue(undefined);
   iosVersion = jest.spyOn(Platform, "Version", "get");
   iosVersion.mockReturnValue("27.0");
@@ -104,6 +109,47 @@ async function toTurnOn() {
 
 /** The picture is hidden from screen readers, so it is looked up as hidden. */
 const inPicture = (id: string) => screen.queryAllByTestId(id, { includeHiddenElements: true }).length;
+
+describe("before setup: what is sent to OneLedger", () => {
+  beforeEach(() => { mockAgreed.current = false; });
+
+  it("says the text is sent, links to the policy, and starts nothing until the person agrees", async () => {
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText(/sends its text to OneLedger, to read the amount, who it was with and the date/)).toBeTruthy();
+    expect(screen.getByText(/We don’t keep the others/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add the shortcut" })).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name: "Read our Privacy Policy" }));
+    expect(router.push).toHaveBeenCalledWith("/privacy-policy");
+    await press("I agree, continue");
+    expect(await screen.findByRole("button", { name: "Add the shortcut" })).toBeTruthy();
+    expect(mockAgreed.current).toBe(true);
+  });
+
+  it("can be left with Not now, wherever setup was opened from", async () => {
+    const exit = jest.fn();
+    await render(<TrackingExit.Provider value={exit}><AutomaticTracking /></TrackingExit.Provider>);
+    await press("Not now");
+    expect(exit).toHaveBeenCalled();
+    expect(mockAgreed.current).toBe(false);
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("is asked before a half-finished setup goes on", async () => {
+    mockLoadId.mockResolvedValue("cred-9");
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("Before you start")).toBeTruthy();
+    expect(screen.queryByText("Check your shortcut")).toBeNull();
+    await press("I agree, continue");
+    expect(await screen.findByText("Check your shortcut")).toBeTruthy();
+  });
+
+  it("does not interrupt tracking that is already set up", async () => {
+    mockLoadId.mockResolvedValue("cred-9");
+    mockLoadDone.mockResolvedValue("cred-9");
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
+  });
+});
 
 describe("step 1: add the shortcut", () => {
   it("opens the one shortcut, then asks for confirmation", async () => {

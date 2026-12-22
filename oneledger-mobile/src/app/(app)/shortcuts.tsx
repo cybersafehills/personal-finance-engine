@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { AppState, Linking, Platform, View } from "react-native";
 
 import { Badge, Button, Card, Screen, StepWizard, Text } from "@/components/ds";
+import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import {
   IOS_TROUBLESHOOTING,
@@ -33,9 +34,11 @@ import {
   loadIosDeviceCredentialId,
   loadIosSetupDone,
   loadPendingCheck,
+  loadTrackingAgreed,
   saveIosDeviceCredentialId,
   saveIosSetupDone,
   savePendingCheck,
+  saveTrackingAgreed,
   type PendingCheck,
 } from "@/features/ios-shortcuts/store";
 import { ShortcutsWalkthrough } from "@/features/ios-shortcuts/ShortcutsWalkthrough";
@@ -50,6 +53,7 @@ import {
   type PairableAccount,
   type ShortcutDeliveryStatus,
 } from "@/features/pairing/pairing";
+import { useTrackingExit } from "@/features/tracking/exit";
 import { getMessages, useMessages } from "@/i18n/messages";
 import { config } from "@/lib/config";
 import { formatDateTime } from "@/lib/kigali-time";
@@ -109,10 +113,13 @@ async function findSetup(): Promise<{ id: string | null; check: PendingCheck | n
 type Step = IosGuideStep | "done";
 
 // Automatic Tracking on iPhone (ADR 0019 §9) in three steps: add the
-// shortcut, check it (which also connects this iPhone), turn it on.
+// shortcut, check it (which also connects this iPhone), turn it on. Every way
+// in opens this screen, so the notice about what is sent is asked here.
 export default function AutomaticTracking() {
   const m = useMessages();
+  const userId = useSessionUserId();
   const [step, setStep] = useState<Step>("add");
+  const [agreed, setAgreed] = useState(false);
   const [credentialId, setCredentialId] = useState<string | null>(null);
   const [pendingCheck, setPendingCheck] = useState<PendingCheck | null>(null);
   const [restoring, setRestoring] = useState(true);
@@ -125,6 +132,8 @@ export default function AutomaticTracking() {
   useEffect(() => {
     let active = true;
     void (async () => {
+      const said = await loadTrackingAgreed(userId);
+      if (active) setAgreed(said);
       try {
         const resumed = await withTimeout(async () => {
           const { id, check } = await findSetup();
@@ -153,7 +162,7 @@ export default function AutomaticTracking() {
     return () => {
       active = false;
     };
-  }, [restoreAttempt]);
+  }, [restoreAttempt, userId]);
 
   // While this screen is open a return from Shortcuts never rebuilds it, even
   // when no check is running.
@@ -181,6 +190,9 @@ export default function AutomaticTracking() {
     {restoreError ? <Button label={m.common.tryAgain} onPress={() => { setRestoreError(false); setRestoring(true); setRestoreAttempt((attempt) => attempt + 1); }} /> : null}
   </Screen>;
 
+  if (!agreed && step !== "done") {
+    return <ConsentStep onAgree={() => { setAgreed(true); void saveTrackingAgreed(userId); }} />;
+  }
   if (step === "add") return <AddStep onNext={() => setStep("check")} />;
   if (step === "check") {
     return <CheckStep pairedId={credentialId} pending={pendingCheck} onPaired={handlePaired} onPassed={handleChecked} onAddAgain={restart} />;
@@ -196,6 +208,30 @@ export default function AutomaticTracking() {
     );
   }
   return <AllSet credentialId={credentialId} onRestart={restart} onReview={() => setStep("turnOn")} />;
+}
+
+/** What leaves the phone, said before anything is set up. */
+function ConsentStep({ onAgree }: { onAgree: () => void }) {
+  const m = useMessages();
+  const words = m.connect.iphone.consent;
+  const exit = useTrackingExit();
+  return (
+    <Screen
+      footer={
+        <>
+          <Button label={m.connect.connectPhone.notNow} variant="secondary" size="pinned" fullWidth onPress={exit} />
+          <Button label={m.connect.connectPhone.agree} size="pinned" fullWidth onPress={onAgree} />
+        </>
+      }
+    >
+      <GuideAnchor id="recording-page">
+        <Text variant="title" accessibilityRole="header">{words.title}</Text>
+      </GuideAnchor>
+      <Text>{words.sent}</Text>
+      <Text color="textSecondary">{words.kept}</Text>
+      <Button label={m.common.privacyPolicy} accessibilityRole="link" variant="ghost" onPress={() => router.push("/privacy-policy")} />
+    </Screen>
+  );
 }
 
 function StepFrame({ step, footer, children }: { step: IosGuideStep; footer: ReactNode; children: ReactNode }) {

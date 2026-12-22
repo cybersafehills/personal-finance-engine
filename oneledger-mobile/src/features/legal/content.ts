@@ -5,7 +5,7 @@ export type LegalDocument = { title: string; updated: string; sections: { title:
 export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 export const PRIVACY_POLICY = {
   "title": "OneLedger Privacy Policy",
-  "updated": "21 December 2026",
+  "updated": "22 December 2026",
   "sections": [
     {
       "title": null,
@@ -192,7 +192,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "iPhone Shortcuts:",
-          "text": " iOS does not let the app read your messages. If you set up our Shortcut in Apple’s Shortcuts app, it sends the text of matching messages to your account. Delete the automation to stop it."
+          "text": " iOS does not let the app read your messages. If you set up our Shortcut in Apple’s Shortcuts app, it sends the text of each message containing “RWF” to OneLedger. We keep the ones we recognise as money messages in your account and do not keep the others. Delete the automation to stop it."
         },
         {
           "kind": "bullet",

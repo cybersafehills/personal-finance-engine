@@ -373,6 +373,12 @@ const en = {
     },
   },
   iphone: {
+    // Before any setup step. supabase/functions/capture/handler.ts keeps recognised messages and drops the rest.
+    consent: {
+      title: "Before you start",
+      sent: "When a message containing “RWF” arrives, your Shortcut sends its text to OneLedger, to read the amount, who it was with and the date.",
+      kept: "We keep the text of the money messages we recognise in your account. We don’t keep the others.",
+    },
     steps: { add: "Add the shortcut", check: "Check your shortcut", turnOn: "Turn on automatic tracking" },
     justNow: "just now",
     minutesAgo: (n: number) => `${n} minute${n === 1 ? "" : "s"} ago`,
@@ -1009,6 +1015,11 @@ const fr: typeof en = {
     },
   },
   iphone: {
+    consent: {
+      title: "Avant de commencer",
+      sent: "Quand un message contenant «\u00a0RWF\u00a0» arrive, votre raccourci envoie son texte à OneLedger, pour lire le montant, la personne ou l’entreprise, et la date.",
+      kept: "Nous gardons dans votre compte le texte des messages d’argent que nous reconnaissons. Nous ne gardons pas les autres.",
+    },
     steps: { add: "Ajouter le raccourci", check: "Vérifier le raccourci", turnOn: "Activer le suivi automatique" },
     justNow: "à l’instant",
     minutesAgo: (n) => `il y a ${n} ${n < 2 ? "minute" : "minutes"}`,
