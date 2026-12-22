@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { View } from "react-native";
 import { Badge, ProgressBar, Text } from "@/components/ds";
 import type { BudgetsResult } from "@/features/budgets/parse";
-import { totals, worstStatus, periodLabel } from "@/features/budgets/display";
+import { budgetsOn, totals, worstStatus, periodLabel } from "@/features/budgets/display";
 import { homeStatus, daysRemaining, daysLeftLabel } from "./display";
 import { HomeSection, HomeLink } from "./HomeCards";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
@@ -15,7 +15,7 @@ export function BudgetOutlook({ result, currency, now, error }: { result: Budget
   const { amountsHidden } = usePrivacy();
   const t = useMessages().activity.home;
   const day = kigaliDateKey(now.toISOString());
-  const budgets = result?.ok ? result.budgets.filter(b => b.currency === currency && b.periodStart <= day && b.periodEnd >= day).sort((a,b) => b.periodStart.localeCompare(a.periodStart) || a.id.localeCompare(b.id)) : [];
+  const budgets = result?.ok ? budgetsOn(result.budgets, day).filter(b => b.currency === currency) : [];
   const budget = budgets[0];
   const sum = budget ? totals(budget.allocations) : null;
   const status = budget ? homeStatus(worstStatus(budget.allocations)) : null;

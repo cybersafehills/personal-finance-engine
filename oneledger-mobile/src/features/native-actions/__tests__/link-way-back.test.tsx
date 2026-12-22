@@ -19,7 +19,7 @@ const APP = join(__dirname, "../../../app/(app)");
 const TABS = ["index", "transactions", "plan", "pay", "inbox", "more"];
 const PAGES = [
   "wallets", "pay-sheet", "pay-new", "request-new", "scan", "add-transaction", "requests", "referrals", "ussd/index",
-  "notifications", "shortcuts", "capture", "settings", "connect", "insights", "budgets", "goals", "bills", "transaction/[id]", "wallet/[id]", "request/[id]", "person/[id]",
+  "notifications", "shortcuts", "capture", "left-to-spend", "settings", "connect", "insights", "budgets", "goals", "bills", "transaction/[id]", "wallet/[id]", "request/[id]", "person/[id]",
 ];
 const Page = () => <Text>page</Text>;
 

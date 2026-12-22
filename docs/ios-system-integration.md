@@ -44,17 +44,29 @@ Wallets remains an intent and widget choice. Airtime replaced it in the ten auto
 | Small, medium, large, circular, inline and rectangular widgets | 17 | The small Home Screen widget rendered on the iOS 27.2 simulator and opened the signed-out app. Other families, gallery, VoiceOver, resizing, tint, Today View and StandBy require testing. |
 | Control Center and Lock Screen buttons | 18 | Four stateless controls generated. Gallery and app-process handoff require device tests. Per-control provider preferences remain open. |
 | Settings guide | Host minimum with flag | Version-conditional text. Verify layout and accessibility. English strings need localization review. |
-| Financial snapshots and interactive financial data | Undetermined | Deferred. No shared financial storage, widget network requests, balances, contacts, account identifiers or financial previews. |
+| Left to spend widget | 17 | Built 2026-12-22, see below. The only widget that holds an amount. Rendered on the iOS 27.2 simulator; hiding while locked needs a real iPhone. |
+| Other financial snapshots and interactive financial data | Undetermined | Deferred. No balances, contacts, transactions or widget network requests. |
 | Live Activities and Dynamic Island | Not applicable to current handoff | Deferred pending provider evidence. |
 | Monitoring | Host | No new telemetry. Review anonymized build and crash reports during pilot. Validate privacy before adding any event collection. |
 
-Static action widgets need no App Group or Keychain sharing. The timeline uses never because only the chosen action changes. Future wallet, spending, budget, goals, bills, recent activity and cash-flow summaries need approved App Group provisioning, explicit opt-in, verified aggregates, timestamp and expiry, account-bound protected snapshots, purge and reload on logout or switch, and device privacy validation. No sensitive display setting is offered in this release.
+Static action widgets need no App Group or Keychain sharing. The timeline uses never because only the chosen action changes. Future wallet, spending, goals, bills, recent activity and cash-flow summaries need approved App Group provisioning, explicit opt-in, verified aggregates, timestamp and expiry, account-bound protected snapshots, purge and reload on logout or switch, and device privacy validation.
+
+## Left to spend widget
+
+Shows what remains of the budget Home shows: small, medium, and two Lock Screen sizes. It is off until the person turns it on in Settings, Left to spend, for one Space on one iPhone.
+
+- **Its own extension.** `OneLedgerBudget` (bundle ID `<app>.budget`, source in `plugins/ios-budget-widget.cjs`) carries `com.apple.developer.default-data-protection` = `NSFileProtectionComplete`. iOS then shows the placeholder, which has no amount, while the phone is locked. The setting covers a whole extension, so the action widgets stay in theirs and cannot read the figures.
+- **One file.** `modules/oneledger-widget` writes `left-to-spend.json` to the App Group `group.<app>`: complete file protection, no backup. It holds the formatted amount, total, up to three categories, the end date, the time of the figures and an opaque person and Space ID. The widget never goes online.
+- **Cleared** when turned off, on sign-out or an ended session, and on a Space change. An answer that arrives after that is dropped. With amounts hidden in OneLedger the file holds no amount.
+- **Freshness.** It updates while the app is open. A figure from an earlier day shows its date, and nothing is shown after the budget's last day.
+- **Before the next build.** EAS must register `<app>.budget` and the App Group, and add App Groups and Data Protection to the profiles. This needs an Apple sign-in once.
+- **Check on a real iPhone.** The amount is hidden while locked, on the Lock Screen, in Today View and in StandBy, and comes back after unlocking. A tap opens Budgets, or the Left to spend page when it is off. Also check tinted and clear Home Screens and larger text.
 
 ## Build, validation and rollback
 
 1. From `oneledger-mobile`, install the locked dependencies with `npm ci`.
 2. Run `node --test plugins/tests/system-actions.check.mjs plugins/tests/native-actions.check.cjs`, `npm run typecheck`, `npm run lint` and `npm test -- --runInBand`. Check Android links, pairing, capture, authentication, onboarding, paywall, lock overlay, notification links, settings and account switches.
-3. For a disposable development checkout set ONELEDGER_IOS_ACTIONS=1 for config resolution and native build. Use npx expo prebuild --platform ios and pod install in ios on macOS. The extension is added at pod installation. Inspect the generated workspace in Xcode 26 or newer. Confirm a single embedded OneLedgerActions.appex, matching versions, correct dependency order, extension-safe compilation, host-only App Shortcuts and successful metadata extraction. Repeat pod install to check idempotence. Build Debug simulator and Release archive. Expo Go cannot load this extension.
+3. For a disposable development checkout set ONELEDGER_IOS_ACTIONS=1 for config resolution and native build. Use npx expo prebuild --platform ios and pod install in ios on macOS. The extension is added at pod installation. Inspect the generated workspace in Xcode 26 or newer. Confirm one embedded OneLedgerActions.appex and one OneLedgerBudget.appex, matching versions, correct dependency order, extension-safe compilation, host-only App Shortcuts and successful metadata extraction. Repeat pod install to check idempotence. Build Debug simulator and Release archive. Expo Go cannot load this extension.
 4. Before device distribution verify the team, extension identifier me.oneledger.app.actions, separate development and distribution provisioning, archive signatures and EAS extension metadata. Use the same flag in local and remote development build environments. Registration and signing changes require owner authorization. Keep production off. Never deliver a flag-enabled JS update to an incompatible binary.
 5. To disable native surfaces, unset the flag and regenerate in a fresh checkout. Rebuild and verify the extension is absent.
 
@@ -72,7 +84,7 @@ Exercise every P0 action on cold, warm, background, locked, logged-out, expired,
 | AC02, 04, 14, 15, 21 | Verified and passing for isolated logic only | Node route, gate, reset, replay and expiry tests. End-to-end navigation and lifecycle untested. |
 | AC05, 18 | Source review only | Fixed navigation inputs, no native financial submission or completion. Provider tests outstanding. |
 | AC08, 09, 10, 19 | Blocked | Generated action views and enum choices require rendering, configuration and accessibility checks. |
-| AC11, 12, 16, 17 | Not applicable to action-only build | Financial snapshots and provider status are deferred. |
+| AC11, 12, 16, 17 | Written for the action-only build | Only the Left to spend snapshot has been added since; provider status is deferred. |
 | AC13 | Verified and passing for generator checks only | No financial fields in generated views. Device privacy testing outstanding. |
 | AC20, 22, 23 | Partial | Baseline and opt-in prebuild, JS regression suite, and full Release simulator build passed. Signed archive and broader runtime regressions remain open. |
 | AC24 | Partial | Setup and rollback documented. Pilot monitoring remains open. |

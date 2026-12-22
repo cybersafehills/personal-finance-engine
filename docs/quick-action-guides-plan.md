@@ -53,7 +53,7 @@ Design: `oneledger-mobile/design-previews/quick-actions-redesign.html`. The guid
 - Names: "Scan to pay", "Record expense", "Wallets". Siri phrases are unchanged.
 - Buy airtime replaces Review bills in the large widget and Open wallets in the ten automatic App Shortcuts.
 - The small widget has two buttons, Send and USSD by default. Both can be changed by editing the widget, and the same two lead the medium and large sizes.
-- "Left to spend" (budget widget) is a later build. It needs an App Group, opt-in, redaction while locked, a last-updated time, and clearing on sign-out and Space change.
+- "Left to spend" (budget widget) was built on 22 December, with its own page and walkthrough at `/left-to-spend`. See `ios-system-integration.md`.
 
 ### Simulator results, 22 December (iOS 27.2, Xcode 27.3, Release, signed out)
 

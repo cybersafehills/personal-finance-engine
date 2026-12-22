@@ -42,6 +42,9 @@ it("App Experience: dashboard and Express shortcuts are explicit and outrank the
   expect(routes.nativeActionPath("oneledger://actions/dashboard")).toBe("/?open=home");
   expect(routes.nativeActionPath("oneledger://actions/express")).toBe("/pay");
   expect(routes.nativeActionPath("oneledger://pay")).toBe("/pay");
+  // The Left to spend widget opens these.
+  expect(routes.nativeActionPath("oneledger://left-to-spend")).toBe("/left-to-spend");
+  expect(routes.nativeActionPath("oneledger://actions/budgets")).toBe("/budgets");
   routes.receiveNativeAction("oneledger://actions/dashboard");
   expect(routes.takePendingNativeAction()).toBe("/?open=home");
   // Still known after the target was opened, so the launch never jumps away from it.

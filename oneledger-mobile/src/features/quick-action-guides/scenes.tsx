@@ -117,6 +117,23 @@ function SmallWidget({ w, second = "ussd", size = 87 }: { w: Words; second?: "us
   );
 }
 
+/** The Left to spend widget (plugins/ios-budget-widget.cjs), with sample amounts. */
+function BudgetWidget({ w, size = 87 }: { w: Words; size?: number }) {
+  return (
+    <View style={[styles.widget, { width: size, height: size, borderRadius: size * 0.22, padding: size * 0.1, justifyContent: "space-between" }]}>
+      <View>
+        <T size={size * 0.095} color={c.muted}>{w.budget.title}</T>
+        <T size={size * 0.17} weight="semibold">{w.phone.amount84}</T>
+        <T size={size * 0.085} color={c.muted}>{w.phone.ofTotal}</T>
+      </View>
+      <View style={{ gap: size * 0.04 }}>
+        <View style={{ height: size * 0.055, borderRadius: size, backgroundColor: c.line }}><View style={{ width: "34%", height: "100%", borderRadius: size, backgroundColor: c.olive }} /></View>
+        <T size={size * 0.085} color={c.muted}>{w.phone.daysToGo}</T>
+      </View>
+    </View>
+  );
+}
+
 const Torch = () => <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M8 3h8v4l-2 3v11h-4V10L8 7zM8 7h8" stroke={c.paper} strokeWidth={2} strokeLinejoin="round" fill="none" /></Svg>;
 const Dim = () => <View style={[styles.fill, { backgroundColor: c.shade }]} />;
 
@@ -247,6 +264,40 @@ const customise: Scene = {
   touch: tap(150, 432),
 };
 
+const addWidget: Scene = {
+  id: "add-widget",
+  draw: (w) => (
+    <Home editing>
+      <Menu style={{ left: 14, top: 38 }} rows={[{ label: w.phone.addWidget, icon: "plus-square", hot: true }, { label: w.phone.customize, icon: "sliders" }]} />
+    </Home>
+  ),
+  touch: tap(124, 64),
+};
+
+/** iOS's widget gallery, open on OneLedger; `page` is the dot of the size being shown. */
+function Gallery({ w, page = 0, children }: { w: Words; page?: number; children: ReactNode }) {
+  return (
+    <Wallpaper><StatusBar />
+      <Sheet title="Widgets"><Search />
+        <View style={{ alignItems: "center", gap: 12, paddingTop: 8 }}>
+          {children}
+          <View style={{ flexDirection: "row", gap: 5 }}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: i === page ? c.ink : c.line }} />)}</View>
+        </View>
+        <View style={[styles.wide, styles.hot, { marginTop: 14 }]}><T size={11} weight="semibold">{w.phone.placeWidget}</T></View>
+      </Sheet>
+    </Wallpaper>
+  );
+}
+
+/** How to add Left to spend, on its own page (app/(app)/left-to-spend.tsx). */
+export const BUDGET_SCENES: Scene[] = [
+  { id: "home", draw: () => <Home />, touch: hold(108, 312) },
+  addWidget,
+  { id: "budget-gallery", draw: (w) => <Gallery w={w} page={3}><BudgetWidget w={w} size={122} /></Gallery>, touch: tap(178, 304) },
+  { id: "budget-placed", draw: (w) => <Home editing widget={<BudgetWidget w={w} />} />, touch: tap(192, 34) },
+  { id: "budget-widget", draw: (w) => <Home widget={<BudgetWidget w={w} />} /> },
+];
+
 /** One picture per step, in the same order as the words in i18n/areas/quickActions.ts. */
 export const SCENES = {
   shortcuts: {
@@ -303,30 +354,8 @@ export const SCENES = {
   screens: {
     home: [
       { id: "home", draw: () => <Home />, touch: hold(108, 312) },
-      {
-        id: "add-widget",
-        draw: (w) => (
-          <Home editing>
-            <Menu style={{ left: 14, top: 38 }} rows={[{ label: w.phone.addWidget, icon: "plus-square", hot: true }, { label: w.phone.customize, icon: "sliders" }]} />
-          </Home>
-        ),
-        touch: tap(124, 64),
-      },
-      {
-        id: "gallery",
-        draw: (w) => (
-          <Wallpaper><StatusBar />
-            <Sheet title="Widgets"><Search />
-              <View style={{ alignItems: "center", gap: 12, paddingTop: 8 }}>
-                <SmallWidget w={w} size={122} />
-                <View style={{ flexDirection: "row", gap: 5 }}>{[c.ink, c.line, c.line].map((color, i) => <View key={i} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: color }} />)}</View>
-              </View>
-              <View style={[styles.wide, styles.hot, { marginTop: 14 }]}><T size={11} weight="semibold">{w.phone.placeWidget}</T></View>
-            </Sheet>
-          </Wallpaper>
-        ),
-        touch: tap(178, 304),
-      },
+      addWidget,
+      { id: "gallery", draw: (w) => <Gallery w={w}><SmallWidget w={w} size={122} /></Gallery>, touch: tap(178, 304) },
       { id: "placed", draw: (w) => <Home editing widget={<SmallWidget w={w} />} />, touch: tap(192, 34) },
       { id: "widget", draw: (w) => <Home widget={<SmallWidget w={w} />} />, touch: tap(42, 82) },
       sendPage,

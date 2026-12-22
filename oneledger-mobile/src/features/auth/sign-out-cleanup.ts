@@ -1,4 +1,5 @@
 import { endGreeting } from "@/features/brand/signin-greeting";
+import { closeWidget } from "@/features/budget-widget/native";
 import { clearDraft } from "@/features/growth/draft";
 import { clearPendingCheck } from "@/features/ios-shortcuts/store";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
@@ -24,6 +25,7 @@ export async function clearLocalUserState(): Promise<void> {
   clearSenderPhotos();
   takeAfterSetupRoute();
   clearNativeActions();
+  closeWidget();
   await Promise.allSettled([clearDraft(), clearSavedCodes(), clearPendingCheck(), releasePushToken(), clearShownNotifications()]);
   // Not awaited: a dead connection must not hold up sign-out. Retried until it works.
   void flushPushRevocations();
