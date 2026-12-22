@@ -6,7 +6,8 @@ describe("task guide structure and progress", () => {
     expect(definitions[0].id).toBe("orientation"); expect(definitions[0].steps).toHaveLength(3);
     for (const guide of definitions) {
       expect(guide.steps.length).toBeGreaterThanOrEqual(2);
-      expect(guide.steps.length).toBeLessThanOrEqual(4);
+      // An animated tutorial plays by itself on one page, so it may take more steps.
+      if (!guide.page) expect(guide.steps.length).toBeLessThanOrEqual(4);
       expect(GUIDE_GROUPS).toContain(guide.group);
       expect(new Set(guide.steps.map(step => step.id)).size).toBe(guide.steps.length);
     }
@@ -19,8 +20,11 @@ describe("task guide structure and progress", () => {
     expect(definitions.find(g => g.id === "details")!.steps).toHaveLength(2);
   });
   it("uses device-appropriate recording setup without installing or enabling anything", () => {
-    expect(guideDefinitions(true).find(g => g.id === "recording")!.steps[1].route).toBe("/shortcuts");
-    expect(definitions.find(g => g.id === "recording")!.steps[1].route).toBe("/connect");
+    const [iphone, android] = [guideDefinitions(true), definitions].map(list => list.find(g => g.id === "recording")!);
+    // An animated tutorial on its own page: it shows setup, and its button opens the real thing.
+    for (const guide of [iphone, android]) expect(guide.page).toBe("/tutorial/recording");
+    expect(iphone.steps.map(s => s.id)).toEqual(android.steps.map(s => s.id));
+    expect(iphone.steps[3].body).not.toBe(android.steps[3].body);
   });
   it("discards corrupt state and reads stable task progress without adopting a long-tour position", () => {
     for (const raw of ["null", "{", JSON.stringify({version:2})]) expect(readGuides(raw)).toEqual(emptyGuides());

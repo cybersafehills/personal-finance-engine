@@ -9,6 +9,7 @@ import growth from "../areas/growth";
 import recurring from "../areas/recurring";
 import balance from "../areas/balance";
 import quickActions from "../areas/quickActions";
+import tutorials from "../areas/tutorials";
 import { COMPANY_LINE } from "../../../../web/shared/company";
 
 // The English words: the source every other language is checked against. A French or
@@ -31,6 +32,7 @@ const en = {
   recurring: recurring.en,
   balance: balance.en,
   quickActions: quickActions.en,
+  tutorials: tutorials.en,
   common: {
     companyLine: COMPANY_LINE,
     back: "Back",
@@ -80,7 +82,7 @@ const en = {
     phone: { title: "Add your mobile number", sub: "It completes your profile. It does not switch on automatic recording.", cta: "Save my number", skip: "Add it later" },
     preferences: { title: "How should your money read?", sub: "Set from your country. Change anything that looks wrong.", cta: "Looks right" },
     lock: { title: "Keep it for your eyes only", sub: "Ask for your face, fingerprint or passcode when OneLedger opens.", cta: "Turn on app lock", skip: "Not now" },
-    ready: { title: "You've reached camp", sub: "Your profile so far. Automatic recording can wait until you want it.", cta: "See my plan options" },
+    ready: { title: "You've reached camp", sub: "This is your profile so far.", cta: "See my plan options" },
     plans: { title: "Choose how far to climb", sub: "List prices. Checkout isn't available yet, so nothing is charged.", cta: "Continue to my finances" },
   } as Record<
     "welcome" | "value" | "intent" | "challenges" | "goals" | "habits" | "providers" | "account" | "verify" | "name" | "phone" | "preferences" | "lock" | "ready" | "plans",
@@ -281,13 +283,12 @@ const en = {
     lockFailed: "App lock was not turned on. Try again, or choose Not now.",
     readyTitle: (name: string) => `${name}, you've reached camp`,
     continueToFinances: "Continue to my finances",
-    setUpRecording: "Set up automatic recording",
     usingItFor: "Using it for",
     appLock: "App lock",
     on: "On",
     off: "Off",
     accountTitle: "Which account are your messages for?",
-    accountSub: "Automatic recording reads MTN MoMo messages in RWF. Add that account now; others can follow.",
+    accountSub: "Automatic Tracking reads MTN MoMo messages in RWF. Add that account now; others can follow.",
     addAccount: "Add account and continue",
     skipForNow: "Skip for now",
     accountName: "Account name",

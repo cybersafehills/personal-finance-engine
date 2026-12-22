@@ -8,10 +8,10 @@ import { useLock } from "@/features/lock/LockProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { usePromptTurn } from "@/features/prompts/prompt-queue";
 import { deviceStore } from "@/lib/device-store";
-import { GUIDE_REVISION, guideDefinitions, guideStepIndex, nextStepIndex, stepMatchesPath, type GuideStep } from "./definitions";
+import { GUIDE_REVISION, guideDefinitions, guideStepIndex, nextStepIndex, progressFor, stepMatchesPath, type GuideStep } from "./definitions";
 import { GuidesContext, type Anchor } from "./context";
 import { GuideOverlay } from "./GuideOverlay";
-import { emptyGuides, guideStorageKey, readGuides, type GuideId, type GuideState, type Rect } from "./model";
+import { emptyGuides, guideStorageKey, isNewAccount, readGuides, type GuideId, type GuideState, type Rect } from "./model";
 
 function navigateGuideRoute(route: string, currentPath: string) {
   const destination: Href = route === "/transactions"
@@ -23,18 +23,18 @@ function navigateGuideRoute(route: string, currentPath: string) {
   if (["/pay-sheet", "/connect"].includes(currentPath) && route !== currentPath) router.dismissTo(destination);
   else router.navigate(destination);
 }
+const isNewAccountNow = (createdAt: string | undefined) => isNewAccount(createdAt, Date.now());
 /** The part of the guide being shown, `from` up to but not including `end`: a page's own card shows only that page. */
 type Running = { id: GuideId; index: number; from: number; end: number };
-const progressFor = (steps: GuideStep[], index: number, status: "paused" | "completed") => ({ status, step: index, revision: GUIDE_REVISION, stepId: steps[index].id });
 
 export function GuidesProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
   if (!session) return children;
-  return <UserGuidesProvider key={session.user.id} userId={session.user.id}>{children}</UserGuidesProvider>;
+  return <UserGuidesProvider key={session.user.id} userId={session.user.id} createdAt={session?.user.created_at}>{children}</UserGuidesProvider>;
 }
 /** A page whose title is in the native header has nothing of its own to highlight: the step is about the whole page. */
 const WHOLE_PAGE: Rect = { x: 0, y: 0, width: 0, height: 0 };
-function UserGuidesProvider({ userId, children }: { userId: string; children: ReactNode }) {
+function UserGuidesProvider({ userId, createdAt, children }: { userId: string; createdAt?: string; children: ReactNode }) {
   const pathname = usePathname();
   const pathRef = useRef(pathname);
   useEffect(() => { pathRef.current = pathname; }, [pathname]);
@@ -119,6 +119,11 @@ function UserGuidesProvider({ userId, children }: { userId: string; children: Re
   const start = useCallback((id: GuideId, replay = false, here = false) => {
     if (!ready || blocked) return;
     const definition = definitions.find(guide => guide.id === id)!;
+    // Its own page plays it and keeps its place (saveStep). The welcome is left for later.
+    if (definition.page) {
+      Keyboard.dismiss(); pause(); setNotice(null);
+      navigate(definition.page); return;
+    }
     let index = guideStepIndex(definition, stateRef.current.progress[id], replay);
     // Re-select a currently accessible record after resuming away from its detail page.
     if (!definition.steps[index].route && !stepMatchesPath(definition.steps[index], pathRef.current)) {
@@ -139,7 +144,14 @@ function UserGuidesProvider({ userId, children }: { userId: string; children: Re
     const route = definition.steps[index].route;
     // Already on the page: opening it again would clear its search and filters.
     if (route && !(here && route === pathRef.current)) navigate(route);
-  }, [ready, blocked, definitions, update, navigate]);
+  }, [ready, blocked, definitions, update, navigate, pause]);
+  const saveStep = useCallback((id: GuideId, index: number) => {
+    const before = stateRef.current.progress[id];
+    if (before?.status === "completed" && before.revision === GUIDE_REVISION) return;
+    const { steps } = definitions.find(guide => guide.id === id)!;
+    if (!steps[index]) return;
+    update(previous => ({ ...previous, progress: { ...previous.progress, [id]: progressFor(steps, index, index === steps.length - 1 ? "completed" : "paused") } }));
+  }, [definitions, update]);
   const offerWelcome = useCallback(() => {
     if (!ready || blocked) return;
     Keyboard.dismiss(); setRunning(null); setTarget(null); setMode("welcome");
@@ -261,7 +273,7 @@ function UserGuidesProvider({ userId, children }: { userId: string; children: Re
     : missing ? current?.missing ?? words.provider.skipBody
       : !target ? words.provider.saved : currentStep?.body ?? "";
 
-  return <GuidesContext.Provider value={{ ready, state, definitions, active: !!running || !!mode, notice, register, start, offerWelcome, coversPage, pause, dismissSuggestion }}>
+  return <GuidesContext.Provider value={{ ready, state, definitions, active: !!running || !!mode, notice, isNew: isNewAccountNow(createdAt), register, start, offerWelcome, coversPage, pause, saveStep, dismissSuggestion }}>
     <View style={{ flex: 1 }} accessibilityElementsHidden={overlayVisible} importantForAccessibility={overlayVisible ? "no-hide-descendants" : "auto"}>{children}</View>
     {visible ? <GuideOverlay
       visible={overlayVisible} onShow={() => { presented.current = true; }} onDismiss={flushNavigation}
