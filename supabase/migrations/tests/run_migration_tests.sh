@@ -1249,10 +1249,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Partner self-service (20270406000000): six console_partner_enquiry_* / _invite_* RPCs, console_assert-gated;
 # the partner_portal_* functions are service_role only. 320 + 6 = 326.
 # 20270407000000 adds console_partner_link_email_begin/_sent. 326 + 2 = 328.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "328" ]; then
-  pass "authenticated holds EXECUTE on exactly the 328 functions expected, no more"
+# 20270412000200 takes credit_release away from authenticated (credit_release_for is service_role only): 327.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "327" ]; then
+  pass "authenticated holds EXECUTE on exactly the 327 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 328 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 327 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
