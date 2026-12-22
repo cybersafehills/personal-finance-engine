@@ -192,7 +192,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "iPhone Shortcuts:",
-          "text": " iOS does not let the app read your messages. If you set up our Shortcut in Apple’s Shortcuts app, it sends the text of each message containing “RWF” to OneLedger. We keep the ones we recognise as money messages in your account and do not keep the others. Delete the automation to stop it."
+          "text": " iOS does not let the app read your messages. If you set up our Shortcut in Apple’s Shortcuts app, it sends the text of each message containing “RWF” to OneLedger. We keep the ones we recognise as money messages in your account and do not keep the others. Delete the Shortcut and its automation to stop sending. Where the app offers Disconnect this iPhone, it also stops us accepting them."
         },
         {
           "kind": "bullet",
@@ -329,7 +329,7 @@ export const PRIVACY_POLICY = {
 } as LegalDocument;
 export const PRIVACY_CHOICES = {
   "title": "Privacy choices and account deletion",
-  "updated": "16 December 2026",
+  "updated": "22 December 2026",
   "sections": [
     {
       "title": "Delete your OneLedger account",
@@ -385,7 +385,7 @@ export const PRIVACY_CHOICES = {
         {
           "kind": "bullet",
           "term": "",
-          "text": "iPhone message capture: delete the automation in Apple’s Shortcuts app."
+          "text": "iPhone message capture: delete OneLedger Capture and its automation in Apple’s Shortcuts app. Where the app offers it, also use Disconnect this iPhone, in Automatic Tracking."
         },
         {
           "kind": "bullet",

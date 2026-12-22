@@ -207,7 +207,9 @@ export function PrivacyPolicy() {
             messages. If you set up our Shortcut in Apple&rsquo;s Shortcuts app,
             it sends the text of each message containing &ldquo;RWF&rdquo; to
             OneLedger. We keep the ones we recognise as money messages in your
-            account and do not keep the others. Delete the automation to stop it.
+            account and do not keep the others. Delete the Shortcut and its
+            automation to stop sending. Where the app offers Disconnect this
+            iPhone, it also stops us accepting them.
           </li>
           <li>
             <strong>Alerts:</strong> off until you turn them on. An alert&rsquo;s

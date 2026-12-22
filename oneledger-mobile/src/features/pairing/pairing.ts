@@ -171,6 +171,28 @@ export async function getDeviceStatus(
   };
 }
 
+/**
+ * Turns off the key this iPhone's Shortcut holds; false when that could not be
+ * confirmed. The server's rotation revokes it for good and puts a key nobody
+ * holds in its place: only a hash made here, whose secret never existed. The
+ * connection must keep that slot, because pairing again replaces the active key.
+ * After revoke_connector_installation a new pairing would get a key that the
+ * capture endpoint always refuses.
+ */
+export async function disconnectIphone(deviceCredentialId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const hash = Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, "0")).join("");
+  const { error } = await supabase.rpc("rotate_device_credential", {
+    p_device_credential_id: deviceCredentialId,
+    p_credential_hash: hash,
+    p_credential_prefix: "pfe_none",
+  });
+  if (!error) return true;
+  // Already turned off, here or on the web.
+  const device = await getDeviceStatus(deviceCredentialId).catch(() => undefined);
+  return device?.status === "revoked";
+}
+
 /** Creates a pairing session for `account` and redeems it on this phone. */
 export async function connectThisPhone(
   account: PairableAccount,

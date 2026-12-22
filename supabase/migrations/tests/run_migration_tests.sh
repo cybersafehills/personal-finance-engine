@@ -6481,6 +6481,35 @@ else
 fi
 rm -f $ARTIFACT_DIR/pfe_pair_repair.log
 
+# "Disconnect this iPhone" in the mobile app (disconnectIphone in
+# features/pairing/pairing.ts): the owner rotates the phone's key to a hash
+# nobody holds a secret for. The old key must stop working at once, someone
+# else must not be able to do it, and pairing the phone again must work.
+DC_OWNER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('disconnect-owner@example.com') returning id;" | head -1)"
+DC_WS="$(psql -d pfe_rls -t -A -c "select w.id from public.workspaces w join public.workspace_memberships m on m.workspace_id = w.id where m.user_id = '$DC_OWNER' and w.kind = 'personal';" | head -1)"
+DC_ACCOUNT="$(psql -d pfe_rls -t -A -c "set role service_role; insert into public.accounts (workspace_id, financial_source_id, name, provider, currency) values ('$DC_WS', null, 'Disconnect account', 'mtn_momo', 'RWF') returning id;" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+dc_pair() { # $1 = number for the token, $2 = number for the key; prints the credential id
+  as_user "$DC_OWNER" "select public.create_device_pairing_session('mtn_momo_sms_v1', 'mtn_momo', '$DC_WS', 'My iPhone', '$(printf '%064d' "$1")', 'olp_dc01', '$DC_ACCOUNT', null);" >/dev/null
+  psql -d pfe_rls -t -A -c "set role service_role; select device_credential_id from public.consume_device_pairing_session('$(printf '%064d' "$1")', '$(printf '%064d' "$2")', 'pfe_dc01', '1.0.0', 'ios', 'My iPhone');" | grep -Eo '[0-9a-f-]{36}' | head -1
+}
+dc_works() { # how many live routes the key opens: 1 or 0
+  psql -d pfe_rls -t -A -c "set role service_role; select count(*) from public.resolve_canonical_ingestion_credential('$(printf '%064d' "$1")');" | grep -E '^[0-9]+$' | head -1
+}
+DC_CRED="$(dc_pair 7201 7301)"
+DC_BEFORE="$(dc_works 7301)"
+DC_ROTATE="select public.rotate_device_credential('$DC_CRED', '$(printf '%064d' 7302)', 'pfe_none');"
+as_user "$PAIR_OTHER" "$DC_ROTATE" >/dev/null 2>&1 || true
+DC_OTHER="$(dc_works 7301)"
+as_user "$DC_OWNER" "$DC_ROTATE" >/dev/null
+DC_AFTER="$(dc_works 7301)|$(psql -d pfe_rls -t -A -c "select status from public.device_credentials where id = '$DC_CRED';")"
+dc_pair 7202 7303 >/dev/null
+DC_AGAIN="$(dc_works 7303)|$(dc_works 7302)|$(dc_works 7301)"
+if [ "$DC_BEFORE/$DC_OTHER/$DC_AFTER/$DC_AGAIN" = "1/1/0|revoked/1|0|0" ]; then
+  pass "Device pairing: disconnecting an iPhone turns its key off, only for its owner, and the phone can be paired again"
+else
+  fail "Device pairing: iPhone disconnect is wrong (before=$DC_BEFORE other=$DC_OTHER after=$DC_AFTER again=$DC_AGAIN)"
+fi
+
 # Manual "Connect a device" on an already-connected account (20270101000000).
 # Before: create_ingestion_connection_dual_write always re-ran first-time
 # enrollment, so connector_stage_b_preflight raised source_already_attached and

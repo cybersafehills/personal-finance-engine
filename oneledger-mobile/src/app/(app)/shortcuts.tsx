@@ -2,7 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import * as ExpoLinking from "expo-linking";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { AppState, Linking, Platform, View } from "react-native";
+import { Alert, AppState, Linking, Platform, View } from "react-native";
 
 import { Badge, Button, Card, Screen, StepWizard, Text } from "@/components/ds";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
@@ -31,6 +31,7 @@ import { onShortcutReturn, SHORTCUT_RETURN_PATHS } from "@/features/ios-shortcut
 import {
   clearIosDeviceCredentialId,
   clearPendingCheck,
+  clearTrackingAgreed,
   loadIosDeviceCredentialId,
   loadIosSetupDone,
   loadPendingCheck,
@@ -45,6 +46,7 @@ import { ShortcutsWalkthrough } from "@/features/ios-shortcuts/ShortcutsWalkthro
 import { AccountPicker } from "@/features/pairing/AccountPicker";
 import { marked } from "@/features/pairing/marked";
 import {
+  disconnectIphone,
   getDeviceStatus,
   getPairingSessionStatus,
   getShortcutDeliveryStatus,
@@ -110,7 +112,7 @@ async function findSetup(): Promise<{ id: string | null; check: PendingCheck | n
   return { id: await loadIosDeviceCredentialId(true), check: null };
 }
 
-type Step = IosGuideStep | "done";
+type Step = IosGuideStep | "done" | "disconnected";
 
 // Automatic Tracking on iPhone (ADR 0019 §9) in three steps: add the
 // shortcut, check it (which also connects this iPhone), turn it on. Every way
@@ -184,12 +186,23 @@ export default function AutomaticTracking() {
     setStep("add");
   }
 
+  function disconnected() {
+    void clearIosDeviceCredentialId();
+    void clearPendingCheck();
+    void clearTrackingAgreed();
+    setCredentialId(null);
+    setPendingCheck(null);
+    setAgreed(false);
+    setStep("disconnected");
+  }
+
   if (restoring || restoreError) return <Screen>
     <Text variant="heading">{m.connect.tracking.title}</Text>
     <Text accessibilityRole={restoreError ? "alert" : undefined}>{restoreError ? m.connect.iphone.loadFailed : m.connect.iphone.loadingSetup}</Text>
     {restoreError ? <Button label={m.common.tryAgain} onPress={() => { setRestoreError(false); setRestoring(true); setRestoreAttempt((attempt) => attempt + 1); }} /> : null}
   </Screen>;
 
+  if (step === "disconnected") return <Disconnected />;
   if (!agreed && step !== "done") {
     return <ConsentStep onAgree={() => { setAgreed(true); void saveTrackingAgreed(userId); }} />;
   }
@@ -207,7 +220,7 @@ export default function AutomaticTracking() {
       />
     );
   }
-  return <AllSet credentialId={credentialId} onRestart={restart} onReview={() => setStep("turnOn")} />;
+  return <AllSet credentialId={credentialId} onRestart={restart} onReview={() => setStep("turnOn")} onDisconnected={disconnected} />;
 }
 
 /** What leaves the phone, said before anything is set up. */
@@ -597,14 +610,39 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** The key is off. Only the person can remove the Shortcut itself, so say how. */
+function Disconnected() {
+  const m = useMessages();
+  const words = m.connect.iphone;
+  const exit = useTrackingExit();
+  const [failed, setFailed] = useState(false);
+  return (
+    <Screen
+      footer={
+        <>
+          <Button label={words.openShortcuts} variant="secondary" size="pinned" fullWidth onPress={() => void open(SHORTCUTS_APP_URL).then((ok) => setFailed(!ok))} />
+          <Button label={m.common.done} size="pinned" fullWidth onPress={exit} />
+        </>
+      }
+    >
+      <Text variant="title" accessibilityRole="header">{words.trackingOff}</Text>
+      <Text>{words.disconnect.done}</Text>
+      <Text color="textSecondary">{marked(words.disconnect.removeShortcut)}</Text>
+      {failed ? <Problem>{words.openShortcutsFailed}</Problem> : null}
+    </Screen>
+  );
+}
+
 function AllSet({
   credentialId,
   onRestart,
   onReview,
+  onDisconnected,
 }: {
   credentialId: string | null;
   onRestart: () => void;
   onReview: () => void;
+  onDisconnected: () => void;
 }) {
   const { colors } = useTheme();
   const m = useMessages();
@@ -616,6 +654,24 @@ function AllSet({
   const [statusError, setStatusError] = useState(false);
   const [checking, setChecking] = useState(!!credentialId);
   const [checkAttempt, setCheckAttempt] = useState(0);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnectFailed, setDisconnectFailed] = useState(false);
+
+  async function disconnect(id: string) {
+    setDisconnecting(true);
+    setDisconnectFailed(false);
+    const ok = await withTimeout(() => disconnectIphone(id)).catch(() => false);
+    setDisconnecting(false);
+    if (ok) onDisconnected();
+    else setDisconnectFailed(true);
+  }
+
+  function confirmDisconnect(id: string) {
+    Alert.alert(words.disconnect.question, words.disconnect.body, [
+      { text: m.common.cancel, style: "cancel" },
+      { text: words.disconnect.confirm, style: "destructive", onPress: () => void disconnect(id) },
+    ]);
+  }
 
   useEffect(() => {
     if (!credentialId) return;
@@ -700,6 +756,10 @@ function AllSet({
           <Button label={words.reviewLast} variant="secondary" fullWidth onPress={onReview} />
         </Card>
       ) : null}
+      {credentialId && !disconnected ? (
+        <Button label={words.disconnect.action} variant="ghost" loading={disconnecting} onPress={() => confirmDisconnect(credentialId)} />
+      ) : null}
+      {disconnectFailed ? <Problem>{words.disconnect.failed}</Problem> : null}
     </Screen>
   );
 }

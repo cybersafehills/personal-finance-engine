@@ -558,6 +558,15 @@ const en = {
     hideHelp: "Hide help",
     notWorking: "Not working?",
     reviewLast: "Review the last step",
+    disconnect: {
+      action: "Disconnect this iPhone",
+      question: "Disconnect this iPhone?",
+      body: "OneLedger will stop accepting messages from this iPhone. Your transactions stay.",
+      confirm: "Disconnect",
+      failed: "Couldn’t disconnect this iPhone. Check your internet and try again.",
+      done: "This iPhone is disconnected. OneLedger no longer accepts its messages.",
+      removeShortcut: "The shortcut is still on your iPhone and may still try to send. To remove it, open Apple’s Shortcuts app and delete **OneLedger Capture**, and its automation if you made one.",
+    },
   },
   sync: {
     title: "Sync",
@@ -1198,6 +1207,15 @@ const fr: typeof en = {
     hideHelp: "Masquer l’aide",
     notWorking: "Un problème\u00a0?",
     reviewLast: "Revoir la dernière étape",
+    disconnect: {
+      action: "Déconnecter cet iPhone",
+      question: "Déconnecter cet iPhone\u00a0?",
+      body: "OneLedger n’acceptera plus les messages de cet iPhone. Vos transactions restent.",
+      confirm: "Déconnecter",
+      failed: "Impossible de déconnecter cet iPhone. Vérifiez votre connexion Internet et réessayez.",
+      done: "Cet iPhone est déconnecté. OneLedger n’accepte plus ses messages.",
+      removeShortcut: "Le raccourci est encore sur votre iPhone et peut encore essayer d’envoyer. Pour l’enlever, ouvrez l’app Raccourcis d’Apple et supprimez **OneLedger Capture**, ainsi que son automatisation si vous en avez créé une.",
+    },
   },
   sync: {
     title: "Synchronisation",

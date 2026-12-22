@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, AppState, Linking, Platform, StyleSheet } from "react-native";
+import { AccessibilityInfo, Alert, AppState, Linking, Platform, StyleSheet } from "react-native";
 
 import AutomaticTracking from "@/app/(app)/shortcuts";
 import { TrackingExit } from "@/features/tracking/exit";
@@ -11,6 +11,7 @@ const mockStartPairing = jest.fn();
 const mockPairingStatus = jest.fn();
 const mockDeviceStatus = jest.fn();
 const mockDeliveryStatus = jest.fn();
+const mockDisconnect = jest.fn();
 const mockLoadId = jest.fn();
 const mockSaveId = jest.fn();
 const mockClearId = jest.fn();
@@ -34,6 +35,7 @@ jest.mock("@/features/pairing/pairing", () => ({
   listPairableAccounts: () => mockListAccounts(),
   startPairingSession: (account: unknown) => mockStartPairing(account),
   getPairingSessionStatus: (id: string) => mockPairingStatus(id),
+  disconnectIphone: (id: string) => mockDisconnect(id),
   getDeviceStatus: (id: string) => mockDeviceStatus(id),
   getShortcutDeliveryStatus: (id: string) => mockDeliveryStatus(id),
 }));
@@ -48,6 +50,7 @@ jest.mock("@/features/ios-shortcuts/store", () => ({
   clearPendingCheck: async () => { mockPending.current = null; },
   loadTrackingAgreed: async () => mockAgreed.current,
   saveTrackingAgreed: async () => { mockAgreed.current = true; },
+  clearTrackingAgreed: async () => { mockAgreed.current = false; },
 }));
 
 const account = { id: "a1", name: "MTN MoMo", provider: "mtn_momo", workspaceId: "w1" };
@@ -60,7 +63,7 @@ const runUrl = (input: string) =>
 beforeEach(() => {
   jest.useFakeTimers();
   resetRouterMock();
-  [mockListAccounts, mockStartPairing, mockPairingStatus, mockDeviceStatus, mockDeliveryStatus, mockLoadId, mockSaveId, mockClearId, mockLoadDone, mockSaveDone].forEach((m) => m.mockReset());
+  [mockListAccounts, mockStartPairing, mockPairingStatus, mockDeviceStatus, mockDeliveryStatus, mockDisconnect, mockLoadId, mockSaveId, mockClearId, mockLoadDone, mockSaveDone].forEach((m) => m.mockReset());
   mockSettings.url = "https://www.icloud.com/shortcuts/combined";
   mockSettings.bundled = false;
   mockPending.current = null;
@@ -563,5 +566,47 @@ describe("coming back later", () => {
     mockDeviceStatus.mockResolvedValue({ ...active, status: "revoked" });
     await render(<AutomaticTracking />);
     expect(await screen.findByText("I already have it")).toBeTruthy();
+  });
+});
+
+describe("disconnecting this iPhone", () => {
+  /** Opens the question and answers it with the button named. */
+  async function answer(button: string) {
+    mockLoadId.mockResolvedValue("cred-9");
+    mockLoadDone.mockResolvedValue("cred-9");
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await render(<AutomaticTracking />);
+    await press("Disconnect this iPhone");
+    expect(mockDisconnect).not.toHaveBeenCalled();
+    const choice = alert.mock.calls[0][2]!.find((b) => b.text === button)!;
+    await act(async () => { choice.onPress?.(); });
+  }
+
+  it("asks first, turns the key off on the server, then says how to remove the Shortcut", async () => {
+    mockDisconnect.mockResolvedValue(true);
+    await answer("Disconnect");
+    expect(mockDisconnect).toHaveBeenCalledWith("cred-9");
+    expect(await screen.findByText("Tracking is off")).toBeTruthy();
+    expect(screen.getByText(/The shortcut is still on your iPhone/)).toBeTruthy();
+    expect(mockClearId).toHaveBeenCalled();
+    expect(mockAgreed.current).toBe(false);
+    await press("Open Shortcuts");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://");
+    await press("Done");
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it("does nothing on Cancel", async () => {
+    await answer("Cancel");
+    expect(mockDisconnect).not.toHaveBeenCalled();
+    expect(screen.getByText("You’re all set")).toBeTruthy();
+  });
+
+  it("keeps the connection on this phone when the server did not turn the key off", async () => {
+    mockDisconnect.mockResolvedValue(false);
+    await answer("Disconnect");
+    expect(await screen.findByText(/Couldn’t disconnect this iPhone/)).toBeTruthy();
+    expect(mockClearId).not.toHaveBeenCalled();
+    expect(screen.getByText("You’re all set")).toBeTruthy();
   });
 });
