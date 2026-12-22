@@ -1,3 +1,4 @@
+import { resetLocaleForTests, setLocale } from "@/i18n";
 import { PRODUCTS } from "../../../../../web/shared/billing/products";
 import { billingVersion } from "../billing";
 import { createAppleStore, type NativeStore, type StoreTransaction } from "../apple-store";
@@ -32,6 +33,7 @@ const open = async (native = phone(), products: typeof PRODUCTS = registered) =>
   return { store, native };
 };
 
+afterEach(() => resetLocaleForTests());
 beforeEach(() => {
   jest.clearAllMocks(); order.length = 0;
   intent = reply(200, { ok: true, appAccountToken: "token-1", appleProductId: "x" });
@@ -127,7 +129,7 @@ describe("buying", () => {
     });
     it("says the payment is held, not that the plan changes at renewal, when the server stored nothing", async () => {
       submit = reply(200, { ok: true, status: "skipped", detail: "sandbox_space_not_allowed" });
-      expect(await (await open(running())).store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/couldn't add it to this Space/) });
+      expect(await (await open(running())).store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/test payment.*no real money.*plan hasn't changed/) });
     });
     it("says the subscription belongs to another account", async () => {
       submit = reply(409, { ok: false, error: "belongs_to_another_account" });
@@ -167,6 +169,41 @@ describe("buying", () => {
     done({ status: "cancelled" });
     await first;
     expect(native.purchase).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("when the server does not give the plan", () => {
+  // Paid at Apple. Finished only when the server answered for good; otherwise it is sent again.
+  it.each([
+    ["a test payment in a Space not set up for tests", reply(200, { ok: true, status: "skipped", detail: "sandbox_space_not_allowed" }), /test payment/, true],
+    ["test payments switched off", reply(200, { ok: true, status: "skipped", detail: "sandbox_disabled" }), /test payment/, true],
+    ["a payment kept for review", reply(200, { ok: true, status: "skipped", detail: "no_account_token" }), /Contact support/, true],
+    ["another account's payment", reply(409, { ok: false, error: "belongs_to_another_account" }), /different OneLedger account/, false],
+    ["a payment it cannot verify", reply(422, { ok: false, error: "rejected", message: "That purchase couldn't be verified." }), /couldn't check it.*don't buy again/, false],
+    ["two-step verification owed", reply(403, { ok: false, error: "mfa_required" }), /two-step verification.*Restore purchases/, false],
+    ["selling switched off meanwhile", reply(404, { ok: false, error: "not_found" }), /won't be charged again/, false],
+    ["a server fault", reply(500, { ok: false, error: "server_error" }), /won't be charged again/, false],
+    ["too many requests", reply(429, { ok: false, error: "rate_limited" }), /won't be charged again/, false],
+  ])("explains %s, and finishes only what is settled", async (_n, answer, text, finished) => {
+    submit = answer;
+    const { store, native } = await open();
+    expect(await store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(text) });
+    expect(native.finish).toHaveBeenCalledTimes(finished ? 1 : 0);
+  });
+  it("adds the plan through Restore once the Space can take test payments", async () => {
+    submit = reply(200, { ok: true, status: "skipped", detail: "sandbox_space_not_allowed" });
+    const { store } = await open(phone({ entitlements: jest.fn(async () => [tx()]) }));
+    expect(await store.restore()).toMatchObject({ restored: false, message: expect.stringMatching(/test payment/) });
+    submit = reply(200, { ok: true, status: "applied" });
+    expect(await store.restore()).toMatchObject({ restored: true });
+  });
+  it.each(["not_found", "product_unavailable", "apple_account_in_use", "forbidden", "plan_space_type_unavailable", "already_subscribed", "access_already_granted", "subscribed_elsewhere"])("says %s in French before Apple is asked", async code => {
+    setLocale("fr", { persist: false });
+    intent = reply(409, { ok: false, error: code, message: "English sentence" });
+    const { store, native } = await open();
+    const result = await store.purchase(VIP, "s");
+    expect(result).toMatchObject({ status: "failed", message: expect.stringMatching(/Espace|formule|abonnement/) });
+    expect(native.purchase).not.toHaveBeenCalled();
   });
 });
 
