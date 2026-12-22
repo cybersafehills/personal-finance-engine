@@ -13,8 +13,12 @@ import {
   scheduleDeletion,
   type DeletionResult,
 } from "@/features/account/api";
+import { rememberDeletion } from "@/features/auth/offline-data";
+import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { saveExport } from "@/features/account/save-export";
 import { config } from "@/lib/config";
+import { useOffline } from "@/offline/offline-context";
+import { unsentCount } from "@/offline/outbox";
 import { radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { getMessages, useMessages } from "@/i18n/messages";
@@ -36,6 +40,12 @@ export default function DeleteAccount() {
   const [exportNote, setExportNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<"change" | "export" | null>(null);
   const working = useRef(false);
+  const userId = useSessionUserId();
+  const unsent = unsentCount(useOffline().summary);
+
+  // The date is kept on this phone, so the offline copy goes when the account does.
+  const known = result?.ok ? result.state : null;
+  useEffect(() => { if (userId && known) void rememberDeletion(userId, known.scheduledFor); }, [userId, known]);
 
   const load = useCallback(async () => {
     setResult(null);
@@ -84,6 +94,7 @@ export default function DeleteAccount() {
     <Screen contentStyle={styles.content}>
       <Stack.Screen options={{ title: t.title, headerTitle: "", headerStyle: { backgroundColor: colors.background } }} />
       {children}
+      {unsent > 0 ? <Text color="attention" accessibilityRole="alert">{t.unsent(unsent)}</Text> : null}
       {error ? <Text color="danger" accessibilityRole="alert">{error}</Text> : null}
     </Screen>
   );

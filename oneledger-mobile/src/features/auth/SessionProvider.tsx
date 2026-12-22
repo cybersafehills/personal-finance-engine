@@ -18,6 +18,7 @@ import { cleanCode, codeErrorMessage, isSignupCode, registrationErrorMessage, va
 import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
 import { clearStoredSession, OFFLINE_START_WAIT_MS, readStoredSession, storedMfaRequired } from "./stored-session";
+import { confirmLosing, removeAfterServerSignOut, removeOfflineData, unsentEntries } from "./offline-data";
 import { clearLocalUserState } from "./sign-out-cleanup";
 import { disablePush } from "@/features/push/push";
 import { withTimeout } from "@/lib/with-timeout";
@@ -75,6 +76,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [startupError, setStartupError] = useState<string | null>(null);
   const [openedOffline, setOpenedOffline] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
+
+  // Whose data is on this phone, for the clean-up when the session ends.
+  const userRef = useRef<string | null>(null);
+  useEffect(() => { if (session) userRef.current = session.user.id; }, [session]);
 
   // After Sign out, only a new sign-in may bring a session. Ending the old one can outlast the
   // time sign-out waits for it, and a late token refresh would otherwise show the account again.
@@ -143,6 +148,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           restored = true;
           setMfaRequired(false);
           await clearLocalUserState();
+          await removeAfterServerSignOut(stored.user.id);
         } else {
           setStartupError(getMessages().account.session.restoreFailed);
         }
@@ -163,6 +169,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setMfaRequired(false);
           // Also reached when the server ends the session (no sign-out tap).
           void clearLocalUserState();
+          if (!signedOut.current && userRef.current) void removeAfterServerSignOut(userRef.current);
+          userRef.current = null;
         }
       },
     );
@@ -292,6 +300,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Entries still waiting to be sent exist only here. Leaving would lose them, so ask first.
+    const userId = userRef.current;
+    const unsent = userId ? await withTimeout(() => unsentEntries(userId), SIGN_OUT_STEP_TIMEOUT_MS).catch(() => null) : null;
+    if (unsent && !(await confirmLosing(unsent))) return;
     signedOut.current = true;
     try {
       // While still signed in: stop pushes to this phone for this account.
@@ -307,7 +319,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSession(null);
       setOpenedOffline(false);
       setMfaRequired(false);
+      userRef.current = null;
     }
+    // After the app has let go of it. Not counted means not agreed to: then it stays, encrypted.
+    if (userId && unsent !== null) await removeOfflineData(userId, unsent);
   }, []);
 
   const value = useMemo(

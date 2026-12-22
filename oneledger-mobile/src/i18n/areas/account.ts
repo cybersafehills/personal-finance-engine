@@ -278,6 +278,7 @@ const en = {
     signIn: "Please sign in again.",
     mfa: "Finish two-step verification first.",
     tooMany: "Too many tries. Wait a minute and try again.",
+    unsent: (n: number) => `${n === 1 ? "1 entry is" : `${n} entries are`} saved only on this phone. Connect to the internet to send ${n === 1 ? "it" : "them"} before you export or delete.`,
   },
   region: {
     title: "Regional preferences",
@@ -552,6 +553,10 @@ const en = {
     heldTitle: "Your account is saved",
     held: "OneLedger isn't open yet. We'll email you when it opens. You don't need to do anything now.",
     confirmFirst: "Confirm your email first, with the code we sent you.",
+    unsentTitle: "Some entries haven't been sent",
+    unsentBody: (n: number) => `${n === 1 ? "1 entry is" : `${n} entries are`} saved only on this phone. If you sign out now, you will lose ${n === 1 ? "it" : "them"}. To keep ${n === 1 ? "it" : "them"}, stay signed in and connect to the internet.`,
+    unsentStay: "Stay signed in",
+    unsentLeave: "Sign out and lose them",
     noAuthenticator: "Couldn't find your authenticator. Sign in again.",
     rateLimited: "Couldn't verify the code right now. Wait a moment and try again.",
     noMatch: "That code didn't match. Try again.",
@@ -840,6 +845,7 @@ const fr: typeof en = {
     signIn: "Veuillez vous reconnecter.",
     mfa: "Terminez d'abord la vérification en deux étapes.",
     tooMany: "Trop de tentatives. Patientez une minute et réessayez.",
+    unsent: (n) => `${n === 1 ? "1 opération n'est enregistrée" : `${n} opérations ne sont enregistrées`} que sur ce téléphone. Connectez-vous à Internet pour ${n === 1 ? "l'envoyer" : "les envoyer"} avant d'exporter ou de supprimer.`,
   },
   region: {
     title: "Préférences régionales",
@@ -1110,6 +1116,12 @@ const fr: typeof en = {
     heldTitle: "Votre compte est enregistré",
     held: "OneLedger n'est pas encore ouvert. Nous vous enverrons un e-mail à l'ouverture. Vous n'avez rien à faire pour le moment.",
     confirmFirst: "Confirmez d'abord votre e-mail avec le code que nous vous avons envoyé.",
+    unsentTitle: "Des opérations n'ont pas été envoyées",
+    unsentBody: (n) => n === 1
+      ? "1 opération n'est enregistrée que sur ce téléphone. Si vous vous déconnectez maintenant, vous la perdrez. Pour la garder, restez connecté et connectez-vous à Internet."
+      : `${n} opérations ne sont enregistrées que sur ce téléphone. Si vous vous déconnectez maintenant, vous les perdrez. Pour les garder, restez connecté et connectez-vous à Internet.`,
+    unsentStay: "Rester connecté",
+    unsentLeave: "Se déconnecter et les perdre",
     noAuthenticator: "Impossible de trouver votre application d'authentification. Reconnectez-vous.",
     rateLimited: "Impossible de vérifier le code pour le moment. Patientez un instant et réessayez.",
     noMatch: "Ce code ne correspond pas. Réessayez.",

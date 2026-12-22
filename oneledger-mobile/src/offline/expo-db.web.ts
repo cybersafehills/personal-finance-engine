@@ -16,4 +16,6 @@ export async function openUserDatabase(): Promise<OpenedDb> {
   throw new OfflineUnavailableError("no_encryption", "Offline storage isn't available on web.");
 }
 
-export async function destroyUserDatabase(): Promise<void> {}
+export async function countUnsent(): Promise<number> { return 0; }
+
+export async function destroyUserDatabase(): Promise<boolean> { return true; }

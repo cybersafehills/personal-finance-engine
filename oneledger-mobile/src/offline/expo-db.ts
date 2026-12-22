@@ -4,6 +4,7 @@ import * as SQLite from "expo-sqlite";
 import { deviceStore } from "@/lib/device-store";
 
 import { migrate } from "./migrations";
+import { summarizeOutbox, unsentCount } from "./outbox";
 import { createSqlDb, type SqlDb } from "./sql";
 
 // The encrypted on-device database, one per signed-in user.
@@ -30,7 +31,7 @@ async function userSlug(userId: string): Promise<string> {
 }
 
 async function getOrCreateKey(slug: string): Promise<{ key: string; created: boolean }> {
-  const name = `ol.offline.key.${slug}`;
+  const name = keyOf(slug);
   const existing = await deviceStore.get(name);
   if (existing) return { key: existing, created: false };
   const bytes = await Crypto.getRandomBytesAsync(32);
@@ -41,9 +42,41 @@ async function getOrCreateKey(slug: string): Promise<{ key: string; created: boo
 
 export type OpenedDb = { db: SqlDb; close(): Promise<void>; slug: string };
 
+// One thing at a time per user: a database is never opened while it is being removed.
+const queues = new Map<string, Promise<unknown>>();
+function inTurn<T>(slug: string, run: () => Promise<T>): Promise<T> {
+  const next = (queues.get(slug) ?? Promise.resolve()).then(run, run);
+  queues.set(slug, next.catch(() => undefined));
+  return next;
+}
+
+/** Databases open now. An open file can't be deleted, so removal closes these first. */
+const live = new Map<string, Set<OpenedDb>>();
+
+const fileOf = (slug: string) => `ol-${slug}.db`;
+const keyOf = (slug: string) => `ol.offline.key.${slug}`;
+/** Set while a removal is unfinished: what is left can't be read any more and must go before a new start. */
+const wipeOf = (slug: string) => `ol.offline.wipe.${slug}`;
+
+async function deleteFile(slug: string): Promise<void> {
+  try {
+    await SQLite.deleteDatabaseAsync(fileOf(slug));
+  } catch (error) {
+    if (!/not found|does not exist/i.test(String(error))) throw error;
+  }
+  await deviceStore.remove(wipeOf(slug));
+}
+
 export async function openUserDatabase(userId: string): Promise<OpenedDb> {
   const slug = await userSlug(userId);
-  const file = `ol-${slug}.db`;
+  return inTurn(slug, () => openSlug(slug));
+}
+
+async function openSlug(slug: string): Promise<OpenedDb> {
+  const file = fileOf(slug);
+  if ((await deviceStore.get(wipeOf(slug))) === "1") {
+    await deleteFile(slug).catch(() => { throw new OfflineUnavailableError("open_failed", "The last account's local storage could not be removed yet."); });
+  }
   const { key, created } = await getOrCreateKey(slug);
 
   const open = async () => {
@@ -86,12 +119,46 @@ export async function openUserDatabase(userId: string): Promise<OpenedDb> {
   });
   try { await migrate(db); }
   catch (error) { await native.closeAsync().catch(() => undefined); throw error; }
-  return { db, slug, close: () => native.closeAsync() };
+  let closing: Promise<void> | null = null;
+  const handle: OpenedDb = {
+    db,
+    slug,
+    close: () => (closing ??= native.closeAsync().finally(() => { live.get(slug)?.delete(handle); })),
+  };
+  live.set(slug, (live.get(slug) ?? new Set()).add(handle));
+  return handle;
 }
 
-/** Removes a user's local database and key (explicit account removal). */
-export async function destroyUserDatabase(userId: string): Promise<void> {
+async function countIn(slug: string): Promise<number> {
+  const [open] = live.get(slug) ?? [];
+  const handle = open ?? (await openSlug(slug));
+  try {
+    return unsentCount(await summarizeOutbox(handle.db));
+  } finally {
+    if (!open) await handle.close();
+  }
+}
+
+/** Entries saved on this phone that the server does not have. Throws when they can't be counted. */
+export async function countUnsent(userId: string): Promise<number> {
   const slug = await userSlug(userId);
-  await SQLite.deleteDatabaseAsync(`ol-${slug}.db`).catch(() => undefined);
-  await deviceStore.remove(`ol.offline.key.${slug}`);
+  return inTurn(slug, () => countIn(slug));
+}
+
+/**
+ * Removes a user's local database and its key. Refuses (false) when more than `losing` unsent
+ * entries would go with it, so nothing disappears that the person did not agree to lose.
+ */
+export async function destroyUserDatabase(userId: string, losing: number): Promise<boolean> {
+  const slug = await userSlug(userId);
+  return inTurn(slug, async () => {
+    // Whoever had it open has gone; closing first also means the count below is not cut short.
+    await Promise.all([...(live.get(slug) ?? [])].map((handle) => handle.close().catch(() => undefined)));
+    if (losing !== Infinity && (await countIn(slug)) > losing) return false;
+    await deviceStore.set(wipeOf(slug), "1");
+    // Without its key the file is unreadable, even if deleting it has to wait for the next start.
+    await deviceStore.remove(keyOf(slug));
+    await deleteFile(slug).catch(() => undefined);
+    return true;
+  });
 }
