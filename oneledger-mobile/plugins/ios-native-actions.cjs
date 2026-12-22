@@ -1,28 +1,30 @@
 // Navigation-only App Intents. No financial data or inputs cross this boundary.
+// [Id, key, title, phrase, Apple symbol, app icon (plugins/icons), short name for the small widget].
+// Apple's Shortcuts app and Siri only document system symbols, so those keep the nearest Apple one.
 const ACTIONS = [
-  ['Insights', 'insights', 'Financial insights', 'Show insights in', 'chart.bar'],
-  ['Budgets', 'budgets', 'View budgets', 'Open budgets in', 'chart.pie'],
-  ['Goals', 'goals', 'Savings goals', 'Open savings goals in', 'target'],
-  ['Bills', 'bills', 'Review bills', 'Review bills in', 'calendar'],
-  ['Wallets', 'wallets', 'Open wallets', 'Open my wallets in', 'wallet.pass'],
-  ['Pay', 'pay', 'Open Pay', 'Open Pay in', 'creditcard'],
-  ['SendMoney', 'send-money', 'Send money', 'Send money with', 'arrow.up.right'],
-  ['RequestMoney', 'request-money', 'Request money', 'Request money with', 'qrcode'],
-  ['Scan', 'scan', 'Scan a payment code', 'Scan a payment code with', 'qrcode.viewfinder'],
-  ['RecordExpense', 'record-expense', 'Record an expense', 'Record an expense in', 'minus.circle'],
-  ['RecordIncome', 'record-income', 'Record income', 'Record income in', 'plus.circle'],
-  ['Transactions', 'transactions', 'Open transactions', 'Open transactions in', 'list.bullet'],
-  ['Services', 'services', 'Quick USSD', 'Open USSD services in', 'square.grid.2x2'],
-  ['Airtime', 'airtime', 'Buy airtime', 'Buy airtime with', 'phone'],
-  ['Utilities', 'utilities', 'Open utilities', 'Open utilities in', 'bolt'],
+  ['Insights', 'insights', 'Financial insights', 'Show insights in', 'chart.bar', 'insights', 'Insights'],
+  ['Budgets', 'budgets', 'View budgets', 'Open budgets in', 'chart.pie', 'budgets', 'Budgets'],
+  ['Goals', 'goals', 'Savings goals', 'Open savings goals in', 'target', 'goals', 'Goals'],
+  ['Bills', 'bills', 'Review bills', 'Review bills in', 'doc.text', 'bills', 'Bills'],
+  ['Wallets', 'wallets', 'Wallets', 'Open my wallets in', 'creditcard', 'wallets', 'Wallet'],
+  ['Pay', 'pay', 'Open Pay', 'Open Pay in', 'banknote', 'pay', 'Pay'],
+  ['SendMoney', 'send-money', 'Send money', 'Send money with', 'paperplane', 'send', 'Send'],
+  ['RequestMoney', 'request-money', 'Request money', 'Request money with', 'qrcode', 'request', 'Request'],
+  ['Scan', 'scan', 'Scan to pay', 'Scan a payment code with', 'viewfinder', 'scan', 'Scan'],
+  ['RecordExpense', 'record-expense', 'Record expense', 'Record an expense in', 'arrow.up.right', 'expense', 'Expense'],
+  ['RecordIncome', 'record-income', 'Record income', 'Record income in', 'arrow.down.left', 'income', 'Income'],
+  ['Transactions', 'transactions', 'Open transactions', 'Open transactions in', 'list.bullet', 'transactions', 'History'],
+  ['Services', 'services', 'Quick USSD', 'Open USSD services in', 'number', 'ussd', 'USSD'],
+  ['Airtime', 'airtime', 'Buy airtime', 'Buy airtime with', 'iphone', 'airtime', 'Airtime'],
+  ['Utilities', 'utilities', 'Open utilities', 'Open utilities in', 'bolt', 'utilities', 'Utilities'],
   // App Experience: open the financial dashboard explicitly, even for someone whose app opens on Pay.
-  ['Dashboard', 'dashboard', 'Open dashboard', 'Open my dashboard in', 'house'],
+  ['Dashboard', 'dashboard', 'Open dashboard', 'Open my dashboard in', 'house', 'dashboard', 'Home'],
 ];
 
 // Apple limits automatic App Shortcuts to ten; the other actions stay available as intents
 // (Shortcuts app, Siri by title). The four primary actions are also controls and icon items.
 const PRIMARY = ['SendMoney', 'Scan', 'Services', 'RecordExpense'];
-const SHORTCUTS = [...PRIMARY, 'RequestMoney', 'Wallets', 'RecordIncome', 'Transactions', 'Pay', 'Utilities'];
+const SHORTCUTS = [...PRIMARY, 'RequestMoney', 'Airtime', 'RecordIncome', 'Transactions', 'Pay', 'Utilities'];
 const CONTROLS = PRIMARY.map(id => ACTIONS.find(([name]) => name === id));
 
 function swiftSource() {

@@ -60,9 +60,6 @@ export type InSetup = { onBack(): void; onDone(): Promise<string | null> };
 const SWITCH = duration.expressive;
 const SOFT = Easing.bezier(...curve.enter);
 
-/** During setup the plans get a fair look first: the X comes in after this. "Continue with Free" is there from the start. */
-export const CLOSE_AFTER_MS = 15_000;
-
 /** How far a finger slides across the page before it moves to the next plan. */
 const PAGE_SLIDE = 40;
 
@@ -100,12 +97,6 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   const [hintFor, setHintFor] = useState<string | null>(null);
   const [hintDone, setHintDone] = useState(false);
   const [sheet, setSheet] = useState<"current" | "selection" | "billing" | null>(null);
-  const [closable, setClosable] = useState(context !== "onboarding");
-  useEffect(() => {
-    if (closable) return;
-    const timer = setTimeout(() => setClosable(true), CLOSE_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [closable]);
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
   const setLinkError = (text: string | null) => setNotice(text ? { text, bad: true } : null);
   const billing = useBilling();
@@ -279,8 +270,8 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
       <View style={styles.header}>
         {onTimeline
           ? <Pressable accessibilityRole="button" accessibilityLabel={w.backToChoice} onPress={() => setStep({ name: "choose" })} style={[styles.close, pill]}><Feather name="arrow-left" size={22} color={colors.textPrimary}/></Pressable>
-          : closable ? <Animated.View entering={blend(true)}><Pressable accessibilityRole="button" accessibilityLabel={w.close} onPress={() => void closePlans()} style={[styles.close, pill]}><Feather name="x" size={22} color={colors.textPrimary}/></Pressable></Animated.View>
-          : <View style={styles.close}/>}
+          // The X is there from the start in every context, setup included.
+          : <Pressable accessibilityRole="button" accessibilityLabel={w.close} onPress={() => void closePlans()} style={[styles.close, pill]}><Feather name="x" size={22} color={colors.textPrimary}/></Pressable>}
         {step.name === "choose" ? <Pressable accessibilityRole="button" accessibilityLabel={w.viewCurrent} onPress={() => setSheet("current")} style={[styles.current, pill]}><Text variant="label">{w.yourPlan}</Text></Pressable> : null}
       </View>
       {step.name === "timeline" && offer ? <TrialTimeline selection={{ plan: selected, interval }} offer={offer} now={step.now} tileSize={tileSize} busy={starting} error={startError} onStart={() => void buy()} onTerms={() => void legal("terms")} onPrivacy={() => void legal("privacy")}/>
