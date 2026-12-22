@@ -19,6 +19,8 @@ import {
   isUssdDirectoryEnabled,
 } from "./pay/gate";
 import { isRecurringPaymentsEnabled } from "./recurring/gate";
+import { isCreditsEnabled } from "./credits/server";
+import { supportEnabled } from "./support/model";
 
 // One answer to "what is switched on for this person in this Space", shared by
 // the shell's More panel and the guides, so neither lists a page the other
@@ -63,5 +65,8 @@ export function moreGates(
     billsEnabled: signedIn && isBillsEnabled(workspaceId),
     ussdDirectoryEnabled: signedIn && isUssdDirectoryEnabled(workspaceId),
     paymentTemplatesEnabled: signedIn && isPaymentTemplatesEnabled(workspaceId),
+    referralsEnabled: signedIn && process.env.REFERRALS_ENABLED === "true",
+    creditsEnabled: signedIn && isCreditsEnabled(),
+    supportEnabled: signedIn && supportEnabled(process.env.SUPPORT_ENABLED),
   };
 }
