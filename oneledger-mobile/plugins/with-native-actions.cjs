@@ -1,4 +1,4 @@
-const { withPodfile, withInfoPlist, withAppDelegate, withAndroidManifest, withDangerousMod, withXcodeProject, IOSConfig } = require('expo/config-plugins');
+const { withPodfile, withInfoPlist, withAppDelegate, withAndroidManifest, withDangerousMod, withXcodeProject, withEntitlementsPlist, IOSConfig } = require('expo/config-plugins');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
@@ -64,6 +64,13 @@ function withNativeActions(config, { iosAppIntents = false, iosWidgets = false }
       mod.modResults.contents = iconDelegate(mod.modResults.contents);
       return mod;
     });
+    const budget = require('./ios-budget-widget.cjs');
+    // The folder the app shares with the Left to spend widget.
+    config = withEntitlementsPlist(config, mod => {
+      const key = 'com.apple.security.application-groups';
+      mod.modResults[key] = [...new Set([...(mod.modResults[key] ?? []), budget.appGroup(mod.ios.bundleIdentifier)])];
+      return mod;
+    });
     config = withPodfile(config, async mod => {
       const { platformProjectRoot: root, projectName } = mod.modRequest;
       const bundle = mod.ios?.bundleIdentifier;
@@ -75,10 +82,16 @@ function withNativeActions(config, { iosAppIntents = false, iosWidgets = false }
       await fs.writeFile(path.join(dir, 'Localizable.xcstrings'), require('./ios-actions-strings.cjs').localizable());
       await writeSymbols(path.join(dir, 'Assets.xcassets'), require('./ios-native-actions.cjs').ACTIONS.map(a => a[5]));
       await writeMenuImages(path.join(root, projectName, 'Images.xcassets'), main.map(a => a[5]));
+      const budgetDir = path.join(root, budget.TARGET);
+      await fs.mkdir(budgetDir, { recursive: true });
+      await fs.writeFile(path.join(budgetDir, 'Budget.swift'), budget.budgetWidget(bundle));
+      await fs.writeFile(path.join(budgetDir, 'Localizable.xcstrings'), require('./ios-actions-strings.cjs').catalog(Object.entries(budget.BUDGET_FR)));
+      await fs.writeFile(path.join(budgetDir, `${budget.TARGET}.entitlements`), budget.entitlementsPlist(bundle));
+      await writeSymbols(path.join(budgetDir, 'Assets.xcassets'), [budget.ICON]);
       await fs.copyFile(path.join(__dirname, 'actions-target.rb'), path.join(dir, 'install.rb'));
       const marker = "require_relative 'OneLedgerActions/install'";
       if (!mod.modResults.contents.includes(marker)) {
-        mod.modResults.contents += `\n${marker}\ninstall_ledger_actions(__dir__, '${projectName}', '${bundle}')\n`;
+        mod.modResults.contents += `\n${marker}\ninstall_ledger_actions(__dir__, '${projectName}', '${bundle}')\ninstall_ledger_budget(__dir__, '${projectName}', '${bundle}')\n`;
       }
       return mod;
     });

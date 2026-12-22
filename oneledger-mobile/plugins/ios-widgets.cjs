@@ -1,6 +1,29 @@
 const { ACTIONS, CONTROLS: main } = require('./ios-native-actions.cjs');
 const { symbolName } = require('./ios-icons.cjs');
 
+/** Shared with the Left to spend widget (ios-budget-widget.cjs). */
+const PALETTE = `/// OneLedger's black, white and lime. iOS recolours tinted and clear widgets and keeps only
+/// opacity, so there the buttons turn translucent; solid ones would hide their icons.
+struct Palette {
+    let dark: Bool
+    let fullColor: Bool
+    static let ink = Color(red: 17 / 255, green: 17 / 255, blue: 17 / 255)
+    static let lime = Color(red: 190 / 255, green: 215 / 255, blue: 66 / 255)
+    static let olive = Color(red: 56 / 255, green: 71 / 255, blue: 23 / 255)
+
+    var background: Color { dark ? Self.ink : .white }
+    var text: Color { !fullColor ? .primary : dark ? .white : Self.ink }
+    var muted: Color { !fullColor ? .secondary : dark ? Color(red: 185 / 255, green: 188 / 255, blue: 196 / 255) : Color(red: 85 / 255, green: 86 / 255, blue: 92 / 255) }
+    var ring: Color { dark ? Color(red: 36 / 255, green: 38 / 255, blue: 31 / 255) : Color(red: 238 / 255, green: 243 / 255, blue: 214 / 255) }
+    var main: Color { fullColor ? Self.lime : .primary.opacity(0.28) }
+    var onMain: Color { fullColor ? Self.ink : .primary }
+    var tile: Color { !fullColor ? .primary.opacity(0.14) : dark ? Color(red: 38 / 255, green: 39 / 255, blue: 42 / 255) : Color(red: 240 / 255, green: 241 / 255, blue: 236 / 255) }
+    var tileIcon: Color { !fullColor ? .primary : dark ? Self.lime : Self.olive }
+    var second: Color { !fullColor ? .primary.opacity(0.14) : dark ? Color(red: 51 / 255, green: 53 / 255, blue: 47 / 255) : Self.ink }
+    var onSecond: Color { fullColor ? Self.lime : .primary }
+}
+`;
+
 function widgets() {
   return `import AppIntents
 import SwiftUI
@@ -63,26 +86,7 @@ struct Provider: AppIntentTimelineProvider {
     }
 }
 
-/// OneLedger's black, white and lime. iOS recolours tinted and clear widgets and keeps only
-/// opacity, so there the buttons turn translucent; solid ones would hide their icons.
-struct Palette {
-    let dark: Bool
-    let fullColor: Bool
-    static let ink = Color(red: 17 / 255, green: 17 / 255, blue: 17 / 255)
-    static let lime = Color(red: 190 / 255, green: 215 / 255, blue: 66 / 255)
-    static let olive = Color(red: 56 / 255, green: 71 / 255, blue: 23 / 255)
-
-    var background: Color { dark ? Self.ink : .white }
-    var text: Color { !fullColor ? .primary : dark ? .white : Self.ink }
-    var ring: Color { dark ? Color(red: 36 / 255, green: 38 / 255, blue: 31 / 255) : Color(red: 238 / 255, green: 243 / 255, blue: 214 / 255) }
-    var main: Color { fullColor ? Self.lime : .primary.opacity(0.28) }
-    var onMain: Color { fullColor ? Self.ink : .primary }
-    var tile: Color { !fullColor ? .primary.opacity(0.14) : dark ? Color(red: 38 / 255, green: 39 / 255, blue: 42 / 255) : Color(red: 240 / 255, green: 241 / 255, blue: 236 / 255) }
-    var tileIcon: Color { !fullColor ? .primary : dark ? Self.lime : Self.olive }
-    var second: Color { !fullColor ? .primary.opacity(0.14) : dark ? Color(red: 51 / 255, green: 53 / 255, blue: 47 / 255) : Self.ink }
-    var onSecond: Color { fullColor ? Self.lime : .primary }
-}
-
+${PALETTE}
 /// Links do not work in the small size, so its two halves are buttons that open the app
 /// through the same protected intents as Shortcuts and Siri.
 struct ActionButton<Content: View>: View {
@@ -239,7 +243,7 @@ ${main.map(([id]) => `            ${id}Control()`).join('\n')}
 `;
 }
 
-module.exports = { widgets, main };
+module.exports = { widgets, main, PALETTE };
 
 function iconDelegate(source) {
   const marker = '  // OneLedger icon actions';

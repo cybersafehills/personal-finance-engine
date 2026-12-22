@@ -16,6 +16,7 @@ import { AppState } from "react-native";
 import { canDispatchAction, clearNativeActions, pendingNativeAction, subscribeNativeActions } from "@/features/native-actions/routes";
 import { useOpenPendingLink } from "@/features/native-actions/useOpenPendingLink";
 
+import { useClosedWidgetWhenSignedOut } from "@/features/budget-widget/useBudgetWidget";
 import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
 import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
 import { ActiveSpaceProvider, useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
@@ -47,6 +48,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { loading, startupError, retrySession, session, mfaRequired } = useSession();
   const lock = useLock();
   useLockOnlyWhenSignedIn(!loading && !startupError && !session);
+  useClosedWidgetWhenSignedOut(!loading && !startupError && !session);
   const welcome = useWelcomeSeen();
   const setup = useSetupGate();
   const { activeId } = useActiveSpace();

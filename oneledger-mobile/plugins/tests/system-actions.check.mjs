@@ -79,6 +79,10 @@ test('default build retains baseline and opt-in matches extension identifier', a
   process.env.ONELEDGER_IOS_ACTIONS = '1';
   const result = configure({ config });
   assert.equal(result.extra.eas.build.experimental.ios.appExtensions[0].bundleIdentifier, config.ios.bundleIdentifier + '.actions');
+  const [actions, budget] = result.extra.eas.build.experimental.ios.appExtensions;
+  assert.equal(actions.entitlements, undefined);
+  assert.equal(budget.bundleIdentifier, config.ios.bundleIdentifier + '.budget');
+  assert.deepEqual(budget.entitlements['com.apple.security.application-groups'], ['group.' + config.ios.bundleIdentifier]);
   assert.equal(result.plugins.filter(p => Array.isArray(p) && p[1]?.iosWidgets).length, 1);
 });
 test('only foreground, authenticated, scoped and unobscured workflows can dispatch', () => {

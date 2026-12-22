@@ -95,3 +95,26 @@ test('the small widget pairs two different actions, Send and USSD by default', (
   assert.match(source, /where !unique\.contains\(action\)/);
   for (const [id] of ACTIONS) assert.ok(source.includes(`case .action${id}: Button(intent: OneLedger${id}Intent(), label: content)`));
 });
+
+test('Left to spend is a separate extension that iOS hides while the phone is locked', () => {
+  const { budgetWidget, BUDGET_FR, entitlements, entitlementsPlist, appGroup } = require('../ios-budget-widget.cjs');
+  const { widgets, PALETTE } = require('../ios-widgets.cjs');
+  const { catalog } = require('../ios-actions-strings.cjs');
+  const bundle = 'me.oneledger.app';
+  const source = budgetWidget(bundle);
+  assert.equal(entitlements(bundle)['com.apple.developer.default-data-protection'], 'NSFileProtectionComplete');
+  assert.deepEqual(entitlements(bundle)['com.apple.security.application-groups'], [appGroup(bundle)]);
+  assert.match(entitlementsPlist(bundle), /<string>NSFileProtectionComplete<\/string>/);
+  assert.ok(source.includes(`"${appGroup(bundle)}"`));
+  // It only draws what the app wrote, and iOS shows the amount-free placeholder while locked.
+  assert.doesNotMatch(source, /URLSession|UserDefaults|https?:/);
+  assert.match(source, /func placeholder\(in context: Context\) -> BudgetEntry \{ BudgetEntry\(date: \.now, stage: \.locked\) \}/);
+  // The action widgets still cannot reach the figures.
+  assert.doesNotMatch(widgets(), /appGroup|containerURL|left-to-spend/);
+  assert.ok(source.includes(PALETTE) && widgets().includes(PALETTE));
+  const shown = [...source.matchAll(/(?:Text|title|displayName|configurationDisplayName|description|localized:)\(?\s?(?:f\.over \? |row\.over \? )?"([^"\\]+)"/g)].map(m => m[1]);
+  assert.ok(shown.length > 12);
+  assert.deepEqual(shown.filter(text => !BUDGET_FR[text]), []);
+  for (const entry of Object.values(JSON.parse(catalog(Object.entries(BUDGET_FR))).strings)) assert.ok(entry.localizations.fr.stringUnit.value);
+  for (const [en, fr] of Object.entries(BUDGET_FR)) assert.equal((en.match(/%(?:@|lld)/g) ?? []).join(), (fr.match(/%(?:@|lld)/g) ?? []).join(), en);
+});

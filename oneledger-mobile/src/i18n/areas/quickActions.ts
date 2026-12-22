@@ -56,6 +56,9 @@ const en = {
     airtimeAndData: "Airtime and data",
     electricity: "Electricity",
     water: "Water",
+    ofTotal: "RWF of 250,000",
+    daysToGo: "9 days to go",
+    amount84: "84,500",
   },
   player: {
     choose: "Choose a walkthrough",
@@ -146,6 +149,28 @@ const en = {
       { title: "Noting the day's spending", detail: "The medium widget has Record expense." },
     ] as Use[],
   },
+  budget: {
+    title: "Left to spend",
+    intro: "See what remains of your budget without opening the app.",
+    toggle: "Show my budget",
+    toggleFooter: (space: string) => `For ${space} on this iPhone. Anyone who can see your unlocked iPhone can read it.`,
+    saveFailed: "Couldn't save this choice. Try again.",
+    addTitle: "Add it to your Home Screen",
+    steps: [
+      { title: "Touch and hold an empty spot", detail: "Turn the widget on above first." },
+      { title: "Tap Edit, then Add Widget", detail: "At the top left: a brush, a plus or the word Edit." },
+      { title: "Search for OneLedger", detail: "Swipe to Left to spend, then tap Add Widget." },
+      { title: "Tap Done", detail: "At the top right: a tick or the word Done." },
+      { title: "Look whenever you like", detail: "The bar shows how much is left. Tap it to open Budgets." },
+    ] as Step[],
+    privacyTitle: "How it stays private",
+    privacy: [
+      { title: "Hidden while your iPhone is locked", detail: "On the Lock Screen the amount appears after Face ID or your passcode." },
+      { title: "Follows your privacy settings", detail: "Hide amounts in OneLedger and the widget hides them too." },
+      { title: "Cleared when you sign out", detail: "Switching to another Space clears it as well." },
+    ] as Use[],
+    updates: "It updates when you open OneLedger. If the amount isn't from today, the widget shows its date.",
+  },
   controls: {
     intro: "Reach OneLedger from any app, or from the Lock Screen.",
     walks: {
@@ -227,6 +252,9 @@ const fr: QuickActionWords = {
     airtimeAndData: "Crédit et données",
     electricity: "Électricité",
     water: "Eau",
+    ofTotal: "RWF sur 250\u00a0000",
+    daysToGo: "Encore 9 jours",
+    amount84: "84\u00a0500",
   },
   player: {
     choose: "Choisir une démonstration",
@@ -316,6 +344,28 @@ const fr: QuickActionWords = {
       { title: "Bientôt plus de crédit", detail: "Touchez USSD rapide sur l’écran verrouillé." },
       { title: "Noter les dépenses du jour", detail: "Le widget moyen contient Enregistrer une dépense." },
     ],
+  },
+  budget: {
+    title: "Reste à dépenser",
+    intro: "Voyez ce qu’il reste de votre budget sans ouvrir l’app.",
+    toggle: "Afficher mon budget",
+    toggleFooter: (space) => `Pour ${space}, sur cet iPhone. Toute personne qui voit votre iPhone déverrouillé peut le lire.`,
+    saveFailed: "Impossible d’enregistrer ce choix. Réessayez.",
+    addTitle: "L’ajouter à l’écran d’accueil",
+    steps: [
+      { title: "Maintenez le doigt sur un espace vide", detail: "Activez d’abord le widget ci-dessus." },
+      { title: "Touchez Modifier, puis Ajouter un widget", detail: "En haut à gauche\u00a0: un pinceau, un plus ou Modifier." },
+      { title: "Cherchez OneLedger", detail: "Balayez jusqu’à Reste à dépenser, puis touchez Ajouter le widget." },
+      { title: "Touchez OK", detail: "En haut à droite\u00a0: une coche ou le mot OK." },
+      { title: "Regardez quand vous voulez", detail: "La barre montre ce qu’il reste. Touchez-la pour ouvrir Budgets." },
+    ],
+    privacyTitle: "Comment il reste privé",
+    privacy: [
+      { title: "Masqué quand l’iPhone est verrouillé", detail: "Sur l’écran verrouillé, le montant apparaît après Face ID ou votre code." },
+      { title: "Suit vos réglages de confidentialité", detail: "Si vous masquez les montants dans OneLedger, le widget les masque aussi." },
+      { title: "Effacé à la déconnexion", detail: "Changer d’Espace l’efface aussi." },
+    ],
+    updates: "Il s’actualise quand vous ouvrez OneLedger. Si le montant ne date pas d’aujourd’hui, le widget affiche sa date.",
   },
   controls: {
     intro: "Ouvrez OneLedger depuis n’importe quelle app ou depuis l’écran verrouillé.",

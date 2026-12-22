@@ -7,6 +7,7 @@ import { Stack } from "expo-router";
 import { NavigationChromeProvider } from "@/components/shell/NavigationChrome";
 import { View,Platform } from "react-native";
 
+import { BudgetWidgetSync } from "@/features/budget-widget/BudgetWidgetSync";
 import { AfterSetupRoute } from "@/features/onboarding/AfterSetupRoute";
 import { ExperienceLaunch } from "@/features/app-experience/ExperienceLaunch";
 import { StylePickerGate } from "@/features/app-experience/stylePicker";
@@ -21,6 +22,7 @@ export default function AppLayout() {
     <ProfileProvider><PartnerPreviewProvider><GuidesProvider><NavigationChromeProvider><View style={{flex:1}}>
       <PushBridge />
       <LiveUpdates />
+      <BudgetWidgetSync />
       <GreetingScreenWatcher />
       <AfterSetupRoute />
       <ExperienceLaunch />

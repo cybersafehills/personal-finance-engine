@@ -1,7 +1,7 @@
 import { getMessages } from "@/i18n/messages";
 import { dayNumber, monthShort } from "@/lib/kigali-time";
 
-import type { AllocationStatus, BudgetAllocation } from "./types";
+import type { AllocationStatus, Budget, BudgetAllocation } from "./types";
 
 export type StatusDisplay = { label: string; variant: "positive" | "neutral" | "attention" };
 
@@ -37,6 +37,13 @@ export function worstStatus(allocations: readonly BudgetAllocation[]): Allocatio
 export function barFraction(a: Pick<BudgetAllocation, "percentConsumed" | "actualMinor">): number {
   if (a.percentConsumed === null) return a.actualMinor > 0 ? 1 : 0;
   return Math.min(1, Math.max(0, a.percentConsumed / 100));
+}
+
+/** The budgets running on a Kigali day, newest first. The first is the one Home shows. */
+export function budgetsOn(budgets: readonly Budget[], day: string): Budget[] {
+  return budgets
+    .filter((b) => b.periodStart <= day && b.periodEnd >= day)
+    .sort((a, b) => b.periodStart.localeCompare(a.periodStart) || a.id.localeCompare(b.id));
 }
 
 export function totals(allocations: readonly BudgetAllocation[]) {

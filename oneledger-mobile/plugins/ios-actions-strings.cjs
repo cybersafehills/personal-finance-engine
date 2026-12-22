@@ -106,4 +106,4 @@ function infoPlist(titles) {
   }));
 }
 
-module.exports = { FR, PHRASES_FR, localizable, appShortcuts, phrasePairs, infoPlist };
+module.exports = { catalog, FR, PHRASES_FR, localizable, appShortcuts, phrasePairs, infoPlist };

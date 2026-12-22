@@ -6,7 +6,7 @@ import Svg, { Circle } from "react-native-svg";
 
 import { Text } from "@/components/ds";
 import type { BudgetsResult } from "@/features/budgets/parse";
-import { totals, worstStatus } from "@/features/budgets/display";
+import { budgetsOn, totals, worstStatus } from "@/features/budgets/display";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { kigaliDateKey } from "@/lib/kigali-time";
 import type { SupportedCurrency } from "@/lib/money";
@@ -28,7 +28,7 @@ export function BudgetRing({ result, currency, now, error }: { result: BudgetsRe
   const { colors } = useTheme();
   const t = useMessages().activity.home;
   const day = kigaliDateKey(now.toISOString());
-  const budgets = result?.ok ? result.budgets.filter((b) => b.currency === currency && b.periodStart <= day && b.periodEnd >= day).sort((a, b) => b.periodStart.localeCompare(a.periodStart) || a.id.localeCompare(b.id)) : [];
+  const budgets = result?.ok ? budgetsOn(result.budgets, day).filter((b) => b.currency === currency) : [];
   const budget = budgets[0];
   const sum = budget ? totals(budget.allocations) : null;
   const worst = budget ? worstStatus(budget.allocations) : null;

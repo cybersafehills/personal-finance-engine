@@ -6,6 +6,7 @@ import Constants from "expo-constants";
 import { Text } from "@/components/ds";
 import { useLock } from "@/features/lock/LockProvider";
 import { DeleteAccountRow, MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
+import { useBudgetWidget } from "@/features/budget-widget/useBudgetWidget";
 import { quickActionGuides } from "@/features/quick-action-guides/guides";
 import { useBilling } from "@/features/plan/use-billing";
 import { THIS_PHONE, visibleSettingsGroups, type SettingsRow } from "@/features/settings/groups";
@@ -54,6 +55,7 @@ export default function Settings() {
   }
   const locale = useLocale();
   const systemGuides = quickActionGuides();
+  const budgetWidget = useBudgetWidget();
   const experienceCopy = useMobileExperienceCopy();
   const appLock = loading ? t.settings.checking : !available ? t.settings.unavailable : enabled ? t.settings.on : t.settings.off;
   const theme = t.settings.themes[preference];
@@ -82,6 +84,10 @@ export default function Settings() {
             <MenuRow key={guide} role="link" icon={SYSTEM_GUIDE_ICONS[guide]} label={t.settings.systemActions[guide].label} hint={t.settings.systemActions[guide].hint}
               onPress={() => router.push({ pathname: "/quick-actions/[guide]", params: { guide } })} />
           ))}
+          {budgetWidget.available ? (
+            <MenuRow role="link" icon="target" label={t.settings.systemActions.budget.label} hint={t.settings.systemActions.budget.hint}
+              value={budgetWidget.on === null ? undefined : budgetWidget.on ? t.settings.on : t.settings.off} onPress={() => router.push("/left-to-spend")} />
+          ) : null}
         </MenuGroup>
       ) : null}
       <SignOutRow />

@@ -22,6 +22,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       : plugin
   );
   const eas = config.extra?.eas;
+  // Loaded only when used: the plain build does not need it.
+  const budget = systemActions ? require("./plugins/ios-budget-widget.cjs") : null;
   return {
     ...(config as ExpoConfig),
     plugins,
@@ -36,6 +38,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             appExtensions: [
               ...(eas?.build?.experimental?.ios?.appExtensions ?? []),
               { targetName: "OneLedgerActions", bundleIdentifier: `${config.ios?.bundleIdentifier}.actions` },
+              // Left to spend: EAS adds these permissions to its Apple profile.
+              { targetName: budget.TARGET, bundleIdentifier: `${config.ios?.bundleIdentifier}.budget`, entitlements: budget.entitlements(config.ios?.bundleIdentifier) },
             ],
           } } },
         },

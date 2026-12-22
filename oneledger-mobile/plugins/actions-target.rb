@@ -2,11 +2,15 @@
 require 'xcodeproj'
 require 'fileutils'
 
-def install_ledger_actions(root, host_name, identifier)
+def ledger_project(root, host_name)
   project = Xcodeproj::Project.open(File.join(root, "#{host_name}.xcodeproj"))
   host = project.targets.find { |t| t.name == host_name && t.product_type == 'com.apple.product-type.application' }
   raise 'OneLedger host missing' unless host
-  name = 'OneLedgerActions'
+  [project, host]
+end
+
+# The extension target and its file group, made once however often this runs.
+def ledger_extension(project, root, name)
   dir = File.join(root, name)
   FileUtils.mkdir_p(dir)
   Xcodeproj::Plist.write_to_path({
@@ -26,6 +30,13 @@ def install_ledger_actions(root, host_name, identifier)
   group = project.main_group.find_subpath(name, true)
   group.set_source_tree('SOURCE_ROOT')
   group.path = name
+  [ext, group]
+end
+
+def install_ledger_actions(root, host_name, identifier)
+  project, host = ledger_project(root, host_name)
+  name = 'OneLedgerActions'
+  ext, group = ledger_extension(project, root, name)
   widget = group.files.find { |f| f.path == 'Actions.swift' } || group.new_file('Actions.swift')
   intents = host.source_build_phase.files_references.find { |f| f.path&.end_with?('OneLedgerAppIntents.swift') }
   raise 'Missing shared App Intents' unless intents
@@ -46,6 +57,25 @@ def install_ledger_actions(root, host_name, identifier)
     phrases.new_reference(File.join(host_name, 'fr.lproj', 'AppShortcuts.strings')).name = 'fr' # the host group has no path of its own
   end
   host.resources_build_phase.add_file_reference(phrases, true)
+  finish_ledger_extension(project, host, ext, root, "#{identifier}.actions", 'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => '$(inherited) OL_EXTENSION')
+end
+
+# Left to spend (ios-budget-widget.cjs): its own extension, so iOS hides it while the phone is locked.
+def install_ledger_budget(root, host_name, identifier)
+  project, host = ledger_project(root, host_name)
+  name = 'OneLedgerBudget'
+  ext, group = ledger_extension(project, root, name)
+  add = ->(file) { group.files.find { |f| f.path == file } || group.new_file(file) }
+  ext.source_build_phase.add_file_reference(add.call('Budget.swift'), true)
+  %w[Localizable.xcstrings Assets.xcassets].each { |file| ext.resources_build_phase.add_file_reference(add.call(file), true) }
+  add.call("#{name}.entitlements")
+  finish_ledger_extension(project, host, ext, root, "#{identifier}.budget", 'CODE_SIGN_ENTITLEMENTS' => "#{name}/#{name}.entitlements")
+end
+
+# Versions and signing that follow the app, then the extension goes inside it.
+def finish_ledger_extension(project, host, ext, root, identifier, settings)
+  name = ext.name
+  host_name = host.name
   host_info = Xcodeproj::Plist.read_from_path(File.join(root, host_name, 'Info.plist'))
   ext.build_configurations.each do |cfg|
     base = host.build_configurations.find { |c| c.name == cfg.name }.build_settings
@@ -57,15 +87,14 @@ def install_ledger_actions(root, host_name, identifier)
       'APPLICATION_EXTENSION_API_ONLY' => 'YES',
       'SKIP_INSTALL' => 'YES',
       'PRODUCT_NAME' => '$(TARGET_NAME)',
-      'PRODUCT_BUNDLE_IDENTIFIER' => "#{identifier}.actions",
+      'PRODUCT_BUNDLE_IDENTIFIER' => identifier,
       'INFOPLIST_FILE' => "#{name}/Info.plist",
       'SWIFT_VERSION' => '5.0',
-      'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => '$(inherited) OL_EXTENSION',
       'TARGETED_DEVICE_FAMILY' => '1',
       'LD_RUNPATH_SEARCH_PATHS' => '$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks',
       'CURRENT_PROJECT_VERSION' => build,
       'MARKETING_VERSION' => version
-    })
+    }).merge!(settings)
     cfg.build_settings['DEVELOPMENT_TEAM'] = base['DEVELOPMENT_TEAM'] if base['DEVELOPMENT_TEAM']
   end
   host.add_dependency(ext) unless host.dependencies.any? { |dep| dep.target == ext }

@@ -28,7 +28,7 @@ export const NATIVE_ACTIONS = {
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const DETAIL = new RegExp(`^/(transaction|wallet|request|person)/${UUID}$`, "i");
 /** Every plain screen a link may open. Exported so the tests cover each one. */
-export const SIMPLE = new Set(["/", "/sign-in", "/mfa", "/wallets", "/pay-sheet", "/pay-new", "/request-new", "/scan", "/add-transaction", "/transactions", "/requests", "/referrals", "/ussd", "/notifications", "/shortcuts", "/capture", "/pay"]);
+export const SIMPLE = new Set(["/", "/sign-in", "/mfa", "/wallets", "/pay-sheet", "/pay-new", "/request-new", "/scan", "/add-transaction", "/transactions", "/requests", "/referrals", "/ussd", "/notifications", "/shortcuts", "/capture", "/pay", "/left-to-spend"]);
 
 export function nativeActionPath(raw: string): string {
   try {
