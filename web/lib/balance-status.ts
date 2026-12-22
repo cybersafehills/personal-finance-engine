@@ -12,9 +12,13 @@
 //                Never "confirmed": only the provider can confirm.
 //  stale       - the baseline is older than the threshold, OR something
 //                since it prevents a trustworthy estimate (pending/unknown or
-//                unclassified activity, or a reconciliation mismatch). The
-//                last KNOWN balance is shown with its as-of time, never a
-//                projected one.
+//                unclassified activity, or a reconciliation mismatch).
+//                Provider baseline: the last KNOWN balance is shown with its
+//                as-of time, never a projected one.
+//                Balance someone typed in: it stays the starting figure until
+//                they change it or a provider balance arrives, so settled
+//                activity after it keeps counting. Only the label changes;
+//                otherwise the figure would jump back on day eight.
 //  unavailable - no baseline at all. No number is shown.
 
 export type BalanceStatus =
@@ -88,19 +92,20 @@ export function deriveBalance(
   const ageMs = now.getTime() - new Date(row.baseline_as_of).getTime();
   const basis = row.baseline_source;
 
-  const stale = (reasons: BalanceReason[]): DerivedBalance => ({
-    status: "stale",
-    amountMinor: base,
-    asOf: row.baseline_as_of,
-    basis,
-    reasons,
-  });
-
   const blockers: BalanceReason[] = [];
   if (unresolved > 0n) blockers.push("unresolved_activity");
   if (mismatches > 0n) blockers.push("reconciliation_mismatch");
   if (ageMs > staleAfterMs) blockers.unshift("baseline_old");
-  if (blockers.length > 0) return stale(blockers);
+  if (blockers.length > 0) {
+    const counted = basis === "manual" && since > 0n;
+    return {
+      status: "stale",
+      amountMinor: counted ? base + big(row.net_effect_since_minor) : base,
+      asOf: row.baseline_as_of,
+      basis,
+      reasons: counted ? [...blockers, "activity_since_baseline"] : blockers,
+    };
+  }
 
   if (basis === "manual") {
     return {
