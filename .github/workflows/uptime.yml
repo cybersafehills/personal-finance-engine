@@ -2,7 +2,8 @@ name: Uptime
 
 # Pings production every 5 minutes. A failed run emails the repo's
 # notification recipients (GitHub: Settings > Notifications > Actions), which
-# is the alert. Needs the repository variable APP_URL (e.g. https://oneledger.me).
+# is the alert. Needs the repository variable APP_URL: https://www.oneledger.me, with
+# "www" and no slash at the end. The address without "www" redirects, which counts as a failure.
 # GitHub may delay scheduled runs by a few minutes under load; for
 # sub-minute alerting add an external monitor on /api/health/live too.
 
