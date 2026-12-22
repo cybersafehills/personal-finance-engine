@@ -1,5 +1,5 @@
 # Sourced by run_migration_tests.sh on disposable pfe_rls only, after
-# recurring_payments.sh. Covers 20270404000000_missing_notification_alerts.sql.
+# recurring_payments.sh. Covers 20270408000000_missing_notification_alerts.sql.
 echo '=== Alerts: large payments, goals, owners, sharing, reports ==='
 
 ma_q() { psql -d pfe_rls -t -A -q -v ON_ERROR_STOP=1 -c "$1"; }

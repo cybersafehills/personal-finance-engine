@@ -212,7 +212,7 @@ data is touched).
 
 Daily at 06:15 UTC (08:15 Kigali), `POST /api/cron/period-summaries`. Sends each
 member "Your week in money" on Monday and "Your <month> in money" on the 1st,
-with two more days to catch up. Needs migration `20270404000000`, the deployed
+with two more days to catch up. Needs migration `20270408000000`, the deployed
 route and `call_report_cron_route`. One alert per person, Space and period.
 
 Rollback: `select cron.unschedule('period-summaries');`

@@ -1,5 +1,5 @@
 -- One-time, MANUALLY-APPLIED activation for the weekly and monthly summary
--- alerts (20270404000000_missing_notification_alerts.sql). Not a migration, for
+-- alerts (20270408000000_missing_notification_alerts.sql). Not a migration, for
 -- the same reason as the other files here.
 --
 -- PREREQUISITES: the migration is applied, the web app containing
