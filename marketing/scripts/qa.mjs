@@ -2,7 +2,10 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+// Text the store reviewer must never meet on a page linked from the listing.
+const UNFINISHED = /finali[sz]|prices are on their way|prices will be published|coming soon|\b1 January\b|data-countdown/i;
 const pages = walk("dist").filter((f) => f.endsWith(".html"));
+const pricingOn = process.env.PUBLIC_PRICING_ENABLED === "true";
 let bad = 0;
 const fail = (m) => { console.error("FAIL:", m); bad++; };
 for (const f of pages) {
@@ -11,10 +14,15 @@ for (const f of pages) {
   if (/testimonial|SOC ?2|ISO ?27001|bank-grade|256-bit|trusted by/i.test(h)) fail(`${f}: unverified claim`);
   if (/no discount|12 monthly payments|twelve times the monthly/i.test(h)) fail(`${f}: annual-pricing calculation promoted as marketing copy`);
   if (/a dedicated mobile app is in development|not yet available in the app stores/i.test(h)) fail(`${f}: outdated mobile app copy`);
+  if (UNFINISHED.test(h)) fail(`${f}: unfinished or dated launch wording (${h.match(UNFINISHED)[0]})`);
+  // Prices stay off the site unless the build publishes them (as src/config.ts).
+  if (!pricingOn && /\$\d|\bRWF ?[\d,]+ ?(?:\/|a |per )(?:month|year)/i.test(h.replace(/<script[\s\S]*?<\/script>/g, ""))) fail(`${f}: a price is shown while pricing is off`);
   if (!/<title>[^<]+<\/title>/.test(h) || !/name="description"/.test(h)) fail(`${f}: missing title/description`);
   if (!/rel="canonical"/.test(h)) fail(`${f}: missing canonical`);
   for (const m of h.matchAll(/<img\b[^>]*>/g)) if (!/\balt=/.test(m[0])) fail(`${f}: img without alt`);
 }
+const help = readFileSync("dist/help/index.html", "utf8");
+if (!/id="contact"[\s\S]*?href="mailto:[^"]+@cybersafehills\.com"/.test(help)) fail("help: no support email address");
 // Check every public page link and fragment against the built site.
 const routes = new Map(pages.map(file => [file.replace(/^dist/, "").replace(/\/index\.html$/, "/").replace(/\.html$/, "").replace(/\/$/, "") || "/", file]));
 for (const file of pages) {

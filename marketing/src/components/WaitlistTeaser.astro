@@ -1,7 +1,6 @@
 ---
 import Countdown from "./Countdown.astro";
 import WaitlistForm from "./WaitlistForm.astro";
-import { LAUNCH_DATE_LABEL } from "../config";
 ---
 <div class="waitlist-teaser">
   <Countdown compact />
@@ -13,7 +12,7 @@ import { LAUNCH_DATE_LABEL } from "../config";
     <h2 id="waitlist-dialog-title">Get early access.</h2>
     <button type="button" class="waitlist-close" data-waitlist-close aria-label="Close">×</button>
   </div>
-  <p class="waitlist-lead">Be invited to use OneLedger before it opens to everyone on {LAUNCH_DATE_LABEL}, when our iPhone and Android apps reach the App Store and Google Play.</p>
+  <p class="waitlist-lead">Be invited to use OneLedger before it opens to everyone, when our iPhone and Android apps reach the App Store and Google Play.</p>
   <Countdown />
   <WaitlistForm idPrefix="waitlist-dialog" />
 </dialog>

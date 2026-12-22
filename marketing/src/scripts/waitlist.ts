@@ -1,25 +1,4 @@
-// Countdown, dialog and sign-up for the pre-launch waitlist.
-
-function tick() {
-  document.querySelectorAll<HTMLElement>("[data-countdown]").forEach((root) => {
-    const left = Math.max(0, Math.floor((Date.parse(root.dataset.countdown!) - Date.now()) / 1000));
-    const fallback = root.querySelector<HTMLElement>("[data-countdown-fallback]")!;
-    const units = root.querySelector<HTMLElement>("[data-countdown-units]")!;
-    fallback.hidden = left > 0;
-    units.hidden = left === 0;
-    const label = root.querySelector<HTMLElement>("[data-countdown-label]");
-    if (label) label.hidden = left === 0;
-    if (left === 0) { fallback.textContent = "Launching now"; return; }
-    const parts = {
-      days: String(Math.floor(left / 86400)),
-      hours: String(Math.floor(left / 3600) % 24).padStart(2, "0"),
-      minutes: String(Math.floor(left / 60) % 60).padStart(2, "0"),
-      seconds: String(left % 60).padStart(2, "0"),
-    };
-    for (const [unit, value] of Object.entries(parts)) units.querySelector(`[data-unit="${unit}"]`)!.textContent = value;
-  });
-}
-if (document.querySelector("[data-countdown]")) { tick(); window.setInterval(tick, 1000); }
+// Dialog and sign-up for the pre-launch waitlist.
 
 document.querySelectorAll<HTMLAnchorElement>("[data-waitlist-open]").forEach((link) => {
   const dialog = document.getElementById(link.dataset.waitlistOpen!) as HTMLDialogElement | null;
