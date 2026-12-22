@@ -1,4 +1,3 @@
-import { Platform } from "react-native";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
@@ -7,6 +6,7 @@ import Constants from "expo-constants";
 import { Text } from "@/components/ds";
 import { useLock } from "@/features/lock/LockProvider";
 import { DeleteAccountRow, MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
+import { quickActionGuides } from "@/features/quick-action-guides/guides";
 import { useBilling } from "@/features/plan/use-billing";
 import { THIS_PHONE, visibleSettingsGroups, type SettingsRow } from "@/features/settings/groups";
 import { TrackingStatus } from "@/features/tracking/TrackingConsole";
@@ -20,6 +20,8 @@ import { COMPANY_LINE } from "../../../../web/shared/company";
 import { messagesFor, useMessages } from "@/i18n/messages";
 import { LOCALE_NAMES } from "@/i18n/locales";
 import { useLocale } from "@/i18n/store";
+
+const SYSTEM_GUIDE_ICONS = { shortcuts: "smartphone", screens: "grid", controls: "plus-circle" } as const;
 
 /** Always here, whatever its state; More only shows its banner while something needs doing. `divider` comes from the group. */
 function TrackingRow({ divider }: { divider?: boolean }) {
@@ -51,6 +53,7 @@ export default function Settings() {
     }
   }
   const locale = useLocale();
+  const systemGuides = quickActionGuides();
   const experienceCopy = useMobileExperienceCopy();
   const appLock = loading ? t.settings.checking : !available ? t.settings.unavailable : enabled ? t.settings.on : t.settings.off;
   const theme = t.settings.themes[preference];
@@ -73,17 +76,14 @@ export default function Settings() {
           ))}
         </MenuGroup>
       ))}
-      {Platform.OS === "ios" && Constants.expoConfig?.extra?.iosSystemActions === true && (
+      {systemGuides.length ? (
         <MenuGroup title={t.settings.systemActions.title}>
-          <MenuRow icon="smartphone" label={t.settings.systemActions.shortcuts.label} hint={t.settings.systemActions.shortcuts.hint} />
-          {Number.parseInt(String(Platform.Version), 10) >= 17 && (
-            <MenuRow icon="grid" label={t.settings.systemActions.screens.label} hint={t.settings.systemActions.screens.hint} />
-          )}
-          {Number.parseInt(String(Platform.Version), 10) >= 18 && (
-            <MenuRow icon="plus-circle" label={t.settings.systemActions.controls.label} hint={t.settings.systemActions.controls.hint} />
-          )}
+          {systemGuides.map((guide) => (
+            <MenuRow key={guide} role="link" icon={SYSTEM_GUIDE_ICONS[guide]} label={t.settings.systemActions[guide].label} hint={t.settings.systemActions[guide].hint}
+              onPress={() => router.push({ pathname: "/quick-actions/[guide]", params: { guide } })} />
+          ))}
         </MenuGroup>
-      )}
+      ) : null}
       <SignOutRow />
       {/* Last on the page and apart from everything else, so it is never tapped by habit. */}
       <DeleteAccountRow onConfirm={() => router.push("/delete-account")} />
