@@ -70,8 +70,9 @@ export default async function BillingSettingsPage() {
         {balances?.enforced ? <p className="text-sm text-text-muted">Plan credits refresh {formatEnd(balances.refresh_at)}</p> : <p className="text-sm text-text-muted">The Space’s plan credits are shared and used first. Credits you buy or earn are yours: only you can spend them, in any Space.</p>}
         <p className="mt-2 text-lg font-medium tabular-nums">{balances?.enforced && balances.balance ? `${balances.balance.remaining} left` : `${policy.planCredits} a month`}</p>
         {balances?.enforced && balances.balance && balances.balance.bought > 0 ? <p className="text-sm text-text-muted">{balances.balance.plan_remaining} of {balances.balance.plan_total} plan credits, plus {balances.balance.bought} of your own</p> : null}
-        <p className="mt-3 text-sm">Used for: {creditUses(policy.credits).map((k) => CREDIT_LABELS[k]).join(", ")}</p>
-        <p className="mt-1 text-sm text-text-muted">{(({ costs, aiLimit }) => `A report, statement or lender summary uses ${costs.reports}; a detailed statement or bill extraction ${costs.statements_detailed}; a financial pack ${costs.packs}; an accountant package ${costs.accountant}; an AI insight ${costs.ai} (plan credits pay for up to ${aiLimit} a month).`)(shownCosts(balances))}</p>
+        {/* Bill reading is off for 1.0, so it is not listed as something credits buy. */}
+        <p className="mt-3 text-sm">Used for: {creditUses(policy.credits).filter((k) => k !== "extractions").map((k) => CREDIT_LABELS[k]).join(", ")}</p>
+        <p className="mt-1 text-sm text-text-muted">{(({ costs, aiLimit }) => `A report, statement or lender summary uses ${costs.reports}; a detailed statement ${costs.statements_detailed}; a financial pack ${costs.packs}; an accountant package ${costs.accountant}; an AI insight ${costs.ai} (plan credits pay for up to ${aiLimit} a month).`)(shownCosts(balances))}</p>
         <h3 className="mt-4 font-medium">Active resource allowances</h3>
         <dl className="mt-2 space-y-2">{(Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).map(kind => <div key={kind} className="flex justify-between gap-3"><dt>{COUNT_LABELS[kind]}</dt><dd>{policy.counts[kind] ?? "Unlimited"}</dd></div>)}</dl>
       </section>
