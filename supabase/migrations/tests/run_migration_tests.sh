@@ -12090,6 +12090,7 @@ source "$SCRIPT_DIR/recurring_payments.sh"
 source "$SCRIPT_DIR/missing_alerts.sh"
 source "$SCRIPT_DIR/phone_numbers.sh"
 source "$SCRIPT_DIR/account_erasure_email.sh"
+source "$SCRIPT_DIR/account_deletion_rehearsal.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
