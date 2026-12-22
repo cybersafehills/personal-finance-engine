@@ -124,7 +124,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     borderRadius: radii.control,
     borderCurve: "continuous",
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.fieldBorder,
     backgroundColor: colors.surface,
   },
   boxCompact: { minHeight: 40 },

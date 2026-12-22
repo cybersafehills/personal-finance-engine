@@ -60,7 +60,8 @@ test("walks from welcome to sign-up, saving answers and the plan choice", async 
   await render(<Welcome />);
   await header(COPY.welcome.title);
   // How long it takes, under the button; no count yet, only the bar.
-  expect(screen.getByText(WELCOME_TIME)).toBeTruthy();
+  // It has its own backing, so it reads whatever part of the landscape is behind it.
+  expect(StyleSheet.flatten(screen.getByText(WELCOME_TIME).props.style).backgroundColor).toBeTruthy();
   expect(screen.getByLabelText("Getting started")).toBeTruthy();
   expect(screen.queryByText(/ of \d+$/)).toBeNull();
   await press(COPY.welcome.cta);

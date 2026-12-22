@@ -93,7 +93,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     borderColor: colors.lifetimeBadgeText,
     alignItems: "center",
     justifyContent: "center",
-    opacity: 0.6,
   },
   iText: { fontSize: 9, lineHeight: 11, fontWeight: "700" },
   info: {
