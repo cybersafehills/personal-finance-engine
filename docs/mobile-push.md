@@ -174,9 +174,10 @@ not logged.
 
 **Stop:** run `supabase/scheduling/deactivate_push_notifications.sql`.
 
-Tips and Fold's notes stay off phones after this: they have their own switch
-(`engagement_push`, still off on 2026-12-21), for a Platform Owner to turn on in the console. Support replies do go to phones: their
-switch (`support_push`) was already on in production on 2026-12-21.
+Tips and Fold's notes have their own switch (`engagement_push`), which a Platform Owner
+controls in the console. It was on in production on 2026-12-22; each person must still
+turn on "Send tips to this phone". Support replies also go to phones: their switch
+(`support_push`) is on too.
 
 ## Android: Firebase (about 15 minutes, your Google account)
 

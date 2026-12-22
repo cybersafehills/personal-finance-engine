@@ -223,7 +223,7 @@ Set per platform in Vercel (web project), then redeploy:
   never blocks on a policy it cannot read. Development builds never check.
 - Only builds that include this code check. Builds made before it ignore every setting.
 - On 2026-12-21 the latest builds (iOS 3, Android 12) and store links were added in
-  Vercel, with no minimum. They take effect at the next web deploy and prompt nobody.
+  Vercel, with no minimum. They were live on 2026-12-22 and prompt nobody on those builds.
   Both store pages were still 404 that day: do not raise a build number until they open.
 - Raise the minimum only once the new build is live in the store for everyone
   it would block, or they are locked out with nowhere to update from.
