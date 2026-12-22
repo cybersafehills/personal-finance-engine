@@ -17,6 +17,7 @@ import { clearPendingSignup, savePendingSignup } from "./pending-signup";
 import { cleanCode, codeErrorMessage, isSignupCode, registrationErrorMessage, validateRegistration } from "./registration";
 import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
+import { clearStoredSession, OFFLINE_START_WAIT_MS, readStoredSession, storedMfaRequired } from "./stored-session";
 import { clearLocalUserState } from "./sign-out-cleanup";
 import { disablePush } from "@/features/push/push";
 import { withTimeout } from "@/lib/with-timeout";
@@ -35,6 +36,8 @@ type SessionContextValue = {
   startupError: string | null;
   retrySession(): void;
   session: Session | null;
+  /** Opened with the session kept on this phone, because the server could not be reached. */
+  openedOffline: boolean;
   /** Signed in, but a second factor is enrolled and not yet verified. */
   mfaRequired: boolean;
   signIn(email: string, password: string): Promise<ActionResult>;
@@ -70,6 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [mfaRequired, setMfaRequired] = useState(false);
   const [startupError, setStartupError] = useState<string | null>(null);
+  const [openedOffline, setOpenedOffline] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
 
   // After Sign out, only a new sign-in may bring a session. Ending the old one can outlast the
@@ -102,13 +106,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let restored = false;
 
     void (async () => {
+      const stored = await readStoredSession(client);
       try {
         const result = await withTimeout(async () => {
           const { data, error } = await client.auth.getSession();
           if (error) throw error;
           const required = data.session ? await readMfaRequired() : false;
           return { session: data.session, required };
-        });
+        }, stored ? OFFLINE_START_WAIT_MS : undefined);
         if (!active) return;
         // Publish only after assurance has been checked. A failed check must
         // never make the signed-in area available, even via an auth event.
@@ -116,9 +121,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setMfaRequired(result.required);
         setSession(result.session);
       } catch {
+        // No answer in time, or a refusal. The client removes a refused session from this phone and
+        // keeps any other, so what is stored now tells the two apart.
+        const kept = stored ? await readStoredSession(client) : null;
         if (!active) return;
+        try {
+          if (kept) {
+            const required = storedMfaRequired(kept);
+            // The client goes on refreshing; its answer arrives through the listener below.
+            restored = true;
+            setMfaRequired(required);
+            setOpenedOffline(true);
+            setSession(kept);
+            return;
+          }
+        } catch {
+          // Its level can't be told: stay closed.
+        }
         setSession(null);
-        setStartupError(getMessages().account.session.restoreFailed);
+        if (stored && !kept) {
+          restored = true;
+          setMfaRequired(false);
+          await clearLocalUserState();
+        } else {
+          setStartupError(getMessages().account.session.restoreFailed);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -128,6 +155,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       (event, next) => {
         if (!active || !restored) return;
         if (next && signedOut.current) return;
+        // The client's own first look, found empty only because it had no connection.
+        if (event === "INITIAL_SESSION" && !next) return;
+        setOpenedOffline(false);
         setSession(next);
         if (event === "SIGNED_OUT") {
           setMfaRequired(false);
@@ -270,16 +300,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Local scope: ends this device's session only, like the web's sign out.
       await withTimeout(async () => { await supabase?.auth.signOut({ scope: "local" }); }, SIGN_OUT_STEP_TIMEOUT_MS).catch(() => undefined);
     } finally {
-      // Whatever happened above, this phone stops showing the account.
+      // Whatever happened above, this phone stops showing the account. Without a connection the
+      // client keeps its session, which would sign the person back in at the next launch.
+      if (supabase) await clearStoredSession(supabase).catch(() => undefined);
       await clearLocalUserState();
       setSession(null);
+      setOpenedOffline(false);
       setMfaRequired(false);
     }
   }, []);
 
   const value = useMemo(
-    () => ({ loading, startupError, retrySession, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut }),
-    [loading, startupError, retrySession, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut],
+    () => ({ loading, startupError, retrySession, session, openedOffline, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut }),
+    [loading, startupError, retrySession, session, openedOffline, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut],
   );
 
   return (

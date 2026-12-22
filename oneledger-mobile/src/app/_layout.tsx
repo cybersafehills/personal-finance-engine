@@ -168,9 +168,9 @@ function isAppForeground() {
 }
 
 function SetupGateFromSession({ children }: { children: React.ReactNode }) {
-  const { session, mfaRequired } = useSession();
+  const { session, mfaRequired, openedOffline } = useSession();
   const userId = mfaRequired ? null : session?.user.id ?? null;
-  return <SetupGateProvider key={userId ?? "signed-out"} userId={userId}>{children}</SetupGateProvider>;
+  return <SetupGateProvider key={userId ?? "signed-out"} userId={userId} offline={openedOffline}>{children}</SetupGateProvider>;
 }
 
 function OfflineFromSession({ children }: { children: React.ReactNode }) {
