@@ -337,7 +337,7 @@ const en = {
       // Same order as PAYWALL_BENEFITS in features/plan/catalog.ts.
       personal: ["Up to 5 wallets", "5 budgets · 3 savings goals", "Unlimited transaction history", "250 credits a month for reports & statements"],
       vip: ["Unlimited wallets, budgets & goals", "Share with up to 5 people", "1,200 credits a month", "AI Insights & invoice scans"],
-      business: ["Business approvals & reconciliation", "2,500 credits a month", "Up to 3 people, including you", "Invoice scans & accountant packages"],
+      business: ["Business cash-flow analysis", "2,500 credits a month", "Up to 3 people, including you", "Invoice scans"],
     },
   },
 
@@ -760,6 +760,8 @@ const en = {
       aiNote: (n: number) => `Plan credits pay for up to ${n} AI insights a month.`,
       perUseTitle: "Cost each time",
       limitsTitle: "Active allowances",
+      /** Something the plan covers that this app has no screen for. */
+      onTheWeb: (name: string) => `${name} (on the web)`,
       kinds: { reports: "Financial reports", statements: "Financial statements", ai: "AI Insights", packs: "Financial packs", extractions: "Bill and invoice extractions", accountant: "Accountant packages" },
       limits: { wallets: "Active wallets", budgets: "Active budgets", goals: "Active savings goals", members: "People (including owner)", sources: "Connected sources", rules: "Custom categorization rules", schedules: "Statement schedules", templates: "Import mapping templates", email_recipients: "Report email recipients" },
       reportUsed: "Your credits are used for this month.",

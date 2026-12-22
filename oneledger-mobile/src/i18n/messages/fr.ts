@@ -321,7 +321,7 @@ const fr: Messages = {
       // Same order as PAYWALL_BENEFITS in features/plan/catalog.ts.
       personal: ["Jusqu'à 5 portefeuilles", "5 budgets · 3 objectifs d'épargne", "Historique des transactions illimité", "250\u00a0crédits par mois pour rapports et relevés"],
       vip: ["Portefeuilles, budgets et objectifs illimités", "Partage jusqu'à 5 personnes", "1\u202f200\u00a0crédits par mois", "Analyses IA et numérisation de factures"],
-      business: ["Approbations et rapprochement d'entreprise", "2\u202f500\u00a0crédits par mois", "Jusqu'à 3 personnes, vous compris", "Numérisation de factures et dossiers comptables"],
+      business: ["Analyse de trésorerie de l'entreprise", "2\u202f500\u00a0crédits par mois", "Jusqu'à 3 personnes, vous compris", "Numérisation de factures"],
     },
   },
 
@@ -733,6 +733,7 @@ const fr: Messages = {
       aiNote: (n) => `Les crédits de la formule couvrent jusqu'à ${n}\u00a0analyses IA par mois.`,
       perUseTitle: "Coût à chaque utilisation",
       limitsTitle: "Limites actives",
+      onTheWeb: (name) => `${name} (sur le web)`,
       kinds: { reports: "Rapports financiers", statements: "Relevés financiers", ai: "Analyses IA", packs: "Dossiers financiers", extractions: "Extractions de factures", accountant: "Dossiers comptables" },
       limits: { wallets: "Portefeuilles actifs", budgets: "Budgets actifs", goals: "Objectifs d'épargne actifs", members: "Personnes (propriétaire compris)", sources: "Sources connectées", rules: "Règles de catégorisation personnalisées", schedules: "Relevés programmés", templates: "Modèles de correspondance d'import", email_recipients: "Destinataires des rapports par e-mail" },
       reportUsed: "Vos crédits sont épuisés pour ce mois-ci.",

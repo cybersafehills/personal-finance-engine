@@ -38,7 +38,7 @@ it("shows the same mascot plan screen when this device can't buy, with list pric
   expect(screen.getByText("Checkout coming soon · No payment today")).toBeTruthy();
   expect(screen.queryByText("Restore purchases")).toBeNull();
   // Only what is included, never a zero or "not included".
-  expect(screen.getByText("1,200 credits a month for reports, statements, AI Insights, financial packs and invoice scans")).toBeTruthy();
+  expect(screen.getByText("1,200 credits a month for reports, statements, AI Insights and invoice scans")).toBeTruthy();
   expect(screen.queryByText(/\b0\b|Not included/)).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "Billing details" }));
   expect(screen.getByText(/can't be bought on this device yet/)).toBeTruthy();
