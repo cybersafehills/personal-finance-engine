@@ -387,6 +387,43 @@ main details > summary:focus-visible { outline-offset: -3px; }
   .countdown-label { display: none; }
 }
 
+/* Advertise on OneLedger: home section, /advertise and their shared enquiry card. */
+.advertise-panel, .advertise-hero { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.05fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.advertise-panel { padding: clamp(20px, 4.5vw, 64px); border-radius: 32px; background: var(--color-pale); }
+.advertise-hero { align-items: start; padding-block: clamp(40px, 6vw, 80px) 24px; }
+.advertise-hero h1 { text-wrap: balance; }
+.advertise-hero .page-lead { margin-inline: 0; text-align: left; }
+.advertise-aside { margin-top: 20px; color: var(--color-muted); }
+.advertise-points { display: grid; gap: 12px; margin: 24px 0 20px; }
+.advertise-points li { padding-top: 12px; border-top: 1px solid var(--color-line); }
+.advertise-card { padding: clamp(20px, 3vw, 36px); border: 1px solid var(--color-line); border-radius: 28px; background: white; }
+.advertise-card :is(h2, h3) { font-size: 1.75rem; line-height: 1.2; }
+.advertise-steps { padding-bottom: clamp(56px, 8vw, 112px); }
+.advertise-form[hidden], .advertise-done[hidden] { display: none; }
+.advertise-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-top: 20px; }
+.advertise-fields label { display: grid; gap: 8px; align-content: start; font-size: .9375rem; font-weight: 500; }
+.advertise-fields :is(input, select, textarea) { width: 100%; min-height: 48px; padding: 10px 16px; border: 1px solid #8a8a8a; border-radius: 16px; background: white; font-size: 1rem; font-weight: 400; }
+.advertise-wide { grid-column: 1 / -1; }
+.advertise-check { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 12px; cursor: pointer; }
+.advertise-check input { flex: none; width: 20px; height: 20px; accent-color: var(--color-ink); }
+.advertise-done p { margin-top: 12px; color: var(--color-muted); }
+.advertise-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 32px; margin-top: 48px; }
+.advertise-places dt { font-size: 1.25rem; font-weight: 600; }
+.advertise-places dd { margin-top: 8px; color: var(--color-muted); }
+.advertise-included { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 40px clamp(32px, 6vw, 88px); margin-top: 48px; }
+.advertise-included p { margin-top: 12px; color: var(--color-muted); }
+.advertise-sizes { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 24px; margin-top: 48px; align-items: end; }
+.advertise-sizes li { display: flex; flex-direction: column; gap: 4px; }
+.advertise-sizes li > span:last-child { color: var(--color-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.advertise-shape { display: block; margin-bottom: 12px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-sky); }
+@media (max-width: 900px) {
+  .advertise-panel, .advertise-hero { grid-template-columns: minmax(0,1fr); }
+  .advertise-sizes { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .advertise-fields, .advertise-included { grid-template-columns: minmax(0,1fr); }
+}
+
 /* How it works: three steps, each with the real screens it describes. */
 .how-steps { display: grid; gap: clamp(72px, 10vw, 140px); margin-bottom: clamp(72px, 10vw, 140px); }
 .how-step { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(32px, 6vw, 88px); }

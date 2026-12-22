@@ -1,0 +1,52 @@
+---
+import Base from "../layouts/Base.astro";
+import AdvertiseForm from "../components/AdvertiseForm.astro";
+import { AD_PLACES, AD_SIZES } from "../data/advertise";
+import { ADVERTISE_ENABLED, WAITLIST_ENABLED } from "../config";
+---
+<Base title="Advertise on OneLedger" description="Show your offer inside OneLedger, clearly labelled and reviewed by our team. See where ads appear, what is included, and ask for the pricing catalogue." noindex={!ADVERTISE_ENABLED}>
+  {ADVERTISE_ENABLED ? (
+  <>
+    <section class="container-x advertise-hero" aria-labelledby="advertise-title">
+      <div>
+        <h1 id="advertise-title">Put your offer where people plan their money.</h1>
+        <p class="page-lead">Advertise inside OneLedger, on the screens people use to pay, track and budget. Tell us what you’d like to promote and we’ll send you the options.</p>
+        {WAITLIST_ENABLED && <p class="advertise-aside">OneLedger hasn’t opened to everyone yet. Talk to us now to have your ad ready for launch.</p>}
+      </div>
+      <AdvertiseForm idPrefix="advertise-page" heading="h2" />
+    </section>
+
+    <section class="container-x section-space" aria-labelledby="places-title">
+      <div class="section-heading"><h2 id="places-title">Where your ad can appear.</h2><p>We agree the places with you. Every ad carries a clear Sponsored label.</p></div>
+      <dl class="advertise-places">{AD_PLACES.map(([name, text]) => <div><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+    </section>
+
+    <section class="container-x section-space" aria-labelledby="included-title">
+      <div class="section-heading"><h2 id="included-title">What’s included.</h2></div>
+      <div class="advertise-included">
+        <article><h3>Your brand, your look.</h3><p>Your logo, colours and banners. For any size you skip, we build a banner from your brand colours.</p></article>
+        <article><h3>An offer page.</h3><p>A tap opens your offer with who it’s for, the terms and a link to your website or app.</p></article>
+        <article><h3>A review by our team.</h3><p>A person checks every ad before it can appear. If something needs to change, we tell you what.</p></article>
+        <article><h3>People stay private.</h3><p>Ads aren’t chosen using anyone’s financial records, and we don’t send you anything about the people who see yours.</p></article>
+      </div>
+    </section>
+
+    <section class="container-x section-space" aria-labelledby="sizes-title">
+      <div class="section-heading"><h2 id="sizes-title">Banner sizes.</h2><p>PNG, JPEG or WebP, up to 2 MB each. All of them are optional.</p></div>
+      <ul class="advertise-sizes">{AD_SIZES.map(s => <li><span class="advertise-shape" style={`aspect-ratio:${s.width}/${s.height};width:${Math.round(100 * Math.min(1, s.width / s.height / 1.6))}%`} aria-hidden="true"></span><strong>{s.name}</strong><span>{s.width} × {s.height}</span></li>)}</ul>
+    </section>
+
+    <section class="container-x section-space advertise-steps" aria-labelledby="steps-title">
+      <div class="section-heading"><h2 id="steps-title">How it works.</h2></div>
+      <ol class="mt-14 grid gap-10 md:grid-cols-3">
+        <li class="border-t border-line pt-6"><h3>Send an enquiry.</h3><p class="mt-4 text-muted">Ask for more information or the pricing catalogue. Our team replies by email.</p></li>
+        <li class="border-t border-line pt-6"><h3>Prepare your ad.</h3><p class="mt-4 text-muted">We send you a private page to write your ad, add your images and submit it.</p></li>
+        <li class="border-t border-line pt-6"><h3>We review it.</h3><p class="mt-4 text-muted">Once approved, your ad can appear in the places we agreed.</p></li>
+      </ol>
+      <p class="shot-note">Banks, lenders and insurers also need a written financial disclosure and an extra approval. A paid placement is not a recommendation by OneLedger.</p>
+    </section>
+  </>
+  ) : (
+    <section class="container-x waitlist-page"><h1>Advertising isn’t open yet.</h1><p class="page-lead"><a class="text-link" href="/">Back to the home page</a></p></section>
+  )}
+</Base>

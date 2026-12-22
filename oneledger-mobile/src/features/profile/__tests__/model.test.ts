@@ -17,8 +17,8 @@ it('updates only editable identity fields and validates names',()=>{
 });
 
 import { STICKERS } from '../model';
-import { LEGACY_STICKERS, PEOPLE_STICKERS, SKIN_TONES, STICKER_CATEGORIES, hashKey, stickerForKey, stickersFor } from '../stickers';
-import { isUnsetAvatar, resolveAvatar } from '../model';
+import { LEGACY_STICKERS, PEOPLE_STICKERS, SKIN_TONES, STICKER_CATEGORIES, hashKey, stickerFits, stickerForKey, stickersFor } from '../stickers';
+import { avatarForGender, isUnsetAvatar, resolveAvatar } from '../model';
 
 describe('people stickers',()=>{
   it('offers a large people catalogue with unique ids that fit the database pattern',()=>{
@@ -63,5 +63,32 @@ describe('people stickers',()=>{
   it('profilePatch keeps the explicit initials flag and rejects unknown stickers',()=>{
     expect(profilePatch('A','',{...DEFAULT_AVATAR,chosen:true},id).profile_avatar.chosen).toBe(true);
     expect(profilePatch('A','',{kind:'sticker',color:'mint',sticker:'bogus',path:null},id).profile_avatar.kind).toBe('initials');
+  });
+});
+
+describe("gender presets",()=>{
+  const people=Array.from({length:300},(_,i)=>`00000000-0000-4000-8000-${String(i).padStart(12,"0")}`);
+  it("gives a man only a man's avatar and a woman only a woman's",()=>{
+    for(const user of people){
+      expect(resolveAvatar(DEFAULT_AVATAR,user,"male").sticker).toMatch(/^(man|bearded)(-|$)/);
+      expect(resolveAvatar(DEFAULT_AVATAR,user,"female").sticker).toMatch(/^woman(-|$)/);
+      expect(resolveAvatar(DEFAULT_AVATAR,user,null)).toEqual(resolveAvatar(DEFAULT_AVATAR,user));
+    }
+  });
+  it("offers no sticker of the other gender",()=>{
+    const ids=(gender:"male"|"female")=>PEOPLE_STICKERS.filter(s=>stickerFits(s.id,gender)).map(s=>s.id);
+    expect(ids("male").filter(id=>/woman|girl|headscarf|veil/.test(id))).toEqual([]);
+    expect(ids("female").filter(id=>/(^|-)(man|boy|bearded)(-|$)/.test(id))).toEqual([]);
+    expect(ids("female")).toEqual(expect.arrayContaining(["woman","older-woman-t3","person","superhero"]));
+    expect(ids("male")).toEqual(expect.arrayContaining(["man","older-man-t3","person","superhero"]));
+  });
+  it("changes an automatic or unfitting avatar with the answer, and keeps a chosen one",()=>{
+    const automatic=resolveAvatar(DEFAULT_AVATAR,id);
+    expect(avatarForGender(automatic,id,null,"male")).toEqual({...automatic,sticker:resolveAvatar(DEFAULT_AVATAR,id,"male").sticker});
+    const farmer=parseAvatar({kind:"sticker",sticker:"woman-farmer",color:"mint"},id);
+    expect(avatarForGender(farmer,id,null,"female")).toEqual(farmer);
+    expect(avatarForGender(farmer,id,"female","male").sticker).toMatch(/^(man|bearded)/);
+    const leaf=parseAvatar({kind:"sticker",sticker:"leaf",color:"mint"},id);
+    expect(avatarForGender(leaf,id,null,"male")).toEqual(leaf);
   });
 });

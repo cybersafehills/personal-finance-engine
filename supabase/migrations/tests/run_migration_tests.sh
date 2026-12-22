@@ -788,7 +788,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Combined: 215 + the credits work's 12 = 227.
 # SMS readiness (#502, 20270401000000) adds four server-only tables: 227 + 4 = 231.
 # Shared rate limiter (20270403000000): rate_limit_buckets (RLS on, service_role only): 232.
-if [ "$TABLE_COUNT" = "232" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Partner self-service (20270406000000): partner_enquiries and partner_invites (RLS on, service_role only): 234.
+if [ "$TABLE_COUNT" = "234" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1244,10 +1245,13 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Skip funnel (same file): console_onboarding_skip_funnel, console_assert-gated like the insights = 297.
 # Combined with the onboarding insights: 320 + 2 = 322.
 # SMS readiness (#502) takes EXECUTE away from authenticated on two functions (main: 300 -> 298): 322 - 2 = 320.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "320" ]; then
-  pass "authenticated holds EXECUTE on exactly the 320 functions expected, no more"
+# Partner self-service (20270406000000): six console_partner_enquiry_* / _invite_* RPCs, console_assert-gated;
+# the partner_portal_* functions are service_role only. 320 + 6 = 326.
+# 20270407000000 adds console_partner_link_email_begin/_sent. 326 + 2 = 328.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "328" ]; then
+  pass "authenticated holds EXECUTE on exactly the 328 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 320 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 328 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10638,6 +10642,79 @@ check_console "the overview reports the counting switch" "$(console_call "$CON_O
 if psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where action = 'partners.measurement_enabled';" | grep -qv '^0$'; then pass "Console: switching counting on is audited"; else fail "Console: no audit row for the counting switch"; fi
 check_console "owner switches counting off" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_measurement_set(false);")" "f"
 check_console "nothing is counted once switched off" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":1}]'::jsonb);")" "} 0 $"
+
+# Advertiser self-service (20270406000000). $1 is SQL run as service_role, the way the web server calls it.
+pp_call() { psql -d pfe_rls -t -A -c "set role service_role; $1" 2>&1 | tr '\n' ' '; }
+PP_H="$(printf 'a%.0s' $(seq 64))"; PP_H2="$(printf 'b%.0s' $(seq 64))"; PP_BANK="$(printf 'c%.0s' $(seq 64))"
+PP_OFFER="'Learning','Learn to code','Free intro course','Anyone in Rwanda','Terms apply to this course','https://example.com/code','2099-12-31',true,null"
+check_console "an enquiry is stored with a reference" "$(pp_call "select public.partner_enquiry_submit('Kigali Books','Ann','Ann@Example.com','+250 788 000 000','kigalibooks.example','brand',true,'Tell me more','cybersafehills');")" "E-[CDFGHJKMNPQRTWXY34679][CDFGHJKMNPQRTWXY34679][CDFGHJKMNPQRTWXY34679]-[CDFGHJKMNPQRTWXY34679][CDFGHJKMNPQRTWXY34679][CDFGHJKMNPQRTWXY34679]"
+pp_call "select public.partner_enquiry_submit('Kigali Books','Ann','ann@example.com',null,null,'brand',true,null,'cybersafehills');" >/dev/null
+PP_ENQ="$(psql -d pfe_rls -t -A -c "select count(*) || '/' || min(email) from public.partner_enquiries;")"
+if [ "$PP_ENQ" = "1/ann@example.com" ]; then pass "Partner enquiries: a repeat within minutes is not a second enquiry"; else fail "Partner enquiries: expected 1/ann@example.com, got $PP_ENQ"; fi
+check_console "a visitor cannot send an enquiry straight to the database" "$(console_call "$USER_A" aal1 "select public.partner_enquiry_submit('X Co','X','x@example.com',null,null,'brand',false,null,'oneledger');")" "permission denied"
+check_console "support cannot read enquiries" "$(console_call "$CON_SUPPORT" aal2 "select public.console_partner_enquiry_list();")" "not_authorized"
+check_console "owner reads enquiries" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_enquiry_list('open');")" "Kigali Books"
+PP_E="$(psql -d pfe_rls -t -A -c "select id from public.partner_enquiries;")"
+check_console "support cannot create an advertiser link" "$(console_call "$CON_SUPPORT" aal2 "select public.console_partner_invite_create('Kigali Books','brand','$PP_H',30);")" "not_authorized"
+check_console_ok "owner creates an advertiser link from an enquiry" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_invite_create('Kigali Books','brand','$PP_H',30,'$PP_E');")"
+check_console "the enquiry is marked invited" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_enquiry_list('invited');")" "Kigali Books"
+PP_REFS="$(psql -d pfe_rls -t -A -c "select count(distinct r) || '/' || bool_and(r ~ '^E-[CDFGHJKMNPQRTWXY34679]{3}-[CDFGHJKMNPQRTWXY34679]{3}$') from (select public.partner_enquiry_new_ref() as r from generate_series(1, 200)) x;")"
+if [ "$PP_REFS" = "200/true" ]; then pass "Partner enquiries: references are random and easy to read"; else fail "Partner enquiries: expected 200/true references, got $PP_REFS"; fi
+check_console "support cannot email a link" "$(console_call "$CON_SUPPORT" aal2 "select public.console_partner_link_email_begin('$PP_H','ann@example.com');")" "not_authorized"
+check_console "emailing a link needs the second step" "$(console_call "$CON_OWNER" aal1 "select public.console_partner_link_email_begin('$PP_H','ann@example.com');")" "mfa_required"
+check_console "two addresses are refused" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','a@example.com,b@example.com');")" "invalid_email"
+check_console "an unknown link cannot be emailed" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H2','ann@example.com');")" "link_unavailable"
+check_console "owner emails a link, greeting the enquirer by name" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','Ann@Example.com');")" '"contact": "Ann"'
+check_console "another address is not greeted by that name" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','bob@example.com');")" '"contact": null'
+check_console_ok "the send is recorded" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_sent('$PP_H');")"
+if [ "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events e where action = 'partners.link_emailed' and to_jsonb(e)::text not like '%example.com%';")" = "1" ]; then pass "Partner link: an emailed link is audited without the address"; else fail "Partner link: the audit row for an emailed link is missing or names the address"; fi
+for n in 3 4 5; do console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','ann@example.com');" >/dev/null; done
+check_console "a link is emailed at most five times" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','ann@example.com');")" "too_many_emails"
+check_console "a signed-in user cannot use a link directly" "$(console_call "$USER_A" aal1 "select public.partner_portal_view('$PP_H');")" "permission denied"
+check_console "an unknown link opens nothing" "$(pp_call "select public.partner_portal_view('$PP_H2');")" "link_unavailable"
+check_console "a link opens its advertiser" "$(pp_call "select public.partner_portal_view('$PP_H');")" '"advertiser": "Kigali Books"'
+check_console "a brand cannot send a Banking offer" "$(pp_call "select public.partner_portal_offer_save('$PP_H',null,'Banking','Loans now','Quick loans','Adults','Terms apply to this loan','https://example.com/loan','2099-12-31',false,'This is a paid placement, not a OneLedger recommendation.');")" "financial_pairing"
+check_console "a past end date is refused" "$(pp_call "select public.partner_portal_offer_save('$PP_H',null,'Learning','Learn','Course','Anyone','Terms apply here','https://example.com','2020-01-01',false,null);")" "invalid_end_date"
+pp_call "select public.partner_portal_offer_save('$PP_H',null,$PP_OFFER);" >/dev/null
+PP_O="$(psql -d pfe_rls -t -A -c "select id from public.partner_offers where submitted_via = 'partner';")"
+PP_A="$(psql -d pfe_rls -t -A -c "select advertiser_id from public.partner_offers where id = '$PP_O';")"
+if console_call "$CON_OWNER" aal2 "select public.console_partner_offer_list('in_review');" | grep -q "$PP_O"; then fail "Partner link: a draft is in the review queue"; else pass "Partner link: a draft is not in the review queue"; fi
+check_console "a draft cannot be approved" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_decide('$PP_O','approve','looks good to me');")" "invalid_transition"
+check_console_ok "a link sets the brand look" "$(pp_call "select public.partner_portal_brand_set('$PP_H','https://kigalibooks.example',null,'#112233',null,'light','$PP_A/logo-00000000-0000-0000-0000-000000000011.png');")"
+check_console "a link cannot use another advertiser's logo folder" "$(pp_call "select public.partner_portal_brand_set('$PP_H',null,null,null,null,'light','$PO1_ADV/logo-00000000-0000-0000-0000-000000000011.png');")" "invalid_setting"
+check_console_ok "a link adds a banner" "$(pp_call "select public.partner_portal_asset_set('$PP_H','$PP_O','wide','$PP_O/wide-00000000-0000-0000-0000-000000000012.png',1284,600,5000);")"
+check_console "replacing a banner returns the old file" "$(pp_call "select public.partner_portal_asset_set('$PP_H','$PP_O','wide','$PP_O/wide-00000000-0000-0000-0000-000000000013.png',1284,600,5000);")" "000000000012.png"
+check_console "a banner of the wrong shape is refused" "$(pp_call "select public.partner_portal_asset_set('$PP_H','$PP_O','wide','$PP_O/wide-00000000-0000-0000-0000-000000000014.png',800,800,5000);")" "invalid_setting"
+check_console "a link cannot touch another advertiser's offer" "$(pp_call "select public.partner_portal_asset_set('$PP_H','$PO1','wide');")" "not_found"
+check_console "a link cannot submit another advertiser's offer" "$(pp_call "select public.partner_portal_submit('$PP_H','$PO1');")" "not_found"
+check_console "submitting sends it to review" "$(pp_call "select public.partner_portal_submit('$PP_H','$PP_O');")" "P-0"
+check_console "the submitted offer is in the review queue" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_list('in_review');")" "$PP_O"
+check_console "a submitted offer is locked for the advertiser" "$(pp_call "select public.partner_portal_offer_save('$PP_H','$PP_O',$PP_OFFER);")" "offer_locked"
+check_console "the banners are locked too" "$(pp_call "select public.partner_portal_asset_set('$PP_H','$PP_O','wide');")" "offer_locked"
+check_console "the brand look is locked while in review" "$(pp_call "select public.partner_portal_brand_set('$PP_H',null,null,'#ff0000',null,'light');")" "brand_locked"
+check_console "staff ask for changes" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_decide('$PP_O','request_changes','Please shorten the headline');")" "changes_requested"
+check_console "the advertiser sees what to change" "$(pp_call "select public.partner_portal_view('$PP_H');")" "Please shorten the headline"
+check_console_ok "the advertiser edits it" "$(pp_call "select public.partner_portal_offer_save('$PP_H','$PP_O',$PP_OFFER);")"
+check_console "and submits it again" "$(pp_call "select public.partner_portal_submit('$PP_H','$PP_O');")" "P-0"
+check_console "staff approve it" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_decide('$PP_O','approve','INTERNAL checked the brand');")" "approved"
+check_console "the approved offer reaches the app" "$(console_call "$USER_A" aal1 "select public.partner_feed();")" "Learn to code"
+check_console "a live brand look cannot be changed by link" "$(pp_call "select public.partner_portal_brand_set('$PP_H',null,null,'#ff0000',null,'light');")" "brand_locked"
+if pp_call "select public.partner_portal_view('$PP_H');" | grep -q INTERNAL; then fail "Partner link: an internal approval note is shown to the advertiser"; else pass "Partner link: approval notes stay internal"; fi
+console_call "$CON_OWNER" aal2 "select public.console_partner_invite_create('First Bank','financial_provider','$PP_BANK',30);" >/dev/null
+check_console "a financial provider needs a disclosure" "$(pp_call "select public.partner_portal_offer_save('$PP_BANK',null,'Banking','Savings','Save more','Adults','Terms apply to this account','https://example.com/save','2099-12-31',false,null);")" "partner_offer_banking_disclosure"
+check_console "a financial provider cannot pose as another category" "$(pp_call "select public.partner_portal_offer_save('$PP_BANK',null,$PP_OFFER);")" "financial_pairing"
+if pp_call "select public.partner_portal_view('$PP_BANK');" | grep -q "Understand accounts"; then fail "Partner link: a staff-entered offer is shown to the advertiser"; else pass "Partner link: staff-entered offers stay private"; fi
+for n in $(seq 10); do pp_call "select public.partner_portal_offer_save('$PP_H',null,$PP_OFFER);" >/dev/null; done
+check_console "a link holds at most ten open ads" "$(pp_call "select public.partner_portal_offer_save('$PP_H',null,$PP_OFFER);")" "too_many_open"
+PP_I="$(psql -d pfe_rls -t -A -c "select id from public.partner_invites where token_hash = '$PP_H';")"
+check_console_ok "owner withdraws a link" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_invite_revoke('$PP_I');")"
+check_console "a withdrawn link cannot be emailed" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','ann@example.com');")" "link_unavailable"
+check_console "a withdrawn link opens nothing" "$(pp_call "select public.partner_portal_view('$PP_H');")" "link_unavailable"
+psql -d pfe_rls -c "update public.partner_invites set expires_at = now() - interval '1 minute' where token_hash = '$PP_BANK';" >/dev/null
+check_console "an expired link opens nothing" "$(pp_call "select public.partner_portal_view('$PP_BANK');")" "link_unavailable"
+if console_call "$CON_OWNER" aal2 "select public.console_partner_invite_list();" | grep -q "$PP_H"; then fail "Partner link: the console list exposes a token digest"; else pass "Partner link: the console list carries no token digest"; fi
+check_console_ok "owner deletes an enquiry" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_enquiry_delete('$PP_E');")"
+if [ "$(psql -d pfe_rls -t -A -c "select count(*) from public.partner_enquiries;")" = "0" ]; then pass "Partner enquiries: deletion removes the contact details"; else fail "Partner enquiries: the enquiry is still stored"; fi
 
 # ===========================================================================
 # Provider tariffs (20270107000000_provider_tariffs). Clients see verified

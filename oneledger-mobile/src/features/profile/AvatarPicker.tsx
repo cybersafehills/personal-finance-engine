@@ -8,9 +8,10 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { AVATAR_COLORS, SKIN_TONES, STICKER_CATEGORIES, stickersFor, type Avatar } from "./model";
 import { swatchRow, withSkinTone } from "./picker-layout";
+import type { Gender } from "./gender";
 import { SelectedBadge } from "./SelectedBadge";
 import { StickerPager } from "./StickerPager";
-import { LEGACY_STICKERS, stickerById, type StickerCategory } from "./stickers";
+import { LEGACY_STICKERS, stickerById, stickerFits, type StickerCategory } from "./stickers";
 import { getMessages, useMessages } from "@/i18n/messages";
 
 const KINDS = ["initials", "sticker", "photo"] as const;
@@ -18,8 +19,10 @@ const CATEGORIES = [...STICKER_CATEGORIES.map((c) => c.id), "classic"] as const;
 type Category = StickerCategory | "classic";
 
 /** Initials, a sticker or a photo: one choice at a time, with only that choice's controls. */
-export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, busy, onChoosePhoto, width, bleed }: {
+export function AvatarPicker({ avatar, gender = null, onChange, savedPath, hasPhoto, picking, busy, onChoosePhoto, width, bleed }: {
   avatar: Avatar;
+  /** Only stickers that fit it are offered. */
+  gender?: Gender | null;
   onChange: (next: Avatar) => void;
   /** Storage path of the photo already saved, if any. */
   savedPath: string | null;
@@ -45,7 +48,7 @@ export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, b
     onChange({
       kind,
       color: avatar.color,
-      sticker: kind === "sticker" ? avatar.sticker || lastSticker || stickersFor("people", tone)[0].id : null,
+      sticker: kind === "sticker" ? avatar.sticker || lastSticker || stickersFor("people", tone).find((s) => gender ? s.id.startsWith(gender === "male" ? "man" : "woman") : true)!.id : null,
       path: kind === "photo" ? savedPath : null,
       ...(kind === "initials" ? { chosen: true as const } : {}),
     });
@@ -73,8 +76,8 @@ export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, b
           <View style={layout.stickers}>
             <CategoryTabs value={category} onChange={setCategory} bleed={bleed} />
             <StickerPager
-              key={`${category}:${width}`}
-              stickers={category === "classic" ? LEGACY_STICKERS : stickersFor(category, tone)}
+              key={`${category}:${width}:${gender}`}
+              stickers={category === "classic" ? LEGACY_STICKERS : stickersFor(category, tone).filter((s) => stickerFits(s.id, gender))}
               selected={avatar.sticker}
               width={width}
               bleed={bleed}

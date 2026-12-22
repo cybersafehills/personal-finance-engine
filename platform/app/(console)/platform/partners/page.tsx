@@ -9,8 +9,8 @@ import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Partners & Placements" };
 
-type Row = { id: string; ref: string; title: string; category: string; status: string; advertiser: string; advertiser_kind: string; ends_on: string; expired: boolean; home_featured: boolean; updated_at: string };
-type Overview = { delivery_enabled: boolean; measurement_enabled?: boolean; last_30_days?: { views: number; opens: number; visits: number }; counts: Record<string, number>; advertisers: number; live_offers: number };
+type Row = { id: string; ref: string; title: string; category: string; status: string; advertiser: string; advertiser_kind: string; ends_on: string; expired: boolean; home_featured: boolean; submitted_via?: string; updated_at: string };
+type Overview = { delivery_enabled: boolean; measurement_enabled?: boolean; last_30_days?: { views: number; opens: number; visits: number }; counts: Record<string, number>; advertisers: number; live_offers: number; new_enquiries?: number };
 const TONE: Record<string, Tone> = { in_review: "attention", changes_requested: "info", approved: "positive", paused: "neutral", ended: "neutral", rejected: "danger" };
 const TABS = [{ key: "in_review", label: "In review" }, { key: "approved", label: "Approved" }, { key: "active", label: "All active" }, { key: "ended", label: "Ended" }, { key: "rejected", label: "Rejected" }];
 
@@ -25,10 +25,11 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
   const c = ov.ok ? ov.data.counts : {};
   const rows = list.ok ? list.data : [];
   const canManage = can(session.access, "manage_partners");
+  const newEnquiries = ov.ok ? ov.data.new_enquiries ?? 0 : 0;
   return (
     <>
       <PageHeader title="Partners & Placements" subtitle="Review sponsored offers and control where they appear. Offers are fictional until you approve real ones and switch delivery on."
-        actions={<Link href="/platform/partners/placements" className={ghostButtonCls}>Placement settings</Link>} />
+        actions={<>{canManage ? <Link href="/platform/partners/enquiries" className={ghostButtonCls}>Enquiries &amp; links{newEnquiries ? ` (${newEnquiries} new)` : ""}</Link> : null}<Link href="/platform/partners/placements" className={ghostButtonCls}>Placement settings</Link></>} />
       <Flash ok={sp.ok} err={sp.err} />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <KpiCard label="Waiting for review" value={c.in_review ?? 0} tone={(c.in_review ?? 0) > 0 ? "attention" : undefined} href="/platform/partners?s=in_review" />
@@ -40,7 +41,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
         <KpiCard label="Delivery to users" value={ov.ok ? (ov.data.delivery_enabled ? "ON" : "OFF") : "—"} tone={ov.ok && ov.data.delivery_enabled ? "attention" : undefined} href="/platform/partners/placements" />
       </div>
       {canManage ? (
-        <Card title="Submit an offer for an advertiser" subtitle="Staff-entered on the advertiser's behalf. Every offer is reviewed before it can be approved." className="mb-4">
+        <Card title="Submit an offer for an advertiser" subtitle="Staff-entered on the advertiser's behalf. To let them fill it in themselves, create their link under Enquiries & links." className="mb-4">
           <form action={submitOffer} className="grid grid-cols-1 gap-3 md:grid-cols-6">
             <label className="text-sm md:col-span-2"><span className="mb-1 block text-text-2">Advertiser</span><input name="advertiser" required minLength={2} maxLength={120} className={`${inputCls} w-full`} /></label>
             <label className="text-sm"><span className="mb-1 block text-text-2">Advertiser type</span>
@@ -67,7 +68,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
               <tr key={r.id}>
                 <td className="px-3 py-2.5 font-mono text-xs text-text-2">{r.ref}</td>
                 <td className="px-3 py-2.5"><Link href={`/platform/partners/${r.id}`} className="font-medium text-accent hover:underline">{r.title}</Link></td>
-                <td className="px-3 py-2.5 text-text-2">{r.advertiser}<span className="ml-1 text-xs text-text-3">{humanizeAction(r.advertiser_kind)}</span></td>
+                <td className="px-3 py-2.5 text-text-2">{r.advertiser}<span className="ml-1 text-xs text-text-3">{humanizeAction(r.advertiser_kind)}{r.submitted_via === "partner" ? ", sent it themselves" : ""}</span></td>
                 <td className="px-3 py-2.5 text-text-2">{r.category}</td>
                 <td className="px-3 py-2.5"><StatusPill tone={TONE[r.status]}>{humanizeAction(r.status)}</StatusPill></td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-text-2">{formatDate(r.ends_on)}{r.expired ? " · expired" : ""}</td>

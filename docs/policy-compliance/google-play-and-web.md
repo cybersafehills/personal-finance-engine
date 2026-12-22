@@ -24,6 +24,11 @@ register D1 is closed.**
 | Photos | Yes (profile photo) | No | Optional | App functionality |
 | App interactions | Yes | No | Optional | App functionality, Analytics |
 | Device or other IDs | Yes | No | Optional | App functionality |
+| Personal info > Other info (gender) | Yes | No | Optional | App functionality, Personalization |
+
+The gender row is for the first Android build that asks the question (build 4
+onwards, `me.oneledger.companion`). Google's "Other info" definition lists gender
+identity. Approved by the owner 21 December 2026; not filed.
 
 **Open before filing:** the app bundles Google ML Kit (text recognition in
 `oneledger-poster`, barcode scanning through `expo-camera`). Google publishes
@@ -53,6 +58,7 @@ notifications, not the SMS store.
 | Browser storage | Display choices only |
 | Marketing analytics | Vercel Analytics code exists behind `PUBLIC_CONVERSION_ANALYTICS_ENABLED`, which is not set in production: **DISABLED**. Update the policy before setting it |
 | Waitlist | Email, three answers, campaign tag, salted IP hash for rate limiting. No retention period set |
+| Advertising enquiries | Company, name, email, organisation type, optional phone, website and message, salted IP hash for rate limiting. No retention period set |
 | Marketing deploy | Production is on an older commit than main; its copy changes ship only when that project is deployed. Publishing there must keep `PUBLIC_WAITLIST_ENABLED=true` |
 
 ## Not audited

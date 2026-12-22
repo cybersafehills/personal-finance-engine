@@ -1,15 +1,18 @@
-// Steps 10 to 15: who the person is, how money reads, the app lock, a summary at camp and the
-// plans. It saves with the same database functions as the plain setup screen, step by step,
+// Steps 10 to 15: who the person is, how money reads, the app lock, a summary at camp, then the
+// style and theme, the plans and their wallets, always in that order. The app opens after the last.
+// It saves with the same database functions as the plain setup screen, step by step,
 // so closing the app midway resumes where it stopped.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Platform, type TextInputInstance } from "react-native";
 
+import { ChooseStyle } from "@/features/app-experience/ChooseStyle";
 import { useSession } from "@/features/auth/SessionProvider";
 import { captureSupported } from "@/features/capture/capture";
 import { useLock } from "@/features/lock/LockProvider";
 import { Paywall } from "@/features/plan/Paywall";
 import { FIRST_BALANCE_ROUTE, setAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { CURRENCIES, LOCALES, countryOptions, currencyForCountry, intentOptions, timezoneForCountry, timezoneOptions } from "@/features/onboarding/options";
+import { loadGender, saveGender, type Gender } from "@/features/profile/gender";
 import { getMessages, setLocale, useLocale, useMessages } from "@/i18n";
 import en from "@/i18n/messages/en";
 import { completeSetup, createFirstAccount, hasAccount, saveIntent, savePreferences, saveProfile, type SaveResult } from "@/features/onboarding/service";
@@ -17,23 +20,29 @@ import { useSetupGate } from "@/features/onboarding/SetupGate";
 
 import { Chips, Choices, JourneyField, Paper, PaperLine, Picked, Problem } from "./Fields";
 import { JourneyFrame, type JourneyFrameProps } from "./JourneyFrame";
+import { SetupAvatar, useSetupAvatar } from "./SetupAvatar";
 import { JOURNEY_STEPS, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { usePhoneStep } from "./usePhoneStep";
 import { usePlanStep } from "./usePlanStep";
+import { useStyleStep } from "./useStyleStep";
+import { WalletsStep } from "./WalletsStep";
 
-type Step = "name" | "phone" | "preferences" | "intent" | "lock" | "ready" | "account" | "plans";
+type Step = "name" | "phone" | "preferences" | "intent" | "lock" | "ready" | "account" | "style" | "plans" | "wallets";
 
-/** Where each screen stands on the path. The two extra ones share their neighbour's spot. */
-const PLACE: Record<Step, JourneyStepId> = { name: "name", phone: "phone", preferences: "preferences", intent: "preferences", lock: "lock", ready: "ready", account: "ready", plans: "plans" };
+/** Where each screen stands on the path. The extra ones share their neighbour's spot. */
+const PLACE: Record<Step, JourneyStepId> = { name: "name", phone: "phone", preferences: "preferences", intent: "preferences", lock: "lock", ready: "ready", account: "ready", style: "ready", plans: "plans", wallets: "plans" };
 const asOptions = (values: readonly string[]) => values.map((v) => ({ value: v, label: v }));
 
 export function JourneySetup() {
   const gate = useSetupGate();
-  const { signOut } = useSession();
+  const { signOut, session } = useSession();
+  const userId = session?.user?.id ?? null;
   const saved = gate.state;
   const lock = useLock();
   const plans = usePlanStep();
+  const style = useStyleStep(userId);
+  const [plansDone, setPlansDone] = useState(false);
   const hasTracking = Platform.OS === "ios" || (Platform.OS === "android" && captureSupported);
   const trackingRoute = Platform.OS === "android" ? "/connect" : "/shortcuts";
   const offerLock = lock.available && !lock.enabled;
@@ -51,6 +60,16 @@ export function JourneySetup() {
   const [lockShown] = useState(offerLock);
   const [firstName, setFirstName] = useState(saved?.firstName ?? "");
   const [lastName, setLastName] = useState(saved?.lastName ?? "");
+  const [gender, setGender] = useState<Gender | null>(null);
+  const genderAsked = useRef(false);
+  const avatar = useSetupAvatar(userId, gender);
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    // Coming back to setup keeps the answer already given.
+    void loadGender(userId).then((saved) => { if (active && !genderAsked.current) setGender(saved); });
+    return () => { active = false; };
+  }, [userId]);
   const [country, setCountry] = useState(saved?.countryCode ?? "RW");
   // The app's language: choosing one here applies it at once, before it is saved.
   const locale = useLocale();
@@ -90,20 +109,22 @@ export function JourneySetup() {
   const go = (next: Step) => { setProblem(null); setStep(next); };
   const afterAbout = () => go(lockShown && !lock.enabled ? "lock" : "ready");
 
-  async function complete(to: string | null): Promise<SaveResult> {
+  async function complete(to: string | null, unread: boolean): Promise<SaveResult> {
     const result = await completeSetup();
     if (!result.ok) return result;
-    setAfterSetupRoute(to ?? FIRST_BALANCE_ROUTE);
+    // The wallets were asked for just now, unless they could not be read: then Home asks.
+    setAfterSetupRoute(to ?? (unread ? FIRST_BALANCE_ROUTE : null));
     // The gate learns the questions are done and the app takes over.
     await gate.refresh();
     return result;
   }
 
-  /** From camp: the plans if there are any to show, otherwise straight in. */
+  const plansNext = () => go(plans.offer && !plansDone ? "plans" : "wallets");
+  /** From camp: the style, then the plans if there are any to show, then the wallets. */
   async function onward(to: string | null): Promise<SaveResult> {
     setRoute(to);
-    if (!plans.offer) return complete(to);
-    go("plans");
+    if (style.offer) go("style");
+    else plansNext();
     return { ok: true };
   }
 
@@ -131,7 +152,9 @@ export function JourneySetup() {
     lock: "preferences",
     ready: lockShown && !lock.enabled ? "lock" : "preferences",
     account: accountCreated ? undefined : "ready",
-    plans: "ready",
+    style: "ready",
+    plans: style.offer ? "style" : "ready",
+    wallets: "ready",
   };
   const previous = BACK[step];
   // The name comes right after the email is confirmed, so the account already exists: going back
@@ -158,12 +181,25 @@ export function JourneySetup() {
     screen = {
       title: copy.title,
       subtitle: copy.sub,
-      primary: { label: copy.cta, loading: busy, disabled: !firstName.trim(), onPress: () => void run(() => saveProfile({ firstName, lastName, countryCode: country, locale }), () => go("phone")) },
+      primary: { label: copy.cta, loading: busy, disabled: !firstName.trim(), onPress: () => void run(async () => {
+        const result = await saveProfile({ firstName, lastName, countryCode: country, locale });
+        // Optional, and can be set later in Profile, so it never holds anyone back.
+        if (result.ok && userId && genderAsked.current) await saveGender(userId, gender).catch(() => {});
+        return result.ok ? avatar.save(firstName, lastName) : result;
+      }, () => go("phone")) },
       hint: m.setup.nameHint,
       children: (
         <>
           <JourneyField label={t.firstName} value={firstName} onChangeText={setFirstName} editable={!busy} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => lastNameField.current?.focus()} />
           <JourneyField ref={lastNameField} label={t.lastName} returnKeyType="done" value={lastName} onChangeText={setLastName} editable={!busy} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
+          <Chips
+            label={m.account.profile.gender}
+            options={[{ value: "male", label: m.account.profile.genders.male }, { value: "female", label: m.account.profile.genders.female }]}
+            value={gender ?? ""}
+            // A second tap takes the answer back.
+            onChange={(next) => { genderAsked.current = true; setGender(next === gender ? null : (next as Gender)); }}
+          />
+          {gender ? <SetupAvatar state={avatar} gender={gender} name={[firstName, lastName].filter(Boolean).join(" ")} busy={busy} /> : null}
           <Picked label={t.country} options={COUNTRIES} value={country} onChange={pickCountry} />
           <Chips label={m.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} />
         </>
@@ -207,8 +243,8 @@ export function JourneySetup() {
     screen = {
       title: name ? t.readyTitle(name) : copy.title,
       subtitle: copy.sub,
-      primary: { label: plans.offer === false ? t.continueToFinances : copy.cta, loading: busy || plans.checking, onPress: () => void run(() => onward(null), () => {}) },
-      secondary: hasTracking && !plans.checking ? { label: t.setUpRecording, onPress: () => void startTracking() } : undefined,
+      primary: { label: m.common.continue, loading: busy || plans.checking || style.checking, onPress: () => void run(() => onward(null), () => {}) },
+      secondary: hasTracking && !plans.checking && !style.checking ? { label: t.setUpRecording, onPress: () => void startTracking() } : undefined,
       children: (
         <Paper>
           <PaperLine name={t.country} value={COUNTRIES.find((x) => x.value === country)?.label ?? country} />
@@ -242,13 +278,20 @@ export function JourneySetup() {
       secondary: { label: t.skipForNow, onPress: () => void run(() => onward(null), () => {}) },
       children: accountCreated ? null : <JourneyField label={t.accountName} value={accountName} onChangeText={setAccountName} editable={!busy} autoCapitalize="words" maxLength={60} help={t.accountHelp} />,
     };
+  } else if (step === "style") {
+    return <ChooseStyle onBack={() => go("ready")} onDone={plansNext} />;
+  } else if (step === "plans") {
+    // Closing the plans, with the X or "Continue with Free", goes on to the wallets.
+    return <Paywall setup={{ onBack: () => go(style.offer ? "style" : "ready"), onDone: async () => { setPlansDone(true); go("wallets"); return null; } }} />;
   } else {
     return (
-      <Paywall setup={{
-        intent: intentKnown ? intent : null,
-        onBack: () => go("ready"),
-        onDone: async () => { const result = await complete(route); return result.ok ? null : result.message; },
-      }} />
+      <WalletsStep
+        busy={busy}
+        problem={problem}
+        onBack={() => go("ready")}
+        onDone={(unread) => void run(() => complete(route, unread), () => {})}
+        onSeePlans={plans.offer ? () => go("plans") : undefined}
+      />
     );
   }
 

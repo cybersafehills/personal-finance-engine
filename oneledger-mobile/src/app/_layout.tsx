@@ -150,7 +150,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <LockOverlay mode="cover" />
       ) : null}
       {/* Above everything but the app lock: it waits until the person has unlocked. */}
-      <AppUpdatePrompt visible={!(signedIn && (lock.locked || lock.obscured))} />
+      <AppUpdatePrompt visible={!(signedIn && (lock.locked || lock.obscured))} quiet={signedIn && (setup.needed || setup.loading)} />
       </AccountScreens.Provider>
     </WelcomeContext.Provider>
   );
