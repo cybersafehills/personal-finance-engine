@@ -35,4 +35,4 @@ Verification of the combined chain: `main` + #421, #422, #423, #428 and #433's m
 | --- | --- | --- |
 | `20270412000000` | Renewing a plan reopens the budgets and goals its lapse archived (014). Must be live **before** `billing-expire` is scheduled. | Not applied |
 | `20270412000100` | Sandbox credit packs only for a test account on `billing_sandbox_spaces` (037). | Not applied |
-| `20270412000200` | Only the server can give a credit hold back (045). | Not applied |
+| `20270412000200` | Only the server can give a credit hold back (045). Also: account erasure removes the person's email from the sign-in attempts, Space invites and launch list (016). | Not applied |
