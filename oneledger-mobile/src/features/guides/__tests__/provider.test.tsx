@@ -67,7 +67,7 @@ it("keeps the introduction to three pointers and ends on the relevant page", asy
 });
 it("finishes each task independently without starting another task or a global tour", async () => {
   await mount(); await loaded();
-  for(const definition of guideDefinitions(true)) {
+  for(const definition of guideDefinitions(true).filter(guide => !guide.page)) {
     await start(definition.id);
     for(let i=0;i<definition.steps.length;i++) await next();
     expect(guides.active).toBe(false);
@@ -75,6 +75,15 @@ it("finishes each task independently without starting another task or a global t
   }
   const visited=[...mockNavigate.mock.calls,...mockDismissTo.mock.calls].map(([p])=>typeof p==='string'?p:p.pathname);
   expect(visited).not.toContain('/guides');
+});
+it("opens an animated tutorial on its own page, without pointers, and keeps its place there", async () => {
+  await mount(); await loaded();
+  await act(() => guides.start("recording"));
+  expect(mockPath).toBe("/tutorial/recording"); expect(guides.active).toBe(false);
+  await act(() => guides.saveStep("recording", 2));
+  expect(guides.state).toMatchObject({ welcomeSeen: false, progress: { recording: { status: "paused", stepId: "recording-circle" } } });
+  await act(() => guides.saveStep("recording", 6)); await act(() => guides.saveStep("recording", 0));
+  expect(guides.state.progress.recording).toMatchObject({ status: "completed", step: 6 });
 });
 it("resumes a task by its stable step and restarts obsolete long-tour progress", async () => {
   mockGet.mockResolvedValue(saved("statements","statements-page"));

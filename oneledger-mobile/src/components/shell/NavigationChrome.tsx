@@ -36,8 +36,8 @@ const NO_PAY_PATHS=[
  // Forms: Pay would sit on their fields, and their own button is the action
  "/add-transaction","/request-new","/request-pay","/import-statement","/statement-create","/support/new","/ekash","/phone-numbers",
 ];
-/** Choosing a transaction's category is a step inside another task. */
-export const payBelongs=(path:string)=>!NO_PAY_PATHS.includes(path)&&!path.startsWith("/category/")&&!path.startsWith("/pay/");
+/** Choosing a transaction's category is a step inside another task, and a tutorial has its own next step. */
+export const payBelongs=(path:string)=>!NO_PAY_PATHS.includes(path)&&!path.startsWith("/category/")&&!path.startsWith("/tutorial/")&&!path.startsWith("/pay/");
 
 /** Screens (and the open keyboard) where neither the dock nor the Pay button shows. */
 function chromeHidden(path:string,keyboardHeight:number){
