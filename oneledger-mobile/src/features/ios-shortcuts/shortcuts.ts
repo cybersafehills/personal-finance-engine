@@ -36,14 +36,14 @@ export function runShortcutUrl(input: string, returnTo?: Record<ShortcutOutcome,
 /** Explicit test input avoids treating an empty Text output as a message. */
 export const CAPTURE_TEST_INPUT = "oneledger:test";
 
-/** Opens the Shortcuts app (where an older iPhone's automation is made by hand). */
+/** Opens the Shortcuts app wherever it was left (iPhones older than iOS 26). */
 export const SHORTCUTS_APP_URL = "shortcuts://";
 
 /**
- * Opens Shortcuts at its Automation list, where the built-in automation is one
- * plain switch. Apple does not document this link: it was seen working on the
- * iOS 27.2 simulator, not yet on an iPhone, so step 3 keeps the route through
- * the shortcut itself as a backup.
+ * Opens Shortcuts at its Automation list: on iOS 27 the built-in automation is
+ * one plain switch there, on iOS 26 it is where one is made by hand. Apple does
+ * not document this link: it was seen working on the iOS 27.2 and 26.5
+ * simulators, not yet on an iPhone.
  */
 export const AUTOMATIONS_URL = "shortcuts://automations";
 
@@ -65,6 +65,11 @@ export const BUILT_IN_AUTOMATION_MIN_IOS = 27;
 export function builtInAutomationSupported(version: string | number | undefined): boolean {
   const major = Number.parseInt(String(version), 10);
   return Number.isFinite(major) ? major >= BUILT_IN_AUTOMATION_MIN_IOS : true;
+}
+
+/** The release whose hand-made steps are acted out. Its screens were copied from 26.5; older ones differ and keep written steps. */
+export function canShowHandMade(version: string | number | undefined): boolean {
+  return Number.parseInt(String(version), 10) === 26;
 }
 
 export type IosGuideStep = "add" | "check" | "turnOn";

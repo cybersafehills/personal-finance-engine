@@ -17,20 +17,28 @@ import { APPLE_SHORTCUTS as c, MIN_TOUCH_TARGET, radii, space } from "@/theme/to
 import { CAPTURE_SHORTCUT_NAME } from "./shortcuts";
 
 // Apple's Shortcuts app acted out, so people recognise the real screen and know
-// where to tap. Redrawn from iOS 27.2 in English and French, at the same
-// positions; Apple's words live in `iphone.apple`. Only what matters is drawn.
+// where to tap. Redrawn from iOS 27.2 ("list", "editor") and iOS 26.5 ("make",
+// an automation made by hand) in English and French, at the same positions; Apple's words live in `iphone.apple`. Only what matters is drawn.
 // It is a picture: the caption above it is the real text, and nothing in it
 // can be tapped.
 
-type Walk = "list" | "editor";
+type Walk = "list" | "editor" | "make";
 type AppleWords = Messages["connect"]["iphone"]["apple"];
-type Scene = { page: "list" | "about" | "editor"; open?: boolean; on?: boolean };
+type Scene =
+  | { page: "list" | "about" | "editor"; open?: boolean; on?: boolean }
+  | { page: "none" } | { page: "kinds" } | { page: "pick" } | { page: "made" }
+  | { page: "when"; asking?: boolean; rwf?: boolean; now?: boolean };
 type Step = { scene: Scene; touch?: (w: AppleWords) => { x: number; y: number }; /** How far the tapped spot moves when the screen answers; the finger goes with it. */ shift?: number; look?: { top: number; height: number } };
 
 /** An iPhone's width in points. Every position below is measured on it. */
 const WIDTH = 360;
-const HEIGHT: Record<Walk, number> = { list: 336, editor: 530 };
+const HEIGHT: Record<Walk, number> = { list: 336, editor: 530, make: 530 };
 const SCALE = 0.72;
+
+/** Message is below the fold of the picture, so that page is drawn scrolled by this much. */
+const KINDS_UP = 150;
+/** The question box is centred, so a longer question starts higher. */
+const askTop = (w: AppleWords) => 164 - 9 * (w.make.ask.length - 2);
 
 const STEPS: Record<Walk, Step[]> = {
   list: [
@@ -43,6 +51,16 @@ const STEPS: Record<Walk, Step[]> = {
     { scene: { page: "editor", open: true }, touch: () => ({ x: 305, y: 496 }), shift: -42 },
     { scene: { page: "editor", open: true, on: true }, look: { top: 476, height: 37 } },
   ],
+  make: [
+    { scene: { page: "none" }, touch: () => ({ x: 180, y: 495 }) },
+    { scene: { page: "kinds" }, touch: () => ({ x: 180, y: 604 - KINDS_UP }) },
+    { scene: { page: "when" }, touch: () => ({ x: 304, y: 270 }) },
+    { scene: { page: "when", asking: true, rwf: true }, touch: (w) => ({ x: 246, y: askTop(w) + 176 + 18 * (w.make.ask.length - 2) }) },
+    { scene: { page: "when", rwf: true }, touch: () => ({ x: 220, y: 395 }) },
+    { scene: { page: "when", rwf: true, now: true }, touch: () => ({ x: 308, y: 90 }) },
+    { scene: { page: "pick" }, touch: () => ({ x: 249, y: 449 }) },
+    { scene: { page: "made" }, look: { top: 190, height: 135 } },
+  ],
 };
 
 const EASE = cubicBezier(...curve.enter);
@@ -51,6 +69,9 @@ const TOUCH_MS = 2_000;
 const PRESS_MS = 1_000;
 /** From the start of a step to the next: time to read one short line and see the result. */
 const STEP_MS = 4_600;
+/** Making one by hand changes page at nearly every tap: read first, then the tap, then words and page change together. */
+const PAGE_WAIT_MS = 1_700;
+const PAGE_STEP_MS = 3_800;
 const HAND = {
   "0%": { opacity: 0, transform: [{ translateX: 26 }, { translateY: 30 }, { scale: 1.3 }] },
   "30%": { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1.3 }] },
@@ -77,7 +98,7 @@ export function ShortcutsWalkthrough({ walk }: { walk: Walk }) {
   const [index, setIndex] = useState(0);
   const [pressed, setPressed] = useState(false);
   const steps = STEPS[walk];
-  const captions = walk === "list" ? words.flipSwitch : words.findSwitch;
+  const captions = { list: words.flipSwitch, editor: words.findSwitch, make: words.makeAutomation }[walk];
   const last = index === steps.length - 1;
   // Never starts by itself with Reduce Motion, or while VoiceOver is reading.
   const playing = wanted ?? (!reduced && !spoken);
@@ -91,12 +112,15 @@ export function ShortcutsWalkthrough({ walk }: { walk: Walk }) {
 
   useEffect(() => {
     if (!playing) return;
-    const press = setTimeout(() => setPressed(true), PRESS_MS);
-    const next = setTimeout(() => { setPressed(false); setIndex((index + 1) % steps.length); }, STEP_MS);
+    const paged = walk === "make";
+    const press = paged ? undefined : setTimeout(() => setPressed(true), PRESS_MS);
+    const next = setTimeout(() => { setPressed(false); setIndex((index + 1) % steps.length); }, paged && index < steps.length - 1 ? PAGE_STEP_MS : STEP_MS);
     return () => { clearTimeout(press); clearTimeout(next); };
-  }, [playing, index, steps.length]);
+  }, [playing, index, steps.length, walk]);
 
-  const go = (to: number) => { setWanted(false); setPressed(false); setIndex(to); };
+  const go = (to: number) => { setWanted(false); setPressed(false); setIndex(to);
+    AccessibilityInfo.announceForAccessibility(captions[to].replaceAll("**", ""));
+  };
   const toggle = () => { setPressed(false); setWanted(!playing); };
 
   const step = steps[index];
@@ -106,14 +130,14 @@ export function ShortcutsWalkthrough({ walk }: { walk: Walk }) {
   const at = spot && { x: spot.x, y: spot.y + (pressed ? step.shift ?? 0 : 0) };
   return (
     <View style={styles.card}>
-      <View style={walk === "editor" ? styles.caption : null} accessibilityLiveRegion={playing ? "none" : "polite"}>
+      <View style={walk === "list" ? null : styles.caption}>
         <Text>{marked(captions[index])}</Text>
       </View>
       <View testID="shortcuts-picture" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.window, { height: HEIGHT[walk] * SCALE }]}>
         <View style={[styles.screen, { height: HEIGHT[walk] }]}>
           <Screen scene={scene} w={words.apple} moving={!reduced} />
           {step.look ? <View style={[styles.look, step.look]} /> : null}
-          {at ? <Finger key={`${index}-${playing}`} at={at} moving={playing && !reduced} /> : null}
+          {at ? <Finger key={`${index}-${playing}`} at={at} moving={playing && !reduced} wait={walk === "make" ? PAGE_WAIT_MS : 0} /> : null}
         </View>
       </View>
       <View style={styles.row}>
@@ -126,8 +150,8 @@ export function ShortcutsWalkthrough({ walk }: { walk: Walk }) {
   );
 }
 
-function Finger({ at, moving }: { at: { x: number; y: number }; moving: boolean }) {
-  const run = { animationDuration: TOUCH_MS, animationTimingFunction: EASE, animationFillMode: "both" as const };
+function Finger({ at, moving, wait }: { at: { x: number; y: number }; moving: boolean; wait: number }) {
+  const run = { animationDuration: TOUCH_MS, animationDelay: wait, animationTimingFunction: EASE, animationFillMode: "both" as const };
   return (
     <>
       <Animated.View style={[art.ring, { left: at.x - 24, top: at.y - 24 }, moving && { animationName: RIPPLE, ...run }]} />
@@ -153,8 +177,8 @@ function T({ x, y, size = 17, bold, color = c.ink, style, children }: { x: numbe
   return <RNText allowFontScaling={false} numberOfLines={1} style={[{ position: "absolute", left: x, top: y - size * 0.65, fontSize: size, lineHeight: size * 1.3, fontWeight: bold ? "600" : "400", color }, style]}>{children}</RNText>;
 }
 
-function Circle({ x, icon }: { x: number; icon: "chevron-left" | "align-center" | "aperture" }) {
-  return <View style={[art.circle, { left: x }]}><Feather name={icon} size={21} color={c.ink} /></View>;
+function Circle({ x, y = 56, icon }: { x: number; y?: number; icon: "chevron-left" | "align-center" | "aperture" | "plus" }) {
+  return <View style={[art.circle, { left: x, top: y }]}><Feather name={icon} size={21} color={c.ink} /></View>;
 }
 
 function Bubble({ x, y, color }: { x: number; y: number; color: string }) {
@@ -189,6 +213,11 @@ const Box = ({ y, h, style }: { y: number; h: number; style?: ViewStyle }) => <V
 function Screen({ scene, w, moving }: { scene: Scene; w: AppleWords; moving: boolean }) {
   if (scene.page === "list") return <List w={w} on={!!scene.on} moving={moving} />;
   if (scene.page === "about") return <About w={w} />;
+  if (scene.page === "none") return <None w={w} />;
+  if (scene.page === "kinds") return <Kinds w={w} />;
+  if (scene.page === "when") return <When w={w} {...scene} />;
+  if (scene.page === "pick") return <Pick w={w} />;
+  if (scene.page === "made") return <Made w={w} />;
   return <Editor w={w} open={!!scene.open} on={!!scene.on} moving={moving} />;
 }
 
@@ -281,6 +310,152 @@ function Editor({ w, open, on, moving }: { w: AppleWords; open: boolean; on: boo
   );
 }
 
+// iOS 26: the automation is made by hand.
+
+/** Text ending at the right edge of a row, so any language lines up. */
+const Value = ({ y, children }: { y: number; children: string }) => <T x={0} y={y} size={15} color={c.blue} style={{ right: 33, textAlign: "right" }}>{children}</T>;
+const Middle = ({ y, size, bold, color, children }: { y: number; size: number; bold?: boolean; color?: string; children: string }) => <T x={0} y={y} size={size} bold={bold} color={color} style={{ right: 0, textAlign: "center" }}>{children}</T>;
+const Chevron = ({ y }: { y: number }) => <Feather name="chevron-right" size={18} color={c.chevron} style={{ position: "absolute", left: 312, top: y - 9 }} />;
+
+/** Nothing made yet: there is no + here, only the blue button. */
+function None({ w }: { w: AppleWords }) {
+  return (
+    <>
+      <T x={15} y={126} size={30} bold>{w.automation}</T>
+      <Svg width={42} height={50} viewBox="0 0 42 50" style={{ position: "absolute", left: 159, top: 346 }}>
+        <Path d="M25 15c1 10 5 16 16 18-11 2-15 7-16 17-1-10-5-15-16-17 11-2 15-8 16-18Z" fill={c.grey} />
+        <Path d="M9 9c.6 5 3 8 8 9-5 1-7.400 4-8 9-.6-5-3-8-8-9 5-1 7.400-4 8-9Z" fill={c.off} />
+        <Path d="M20 0c.4 3 2 5 5 5.500-3 .5-4.600 2.500-5 5.500-.4-3-2-5-5-5.500 3-.5 4.600-2.500 5-5.500Z" fill={c.line} />
+      </Svg>
+      <Middle y={424} size={19} bold>{w.make.none}</Middle>
+      <Middle y={446} size={13} color={c.grey}>{w.make.noneDetail}</Middle>
+      <View style={art.create}><RNText allowFontScaling={false} style={art.createText}>{w.make.create}</RNText></View>
+    </>
+  );
+}
+
+const KIND_ICONS = [{ icon: "log-out", color: c.blue }, { icon: "mail", color: c.mail }, null, { icon: "send", color: c.orange }] as const;
+const KIND_Y = [462, 548, 604, 691];
+
+function Kinds({ w }: { w: AppleWords }) {
+  return (
+    <View style={{ position: "absolute", left: 0, right: 0, top: -KINDS_UP }}>
+      <Box y={182} h={165} style={art.group} />
+      <Box y={379} h={110} style={art.group} />
+      <Box y={521} h={110} style={art.group} />
+      <Box y={663} h={110} style={art.group} />
+      {[209, 264, 320, 407].map((y) => (
+        <View key={y}>
+          <View style={[art.blank, { top: y - 13, left: 69, width: 92 }]} />
+          <View style={[art.blank, { top: y + 6, left: 69, width: 142, height: 7 }]} />
+          <Chevron y={y} />
+        </View>
+      ))}
+      {w.make.kinds.map(([name, example], i) => {
+        const y = KIND_Y[i];
+        const kind = KIND_ICONS[i];
+        return (
+          <View key={name}>
+            {kind ? <Feather name={kind.icon} size={22} color={kind.color} style={{ position: "absolute", left: 32, top: y - 11 }} /> : <Bubble x={31} y={y} color={c.green} />}
+            <T x={69} y={y - 9} size={15}>{name}</T>
+            <T x={69} y={y + 10} size={11} color={c.grey}>{example}</T>
+            <Chevron y={y} />
+          </View>
+        );
+      })}
+      {[236, 292, 433, 575].map((y) => <Line key={y} y={y} x={69} w={273} />)}
+    </View>
+  );
+}
+
+function When({ w, asking, rwf, now }: { w: AppleWords; asking?: boolean; rwf?: boolean; now?: boolean }) {
+  const top = askTop(w);
+  const more = 18 * (w.make.ask.length - 2);
+  return (
+    <>
+      <Sheet />
+      <Circle x={14} y={70} icon="chevron-left" />
+      <View style={[art.next, rwf && !asking && { backgroundColor: c.blue }]}><RNText allowFontScaling={false} style={art.nextText}>{w.make.next}</RNText></View>
+      <T x={18} y={146} size={19} bold>{w.make.when}</T>
+      <Box y={169} h={46} style={art.group} />
+      <T x={33} y={192} size={15}>{w.make.sender}</T>
+      <Value y={192}>{w.make.anySender}</Value>
+      <Box y={247} h={46} style={art.group} />
+      <T x={33} y={270} size={15}>{w.make.contains}</T>
+      <Value y={270}>{rwf && !asking ? "RWF" : w.make.choose}</Value>
+      <Box y={325} h={93} style={art.group} />
+      <T x={33} y={348} size={15}>{w.make.confirm}</T>
+      <Line y={371} x={33} w={295} />
+      <T x={33} y={395} size={15}>{w.make.now}</T>
+      <View testID={now ? "run-now" : "run-confirm"} style={{ position: "absolute", left: 304, top: (now ? 395 : 348) - 10 }}><Feather name="check" size={20} color={c.blue} /></View>
+      {asking ? (
+        <>
+          <View style={art.shade} />
+          <View style={[art.ask, { top, height: 211 + more }]} />
+          <T x={64} y={top + 29} size={15} bold>{w.make.contains}</T>
+          {w.make.ask.map((line, i) => <T key={line} x={64} y={top + 53 + 18 * i} size={13} color={c.grey}>{line}</T>)}
+          <View style={[art.field, { left: 50, right: 50, top: top + 94 + more }]} />
+          <T x={64} y={top + 115 + more} size={15}>RWF</T>
+          <View style={[art.field, { left: 51, width: 126, top: top + 154 + more }]} />
+          <View style={[art.field, { left: 184, width: 126, top: top + 154 + more }]} />
+          <T x={51} y={top + 176 + more} size={15} style={{ width: 126, textAlign: "center" }}>{w.make.cancel}</T>
+          <T x={184} y={top + 176 + more} size={15} bold style={{ width: 126, textAlign: "center" }}>{w.make.done}</T>
+          <View style={art.keyboard} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function Pick({ w }: { w: AppleWords }) {
+  return (
+    <>
+      <Sheet />
+      <Circle x={14} y={70} icon="chevron-left" />
+      <T x={15} y={140} size={29} bold>{w.make.title[0]}</T>
+      <T x={15} y={177} size={29} bold>{w.make.title[1]}</T>
+      <T x={48} y={218} size={17}>{w.make.start}</T>
+      <Tile x={14} y={240} color={c.dash} ink={c.grey} icon="plus" lines={w.make.blank} />
+      <ShortcutIcon x={19} y={378} size={21} />
+      <T x={48} y={378} size={17}>{w.make.mine}</T>
+      <Tile x={14} y={399} color={c.folder} ink={c.card} icon="folder" lines={w.make.folder} />
+      <Tile x={174} y={399} color={c.tile} ink={c.card} icon="layers" lines={["OneLedger", "Capture"]} />
+    </>
+  );
+}
+
+function Tile({ x, y, color, ink, icon, lines }: { x: number; y: number; color: string; ink: string; icon: "plus" | "folder" | "layers"; lines: string[] }) {
+  return (
+    <View style={[art.tile, { left: x, top: y, backgroundColor: color }]}>
+      <Feather name={icon} size={26} color={ink} style={{ position: "absolute", left: 15, top: 13 }} />
+      <T x={15} y={59} size={15} color={ink}>{lines[0]}</T>
+      <T x={15} y={78} size={15} color={ink}>{lines[1]}</T>
+    </View>
+  );
+}
+
+/** Made and on. iOS 26 shows an arrow here, not a switch. */
+function Made({ w }: { w: AppleWords }) {
+  return (
+    <>
+      <Circle x={306} icon="plus" />
+      <T x={15} y={126} size={30} bold>{w.automation}</T>
+      <T x={15} y={174} size={19} bold>{w.personal}</T>
+      <Box y={194} h={127} />
+      <Bubble x={31} y={224} color={c.green} />
+      <Feather name="arrow-right" size={19} color={c.chevron} style={{ position: "absolute", left: 65, top: 215 }} />
+      <ShortcutIcon x={96} y={224} size={26} />
+      <T x={31} y={262} size={15} bold>{w.make.row[0]}</T>
+      <T x={31} y={281} size={15} bold>{w.make.row[1]}</T>
+      <T x={31} y={301} size={12} color={c.grey}>{CAPTURE_SHORTCUT_NAME}</T>
+      <Chevron y={258} />
+    </>
+  );
+}
+
+/** A page Apple slides up over the last one. */
+const Sheet = () => <><View style={art.behind} /><View style={art.sheet} /></>;
+
 function Pill({ x, y, faint, children }: { x: number; y: number; faint?: boolean; children: string }) {
   return (
     <View style={[art.pill, { left: x, top: y - 12 }]}>
@@ -291,7 +466,7 @@ function Pill({ x, y, faint, children }: { x: number; y: number; faint?: boolean
 
 const art = StyleSheet.create({
   box: { position: "absolute", left: 14, right: 14, borderRadius: 26, borderCurve: "continuous", backgroundColor: c.card },
-  circle: { position: "absolute", top: 56, width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: c.line, backgroundColor: c.button, alignItems: "center", justifyContent: "center" },
+  circle: { position: "absolute", width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: c.line, backgroundColor: c.button, alignItems: "center", justifyContent: "center" },
   edit: { position: "absolute", top: 56, right: 14, height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: c.line, backgroundColor: c.button, alignItems: "center", justifyContent: "center" },
   editText: { fontSize: 15, color: c.ink },
   blank: { position: "absolute", height: 10, borderRadius: 5, backgroundColor: c.banner },
@@ -300,6 +475,18 @@ const art = StyleSheet.create({
   pill: { position: "absolute", height: 24, paddingHorizontal: 6, borderRadius: 8, backgroundColor: c.pill, justifyContent: "center" },
   track: { position: "absolute", width: 57, height: 25, borderRadius: 13, padding: 1.5 },
   thumb: { width: 34, height: 22, borderRadius: 11, backgroundColor: c.card },
+  group: { left: 18, right: 18, borderRadius: 24 },
+  create: { position: "absolute", top: 472, alignSelf: "center", height: 45, paddingHorizontal: 18, borderRadius: 23, backgroundColor: c.blue, justifyContent: "center" },
+  createText: { fontSize: 15, fontWeight: "600", color: c.card },
+  next: { position: "absolute", top: 71, right: 15, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: c.off, justifyContent: "center" },
+  nextText: { fontSize: 15, fontWeight: "600", color: c.card },
+  behind: { ...StyleSheet.absoluteFill, backgroundColor: c.off },
+  sheet: { position: "absolute", left: 0, right: 0, top: 55, bottom: 0, borderTopLeftRadius: 36, borderTopRightRadius: 36, backgroundColor: c.page },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: c.shade },
+  ask: { position: "absolute", left: 37, right: 37, borderRadius: 34, backgroundColor: c.panel },
+  field: { position: "absolute", height: 43, borderRadius: 22, backgroundColor: c.field },
+  keyboard: { position: "absolute", left: 0, right: 0, top: 483, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.dash },
+  tile: { position: "absolute", width: 151, height: 100, borderRadius: 26 },
   hand: { position: "absolute", width: 33, height: 33, transformOrigin: "13px 4px", transform: [{ scale: 1.3 }] },
   ring: { position: "absolute", width: 48, height: 48, borderRadius: 24, borderWidth: 3, borderColor: c.frame, backgroundColor: c.press },
 });

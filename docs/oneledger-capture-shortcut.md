@@ -136,6 +136,16 @@ step-by-step with screenshots and a confirmation check.
    from iOS 27.2 in English and French. If Apple changes these screens, redraw
    them there and update `iphone.apple` in `src/i18n/areas/connect.ts`.
 
+   On iOS 26 the automation is made by hand, and that is acted out too (from
+   iOS 26.5, English and French). The button opens the same Automation page,
+   which worked on the 26.5 simulator with Shortcuts open and closed, also
+   undocumented. With nothing made yet there is no **+**, only **New
+   Automation**. **Run After Confirmation** is the default, so **Run
+   Immediately** must be chosen. Choosing the shortcut saves the automation
+   switched on: there is no Input to set and no switch in the list. That a real
+   message reaches the shortcut this way still needs an iPhone on iOS 26.
+   Older releases keep the written steps, which were not checked.
+
    Two copies break the backup link: Shortcuts says "The file doesn't exist".
    Choosing **Replace** when adding it again left both copies on the simulator,
    so an older copy has to be deleted by hand first.

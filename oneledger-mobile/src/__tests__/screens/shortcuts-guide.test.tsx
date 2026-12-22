@@ -341,12 +341,52 @@ describe("step 3: turn it on", () => {
     expect(await screen.findByText("You’re all set")).toBeTruthy();
   });
 
-  it("gives an older iPhone the manual steps even when the shortcut ships its automation", async () => {
+  it("acts out making the automation by hand on iOS 26, and opens the Automation list", async () => {
     mockSettings.bundled = true;
-    iosVersion.mockReturnValue("26.4");
+    iosVersion.mockReturnValue("26.5");
     await toTurnOn();
     expect(screen.queryByText("grey switch")).toBeNull();
     expect(screen.queryByText("Can’t find the switch?")).toBeNull();
+    expect(screen.queryByText("1.")).toBeNull();
+    expect(screen.getAllByText("New Automation", { includeHiddenElements: true })).toHaveLength(2);
+    await press("Open Shortcuts");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://automations");
+    await press("I’ve turned it on");
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
+  });
+
+  it("shows Run After Confirmation being changed, and ends without a switch, on iOS 26", async () => {
+    iosVersion.mockReturnValue("26.5");
+    const said = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+    await toTurnOn();
+    await press("Next step");
+    expect(said).toHaveBeenLastCalledWith("Scroll to Message and tap it.");
+    for (let i = 0; i < 3; i++) await press("Next step");
+    expect(screen.getByText("Step 5 of 8", { includeHiddenElements: true })).toBeTruthy();
+    expect(inPicture("run-confirm")).toBe(1);
+    await press("Next step");
+    expect(inPicture("run-now")).toBe(1);
+    await press("Next step");
+    await press("Next step");
+    expect(screen.getByText("Step 8 of 8", { includeHiddenElements: true })).toBeTruthy();
+    expect(inPicture("switch-on") + inPicture("switch-off")).toBe(0);
+  });
+
+  it("changes the page and its instruction together on iOS 26", async () => {
+    iosVersion.mockReturnValue("26.5");
+    await toTurnOn();
+    await tick(3_700);
+    expect(screen.getByText("No Automations", { includeHiddenElements: true })).toBeTruthy();
+    await tick(200);
+    expect(screen.queryByText("No Automations", { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText("Step 2 of 8", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("keeps the written steps on an iPhone older than iOS 26", async () => {
+    mockSettings.bundled = true;
+    iosVersion.mockReturnValue("18.6");
+    await toTurnOn();
+    expect(screen.queryByText("grey switch")).toBeNull();
     expect(screen.getByText("1.")).toBeTruthy();
     expect(screen.getByText("It’s already on")).toBeTruthy();
     await press("Open Shortcuts");
