@@ -57,6 +57,22 @@ describe("Delete account screen", () => {
     alert.mockRestore();
   });
 
+  it.each([["only_owner", "Open Space & members", "/space-members"], ["sharing", "Open Account sharing", "/account-sharing"]])(
+    "when deletion is blocked (%s), says what to do and opens the right page", async (blocker, label, route) => {
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      mockApi.scheduleDeletion.mockResolvedValue({ ok: false, reason: "rejected", blocker, message: "Steps" });
+      await render(<DeleteAccount />);
+      const hold = await screen.findByRole("button", { name: "Schedule deletion" });
+      await fireEvent(hold, "pressIn");
+      await fireEvent(hold, "pressOut");
+      await fireEvent.press(screen.getByRole("button", { name: "Confirm without holding" }));
+      await act(async () => { alert.mock.calls[0][2]![1].onPress!(); });
+      expect(await screen.findByText("Steps")).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", { name: label }));
+      expect(router.push).toHaveBeenCalledWith(route);
+      alert.mockRestore();
+    });
+
   it("says when entries are saved only on this phone", async () => {
     mockPending = 1;
     await render(<DeleteAccount />);

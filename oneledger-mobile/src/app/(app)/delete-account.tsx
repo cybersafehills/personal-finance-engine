@@ -37,6 +37,7 @@ export default function DeleteAccount() {
   const [result, setResult] = useState<DeletionResult | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [blocker, setBlocker] = useState<"only_owner" | "sharing" | null>(null);
   const [exportNote, setExportNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<"change" | "export" | null>(null);
   const working = useRef(false);
@@ -64,6 +65,7 @@ export default function DeleteAccount() {
     working.current = true;
     setBusy(kind);
     setError(null);
+    setBlocker(null);
     try { await run(); }
     finally { working.current = false; setBusy(null); }
   }
@@ -72,7 +74,7 @@ export default function DeleteAccount() {
     once("change", async () => {
       const next = await send();
       if (next.ok) { setResult(next); setReason(""); }
-      else setError(next.message);
+      else { setError(next.message); setBlocker(next.blocker ?? null); }
     });
 
   const exportData = () =>
@@ -95,7 +97,9 @@ export default function DeleteAccount() {
       <Stack.Screen options={{ title: t.title, headerTitle: "", headerStyle: { backgroundColor: colors.background } }} />
       {children}
       {unsent > 0 ? <Text color="attention" accessibilityRole="alert">{t.unsent(unsent)}</Text> : null}
-      {error ? <Text color="danger" accessibilityRole="alert">{error}</Text> : null}
+      {error ? <Text color={blocker ? "textPrimary" : "danger"} accessibilityRole="alert">{error}</Text> : null}
+      {blocker === "only_owner" ? <Button label={t.openMembers} variant="secondary" fullWidth onPress={() => router.push("/space-members")} /> : null}
+      {blocker === "sharing" ? <Button label={t.openSharing} variant="secondary" fullWidth onPress={() => router.push("/account-sharing")} /> : null}
     </Screen>
   );
 

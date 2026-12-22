@@ -278,6 +278,10 @@ const en = {
     signIn: "Please sign in again.",
     mfa: "Finish two-step verification first.",
     tooMany: "Too many tries. Wait a minute and try again.",
+    onlyOwnerSteps: "You are the only owner of a Space that other people use, so your account can't be deleted yet.\n\n1. Switch to that Space, then open Space & members.\n2. Make another member an owner, or remove the other members.\n3. Do the same for any other Space you own alone, then come back here.",
+    openMembers: "Open Space & members",
+    sharingSteps: "You still share an account with a Space that other people use, so your account can't be deleted yet.\n\n1. Open Account sharing.\n2. Stop sharing each account with that Space.\n3. Then come back here.",
+    openSharing: "Open Account sharing",
     unsent: (n: number) => `${n === 1 ? "1 entry is" : `${n} entries are`} saved only on this phone. Connect to the internet to send ${n === 1 ? "it" : "them"} before you export or delete.`,
   },
   region: {
@@ -845,6 +849,10 @@ const fr: typeof en = {
     signIn: "Veuillez vous reconnecter.",
     mfa: "Terminez d'abord la vérification en deux étapes.",
     tooMany: "Trop de tentatives. Patientez une minute et réessayez.",
+    onlyOwnerSteps: "Vous êtes le seul propriétaire d'un Espace que d'autres personnes utilisent. Votre compte ne peut donc pas encore être supprimé.\n\n1. Passez à cet Espace, puis ouvrez Espace et membres.\n2. Nommez un autre membre propriétaire, ou retirez les autres membres.\n3. Faites de même pour tout autre Espace dont vous êtes le seul propriétaire, puis revenez ici.",
+    openMembers: "Ouvrir Espace et membres",
+    sharingSteps: "Vous partagez encore un compte avec un Espace que d'autres personnes utilisent. Votre compte ne peut donc pas encore être supprimé.\n\n1. Ouvrez Partage de comptes.\n2. Arrêtez de partager chaque compte avec cet Espace.\n3. Revenez ensuite ici.",
+    openSharing: "Ouvrir Partage de comptes",
     unsent: (n) => `${n === 1 ? "1 opération n'est enregistrée" : `${n} opérations ne sont enregistrées`} que sur ce téléphone. Connectez-vous à Internet pour ${n === 1 ? "l'envoyer" : "les envoyer"} avant d'exporter ou de supprimer.`,
   },
   region: {
