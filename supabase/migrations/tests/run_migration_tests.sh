@@ -4582,6 +4582,10 @@ rm -f $ARTIFACT_DIR/pfe_u_merge.log
 # check.
 # ===========================================================================
 echo "=== Phase U PR3: duplicate review + dismiss ==="
+# Earlier fixtures typed and captured the same amount on one account, which
+# 20270410000000 rightly offers for review; settle that card so the counts
+# below see only this section's cluster.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.transactions set dedupe_state = 'unique' where similar_transaction_id is not null and dedupe_state = 'possible_duplicate';" >/dev/null
 
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
   set role service_role;
@@ -12086,6 +12090,7 @@ source "$SCRIPT_DIR/four_plan_pricing.sh"
 source "$SCRIPT_DIR/recurring_payments.sh"
 source "$SCRIPT_DIR/missing_alerts.sh"
 source "$SCRIPT_DIR/phone_numbers.sh"
+source "$SCRIPT_DIR/similar_transactions.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
