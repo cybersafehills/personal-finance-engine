@@ -34,6 +34,7 @@ import { DuplicatesCard } from "@/features/transactions/DuplicatesCard";
 import { VoidCard } from "@/features/transactions/VoidCard";
 import { getVoidState } from "@/features/transactions/void";
 import { useOffline } from "@/offline/offline-context";
+import { MoveCard } from "@/features/transactions/MoveCard";
 import { TransactionTags } from "@/features/transactions/TransactionTags";
 import {
   attentionMessage,
@@ -253,6 +254,8 @@ export default function TransactionDetail() {
         reviewAction={duplicateReviewAction}
         onOpen={(txnId) => router.push({ pathname: "/transaction/[id]", params: { id: txnId } })}
       />
+
+      {voided ? null : <MoveCard key={`move:${transaction.id}`} transactionId={transaction.id} />}
 
       {extrasLoading && !extras ? <SkeletonBlock testID="detail-skeleton-where" height={104} radius={radii.card} /> : null}
       {where.length > 0 ? (

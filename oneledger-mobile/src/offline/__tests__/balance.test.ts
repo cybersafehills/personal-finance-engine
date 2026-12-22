@@ -106,3 +106,18 @@ it("withholds estimates for unsynced activity with invalid or future timestamps"
     expect(computeLocalBalance([tx({ balance_after_rwf: 1000 }), tx({ sync_state: "pending", occurred_at, principal_effect_rwf: -100 })], now).estimatedRwf).toBeNull();
   }
 });
+
+describe("OL-IOS-030: a category edit on a record the server already has", () => {
+  const seen = "2026-11-17T08:01:00Z";
+  it("does not count its money a second time", () => {
+    const b = computeLocalBalance([
+      tx({ id: "obs", balance_after_rwf: 1000 }),
+      tx({ id: "old", occurred_at: "2026-11-16T08:00:00Z", principal_effect_rwf: -300, sync_state: "pending", server_updated_at: seen }),
+      tx({ id: "new", occurred_at: "2026-11-17T09:00:00Z", principal_effect_rwf: -100, sync_state: "pending", server_updated_at: seen }),
+    ]);
+    expect(b).toMatchObject({ confirmedRwf: 1000, pendingEffectRwf: 0, pendingCount: 0, estimatedRwf: 900 });
+  });
+  it("keeps its balance message as the confirmed figure", () => {
+    expect(computeLocalBalance([tx({ balance_after_rwf: 1000, sync_state: "pending", server_updated_at: seen })]).confirmedRwf).toBe(1000);
+  });
+});

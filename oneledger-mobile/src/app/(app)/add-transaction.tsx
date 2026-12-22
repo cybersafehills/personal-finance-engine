@@ -8,6 +8,7 @@ import {
   createManualTransaction,
   listManualAccounts,
   ManualEntryError,
+  type ManualEntryIds,
 } from "@/features/manual/actions";
 import {
   buildManualTransaction,
@@ -17,7 +18,7 @@ import {
 } from "@/features/manual/input";
 import { getCorrectionDraft } from "@/features/transactions/void";
 import { useQuery } from "@/hooks/useQuery";
-import { listLocalAccounts, recordManualTransaction } from "@/offline/local-store";
+import { getLocalTransaction, listLocalAccounts, recordManualTransaction } from "@/offline/local-store";
 import { useOffline } from "@/offline/offline-context";
 import { readableDb } from "@/offline/runtime";
 import { amountKeyboard, amountReading } from "@/lib/amount-input";
@@ -77,6 +78,8 @@ export default function AddTransaction() {
     setCounterparty(draft.counterpartyName);
     setNotes(draft.notes);
   }
+  // Trying the same entry again must not record it twice, so it keeps its ids until something in it changes.
+  const attempt = useRef<{ entry: string; ids: ManualEntryIds } | null>(null);
 
   if (!accounts || (correctId && draftLoading && !draft)) {
     return (
@@ -140,6 +143,11 @@ export default function AddTransaction() {
       return;
     }
     inFlight.current = true;
+    const entry = JSON.stringify([account.id, type, direction, amountText, feeText, whenKind, dateText, timeText, counterparty, notes]);
+    if (attempt.current?.entry !== entry) {
+      attempt.current = { entry, ids: { opId: offline.newId(), transactionId: offline.newId() } };
+    }
+    const { ids } = attempt.current;
     setSaving(true);
     setFormError(null);
     try {
@@ -148,18 +156,19 @@ export default function AddTransaction() {
       if (local && offline.available) {
         // Saved on the device first, atomically with its upload entry. Never waits
         // on the network and never claims the server has it.
-        const id = await recordManualTransaction(local, {
+        // An earlier try may already have reached the server and come back with a sync.
+        const known = await getLocalTransaction(local, ids.transactionId);
+        const id = known ? known.id : await recordManualTransaction(local, {
           args: built.args,
           account,
-          transactionId: offline.newId(),
-          opId: offline.newId(),
+          ...ids,
           nowIso: new Date().toISOString(),
         });
         offline.notifyLocalWrite();
         router.replace({ pathname: "/transaction/[id]", params: { id } });
         return;
       }
-      const id = await createManualTransaction(built.args);
+      const id = await createManualTransaction(built.args, ids);
       router.replace({ pathname: "/transaction/[id]", params: { id } });
     } catch (e) {
       setFormError(e instanceof ManualEntryError ? e.message : t.saveFailed);

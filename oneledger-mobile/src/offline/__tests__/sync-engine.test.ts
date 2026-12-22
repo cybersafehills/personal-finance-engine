@@ -247,3 +247,44 @@ describe("single flight", () => {
     expect(server.calls).toEqual(["op-1"]);
   });
 });
+
+describe("OL-IOS-030: records deleted on the server", () => {
+  const LATER = NOW + 16 * 60_000;
+  async function twoSynced() {
+    const s = await setup();
+    s.server.rows = [serverTx("keep", "2026-11-17T07:00:00.000Z"), serverTx("gone", "2026-11-17T07:01:00.000Z")];
+    await s.sync();
+    s.server.rows = s.server.rows.filter((r) => r.id !== "gone");
+    return s;
+  }
+
+  it("leave the device on the next check", async () => {
+    const { db, sync } = await twoSynced();
+    const report = await sync({ now: () => LATER });
+    expect(report).toMatchObject({ removed: 1, stoppedFor: null });
+    expect((await listLocalTransactions(db)).map((r) => r.id)).toEqual(["keep"]);
+  });
+
+  it("are not asked about again within a quarter of an hour", async () => {
+    const { server, sync } = await twoSynced();
+    const ask = jest.spyOn(server, "fetchVisibleIds");
+    await sync({ now: () => NOW + 60_000 });
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("removes nothing when the check fails, and tries again next time", async () => {
+    const { db, server, sync } = await twoSynced();
+    server.visibleFaults = [new TransportError("network", "network_unreachable")];
+    expect(await sync({ now: () => LATER })).toMatchObject({ removed: 0, stoppedFor: "offline" });
+    expect(await listLocalTransactions(db)).toHaveLength(2);
+    expect((await sync({ now: () => LATER })).removed).toBe(1);
+  });
+
+  it("never drops an entry the server has not received", async () => {
+    const { db, server, sync, record } = await twoSynced();
+    await record("mine");
+    server.applyFaults = [new TransportError("permanent", "invalid_time")];
+    await sync({ now: () => LATER });
+    expect((await listLocalTransactions(db)).map((r) => r.id).sort()).toEqual(["keep", "tx-mine"]);
+  });
+});

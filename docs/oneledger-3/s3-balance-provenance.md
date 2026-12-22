@@ -12,7 +12,7 @@
 |---|---|
 | Confirmed | provider-reported baseline, nothing since, age ≤ threshold |
 | Estimated | baseline + later settled, fully classified activity; or a user-stated baseline (a user statement is **never** "Confirmed") |
-| Stale | baseline older than threshold (7 days, **owner to confirm**), or pending/unknown/unclassified activity since, or a reconciliation `mismatch` since; shows the last KNOWN balance with its as-of time, never a projection |
+| Stale | baseline older than threshold (7 days, **owner to confirm**), or pending/unknown/unclassified activity since, or a reconciliation `mismatch` since; a provider balance shows the last KNOWN figure with its as-of time, never a projection; a balance typed in by hand keeps counting settled activity after it (only the label changes) |
 | Unavailable | no baseline; no number |
 Manual observations: member+ only, append-only (corrections are new rows), audited, as_of can't be in the future, currency comes from the account, cross-tenant attempts get the same error as a missing account.
 

@@ -1,6 +1,6 @@
 import type { ManualAccount } from "@/features/manual/input";
 
-import { applyServerPage, getCursor, markPullComplete, upsertAccounts, type ServerTransaction } from "./local-store";
+import { applyServerPage, getCursor, listSyncedIds, markPullComplete, removeMissing, upsertAccounts, type ServerTransaction } from "./local-store";
 import {
   completeOp,
   holdConflict,
@@ -16,6 +16,11 @@ import { backoffDelayMs, MAX_SERVER_ATTEMPTS, TransportError } from "./retry";
 import type { SqlDb } from "./sql";
 
 export const TX_STREAM = "transactions";
+/** When the device last checked for records the server no longer has. */
+export const PRESENCE_STREAM = "transactions_presence";
+export const PRESENCE_INTERVAL_MS = 15 * 60_000;
+/** The most ids sync_visible_transaction_ids answers for at once. */
+export const PRESENCE_BATCH = 500;
 export const PAGE_SIZE = 200;
 /** Re-read slightly before the cursor so a row committed late (older updated_at) is not missed. Upserts are idempotent. */
 export const CURSOR_OVERLAP_MS = 2 * 60_000;
@@ -28,6 +33,8 @@ export interface SyncTransport {
     | { status: "conflict"; server: unknown }
   >;
   fetchChanges(after: { updatedAt: string | null; id: string | null }, limit: number): Promise<ServerTransaction[]>;
+  /** Which of these (at most PRESENCE_BATCH) the server still has and this person may see. */
+  fetchVisibleIds(ids: string[]): Promise<string[]>;
   fetchAccounts(): Promise<ManualAccount[]>;
 }
 
@@ -38,6 +45,8 @@ export type SyncReport = {
   conflicts: number;
   retrying: number;
   pulled: number;
+  /** Records taken off this device because the server no longer has them. */
+  removed: number;
   stoppedFor: "offline" | "auth" | "error" | "cancelled" | null;
 };
 
@@ -70,7 +79,7 @@ async function syncOnce(deps: SyncDeps): Promise<SyncReport> {
   const { db, transport } = deps;
   const now = deps.now ?? Date.now;
   const random = deps.random ?? Math.random;
-  const report: SyncReport = { pushed: 0, replayed: 0, rejected: 0, conflicts: 0, retrying: 0, pulled: 0, stoppedFor: null };
+  const report: SyncReport = { pushed: 0, replayed: 0, rejected: 0, conflicts: 0, retrying: 0, pulled: 0, removed: 0, stoppedFor: null };
   const cancelled = () => {
     if (deps.isActive?.() !== false) return false;
     report.stoppedFor = "cancelled";
@@ -155,6 +164,24 @@ async function syncOnce(deps: SyncDeps): Promise<SyncReport> {
     }
     if (cancelled()) return report;
     await markPullComplete(db, TX_STREAM, new Date(now()).toISOString());
+
+    // ---- Presence: the change feed cannot report a deleted record. ----
+    const checkedAt = Date.parse((await getCursor(db, PRESENCE_STREAM)).lastSyncedAt ?? "");
+    const age = now() - checkedAt;
+    if (!(age >= 0 && age < PRESENCE_INTERVAL_MS)) {
+      const held = await listSyncedIds(db);
+      const missing: string[] = [];
+      for (let i = 0; i < held.length; i += PRESENCE_BATCH) {
+        if (cancelled()) return report;
+        const batch = held.slice(i, i + PRESENCE_BATCH);
+        const visible = new Set(await transport.fetchVisibleIds(batch));
+        missing.push(...batch.filter((id) => !visible.has(id)));
+      }
+      if (cancelled()) return report;
+      // Only after every batch answered: a failed check removes nothing.
+      report.removed = await removeMissing(db, missing);
+      await markPullComplete(db, PRESENCE_STREAM, new Date(now()).toISOString());
+    }
   } catch (error) {
     const failure = error instanceof TransportError ? error : null;
     report.stoppedFor = failure?.kind === "network" ? "offline" : failure?.kind === "auth" ? "auth" : "error";

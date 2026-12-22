@@ -6,14 +6,20 @@ import { resetRouterMock, router } from "@/test/router-mock";
 
 const mockListAccounts = jest.fn();
 const mockCreate = jest.fn();
+const mockIds = jest.fn();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
+let mockUuid = 0;
+jest.mock("expo-crypto", () => ({ randomUUID: () => `id-${++mockUuid}` }));
 jest.mock("@/features/manual/actions", () => {
   const actual = jest.requireActual("@/features/manual/actions");
   return {
     ...actual,
     listManualAccounts: () => mockListAccounts(),
-    createManualTransaction: (args: unknown) => mockCreate(args),
+    createManualTransaction: (args: unknown, ids: unknown) => {
+      mockIds(ids);
+      return mockCreate(args);
+    },
   };
 });
 
@@ -24,6 +30,7 @@ beforeEach(() => {
   resetRouterMock();
   mockListAccounts.mockReset();
   mockCreate.mockReset();
+  mockIds.mockReset();
 });
 
 describe("Add transaction screen", () => {
@@ -80,6 +87,28 @@ describe("Add transaction screen", () => {
     // A slower second tap lands while the screen is still closing.
     await fireEvent.press(button);
     expect(mockCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("OL-IOS-030: trying the same entry again keeps its ids; changing it makes a new one", async () => {
+    mockListAccounts.mockResolvedValue([momo]);
+    mockCreate.mockRejectedValue(new ManualEntryError("Lost connection."));
+    await render(<AddTransaction />);
+    const tryToSave = async (times: number) => {
+      await fireEvent.press(screen.getByText("Add transaction"));
+      await waitFor(() => expect(mockIds).toHaveBeenCalledTimes(times));
+      await screen.findByText("Lost connection.");
+    };
+
+    await fireEvent.changeText(await screen.findByLabelText("Amount (RWF)"), "4200");
+    await tryToSave(1);
+    await tryToSave(2);
+    await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "4300");
+    await tryToSave(3);
+
+    const [first, second, third] = mockIds.mock.calls.map(([ids]) => ids);
+    expect(second).toEqual(first);
+    expect(third.opId).not.toBe(first.opId);
+    expect(third.transactionId).not.toBe(first.transactionId);
   });
 
   it("explains a missing amount and does not call the server", async () => {

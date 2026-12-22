@@ -107,9 +107,9 @@
     { "currency": "EUR", "sentMinor": 0, "receivedMinor": 1234, "count": 1 },
     {
       "currency": "RWF",
-      "sentMinor": 1250,
+      "sentMinor": 1350,
       "receivedMinor": 10000,
-      "count": 2
+      "count": 3
     },
     { "currency": "USD", "sentMinor": 1234, "receivedMinor": 0, "count": 1 }
   ]

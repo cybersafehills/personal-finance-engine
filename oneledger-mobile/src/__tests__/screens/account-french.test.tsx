@@ -44,5 +44,5 @@ it("shows Integrations in French, counting one account in the singular", async (
 });
 
 it("explains a manual entry failure in French", async () => {
-  await expect(createManualTransaction({} as never)).rejects.toThrow("Cette version n'est pas encore connectée à OneLedger.");
+  await expect(createManualTransaction({} as never, { opId: "op", transactionId: "tx" })).rejects.toThrow("Cette version n'est pas encore connectée à OneLedger.");
 });

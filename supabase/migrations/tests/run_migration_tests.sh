@@ -5021,6 +5021,36 @@ else
 fi
 rm -f $ARTIFACT_DIR/pfe_v_pr2.log
 
+# OL-IOS-028 (20270411000000): a linked move of EUR 50.00 with a fee of EUR 8.00
+# against a EUR 10.00 budget. Only the fee is spending, so 80%: "watch",
+# not "over" (the money counted) and not "ok" (the fee dropped). The 75% alert is
+# off by default, so the recorded state is checked, not a notification.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+  insert into public.budgets (id, workspace_id, name, currency, period_start, period_end, income_amount_minor, normalized_monthly_income_minor, normalized_annual_income_minor, income_frequency, income_mode, status)
+  values ('00000000-0000-0000-0000-0000000028b0', '$WORKSPACE_A', 'Move fee budget', 'EUR', current_date - 5, current_date + 25, 1000, 1000, 12000, 'monthly', 'fixed', 'draft');
+  insert into public.budget_allocations (budget_id, workspace_id, allocation_type, percentage, target_amount_minor) values ('00000000-0000-0000-0000-0000000028b0', '$WORKSPACE_A', 'ESSENTIALS', 100.00, 1000);
+  update public.budgets set status = 'active', activated_at = now() where id = '00000000-0000-0000-0000-0000000028b0';
+  insert into public.transactions (id, source, account_id, workspace_id, transaction_type, direction, status, currency, amount_rwf, fee_rwf, occurred_at, parser_version, principal_effect_rwf, fee_effect_rwf, settlement_state, affects_balance, effect_reason)
+  values ('00000000-0000-0000-0000-0000000028a1', 'manual', '$U_ACCT', '$WORKSPACE_A', 'send_money', 'out', 'success', 'EUR', 5000, 800, now(), 'test', -5000, -800, 'settled', true, 'test'),
+         ('00000000-0000-0000-0000-0000000028a2', 'manual', '$U_ACCT', '$WORKSPACE_A', 'money_received', 'in', 'success', 'EUR', 5000, 0, now(), 'test', 5000, 0, 'settled', true, 'test');
+  insert into public.transfer_links (workspace_id, out_transaction_id, in_transaction_id, status)
+  values ('$WORKSPACE_A', '00000000-0000-0000-0000-0000000028a1', '00000000-0000-0000-0000-0000000028a2', 'linked');
+" >/dev/null
+MF_SWEEP="$(as_user "$USER_A" "select public.sweep_budget_thresholds('$WORKSPACE_A');")"
+MF_BUCKET="$(psql -d pfe_rls -t -A -c "select last_bucket from public.budget_threshold_state where budget_id = '00000000-0000-0000-0000-0000000028b0' and scope = '__total__';")"
+if [ "$MF_SWEEP" = "1" ] && [ "$MF_BUCKET" = "watch" ]; then
+  pass "OL-IOS-028: a linked move adds only its fee to the budget alert"
+else
+  fail "OL-IOS-028: budget alert for a linked move wrong (sweep=$MF_SWEEP bucket=$MF_BUCKET)"
+fi
+# Leave no trace for the counts checked further down.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+  delete from public.notifications where resource_id = '00000000-0000-0000-0000-0000000028b0';
+  delete from public.transfer_links where out_transaction_id = '00000000-0000-0000-0000-0000000028a1';
+  delete from public.transactions where id in ('00000000-0000-0000-0000-0000000028a1', '00000000-0000-0000-0000-0000000028a2');
+  delete from public.budgets where id = '00000000-0000-0000-0000-0000000028b0';
+" >/dev/null
+
 # ===========================================================================
 # Phase V PR3 + Phase 0 hardening: atomically claim and ack the outbox.
 # The V PR1 member.joined fan-out already left email rows pending.

@@ -11,7 +11,8 @@
 //   * Net      = income - spending, so every row of the monthly table adds up on its face.
 //   * Transfers between the person's own wallets are neither income nor spending: both legs of a
 //     confirmed transfer link, and transactions with a counterparty marked as "My account", are
-//     excluded by the caller (excludedIds), the same set Reports and Insights exclude.
+//     excluded by the caller (excludedIds), the same set Reports and Insights exclude. The fee
+//     paid on such a transfer is spending.
 //   * Only the Space's main currency is counted; transactions in any other currency are left out
 //     of every total and listed by currency code in the PDF.
 //   * Averages divide by the number of months in the period; a month with no transactions counts
@@ -44,7 +45,7 @@ export const LENDER_RULES = {
   source:
     "Built only from the transactions recorded in OneLedger for this Space. It is not a bank statement and not an audited document, and nothing in it is estimated.",
   transfers:
-    "Transfers between the person's own wallets and accounts are not counted as income or spending.",
+    "Transfers between the person's own wallets and accounts are not counted as income or spending; the fees paid on them are spending.",
   definitions:
     "Income is money received. Spending is money sent plus provider fees. Net cash flow is income minus spending.",
   averages:
@@ -229,6 +230,7 @@ export function computeLenderFigures(input: {
     if (!month) continue; // outside the period: the caller's query should never return one
     if (input.excludedIds.has(f.id)) {
       excludedTransferCount += 1;
+      if (f.currency === currency && f.direction === "out") month.spendingMinor += Math.abs(f.feeEffectMinor);
       continue;
     }
     if (f.currency !== currency) {
