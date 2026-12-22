@@ -33,6 +33,9 @@ def install_ledger_actions(root, host_name, identifier)
   # French for the widget, control and intent text (written by with-native-actions.cjs).
   strings = group.files.find { |f| f.path == 'Localizable.xcstrings' } || group.new_file('Localizable.xcstrings')
   ext.resources_build_phase.add_file_reference(strings, true)
+  # The app's own icons as symbols (written by with-native-actions.cjs).
+  icons = group.files.find { |f| f.path == 'Assets.xcassets' } || group.new_file('Assets.xcassets')
+  ext.resources_build_phase.add_file_reference(icons, true)
   project.root_object.known_regions |= ['fr']
   # French Siri and Shortcuts phrases for the app (fr.lproj/AppShortcuts.strings, written by the plugin).
   host_group = project.main_group.find_subpath(host_name, false)

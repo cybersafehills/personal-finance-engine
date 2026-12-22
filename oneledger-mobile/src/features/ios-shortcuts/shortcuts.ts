@@ -36,12 +36,21 @@ export function runShortcutUrl(input: string, returnTo?: Record<ShortcutOutcome,
 /** Explicit test input avoids treating an empty Text output as a message. */
 export const CAPTURE_TEST_INPUT = "oneledger:test";
 
-/** Opens the Shortcuts app (for turning on the Messages automation). */
+/** Opens the Shortcuts app wherever it was left (iPhones older than iOS 26). */
 export const SHORTCUTS_APP_URL = "shortcuts://";
 
 /**
- * Opens OneLedger Capture's own page in Shortcuts, where its built-in
- * automation switch lives (Apple's documented open-shortcut action).
+ * Opens Shortcuts at its Automation list: on iOS 27 the built-in automation is
+ * one plain switch there, on iOS 26 it is where one is made by hand. Apple does
+ * not document this link: it was seen working on the iOS 27.2 and 26.5
+ * simulators, not yet on an iPhone.
+ */
+export const AUTOMATIONS_URL = "shortcuts://automations";
+
+/**
+ * Opens OneLedger Capture's own page in Shortcuts (Apple's documented
+ * open-shortcut action). iOS 27 can show a description first, with the
+ * automation behind Edit.
  */
 export const OPEN_CAPTURE_SHORTCUT_URL = `shortcuts://open-shortcut?name=${encodeURIComponent(CAPTURE_SHORTCUT_NAME)}`;
 
@@ -56,6 +65,11 @@ export const BUILT_IN_AUTOMATION_MIN_IOS = 27;
 export function builtInAutomationSupported(version: string | number | undefined): boolean {
   const major = Number.parseInt(String(version), 10);
   return Number.isFinite(major) ? major >= BUILT_IN_AUTOMATION_MIN_IOS : true;
+}
+
+/** The release whose hand-made steps are acted out. Its screens were copied from 26.5; older ones differ and keep written steps. */
+export function canShowHandMade(version: string | number | undefined): boolean {
+  return Number.parseInt(String(version), 10) === 26;
 }
 
 export type IosGuideStep = "add" | "check" | "turnOn";

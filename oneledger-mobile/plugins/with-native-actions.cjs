@@ -51,11 +51,12 @@ function withNativeActions(config, { iosAppIntents = false, iosWidgets = false }
   if (iosWidgets) {
     if (!iosAppIntents) throw new Error('Widgets require host intents');
     const { main, widgets, iconDelegate } = require('./ios-widgets.cjs');
+    const { menuName, writeMenuImages, writeSymbols } = require('./ios-icons.cjs');
     config = withInfoPlist(config, mod => {
-      mod.modResults.UIApplicationShortcutItems = main.map(([, key, title,, icon]) => ({
+      mod.modResults.UIApplicationShortcutItems = main.map(([, key, title, , , icon]) => ({
         UIApplicationShortcutItemType: key,
         UIApplicationShortcutItemTitle: title,
-        UIApplicationShortcutItemIconSymbolName: icon,
+        UIApplicationShortcutItemIconFile: menuName(icon),
       }));
       return mod;
     });
@@ -72,6 +73,8 @@ function withNativeActions(config, { iosAppIntents = false, iosWidgets = false }
       await fs.mkdir(dir, { recursive: true });
       await fs.writeFile(path.join(dir, 'Actions.swift'), widgets());
       await fs.writeFile(path.join(dir, 'Localizable.xcstrings'), require('./ios-actions-strings.cjs').localizable());
+      await writeSymbols(path.join(dir, 'Assets.xcassets'), require('./ios-native-actions.cjs').ACTIONS.map(a => a[5]));
+      await writeMenuImages(path.join(root, projectName, 'Images.xcassets'), main.map(a => a[5]));
       await fs.copyFile(path.join(__dirname, 'actions-target.rb'), path.join(dir, 'install.rb'));
       const marker = "require_relative 'OneLedgerActions/install'";
       if (!mod.modResults.contents.includes(marker)) {

@@ -121,6 +121,35 @@ step-by-step with screenshots and a confirmation check.
 3. **Turn on automatic tracking** - see below. This one is self-reported: the
    app cannot see the automation, so only a real incoming message proves it.
 
+   On iOS 27 the app opens `shortcuts://automations`, where the built-in
+   automation is one switch ("When I Get a Message Containing 'RWF'"). Apple
+   does not document that link; on 22 Dec 2026 it worked on the iOS 27.2
+   simulator with Shortcuts already open, and appeared to with it closed. It
+   still needs a check on a real iPhone. The backup ("Can't find the switch?") opens the shortcut itself:
+   iOS 27 can show a description page first, so the person taps **Edit**, then
+   the arrow after **where** (French: **Modifier**, then after **contenant**),
+   then **Automation**. **Confirm Before Run** is not on the page until
+   Automation is on; it then appears off, and stays off. On the simulator the
+   switch turned on and stayed on by both routes.
+
+   Both routes are acted out in the app (`ShortcutsWalkthrough.tsx`), redrawn
+   from iOS 27.2 in English and French. If Apple changes these screens, redraw
+   them there and update `iphone.apple` in `src/i18n/areas/connect.ts`.
+
+   On iOS 26 the automation is made by hand, and that is acted out too (from
+   iOS 26.5, English and French). The button opens the same Automation page,
+   which worked on the 26.5 simulator with Shortcuts open and closed, also
+   undocumented. With nothing made yet there is no **+**, only **New
+   Automation**. **Run After Confirmation** is the default, so **Run
+   Immediately** must be chosen. Choosing the shortcut saves the automation
+   switched on: there is no Input to set and no switch in the list. That a real
+   message reaches the shortcut this way still needs an iPhone on iOS 26.
+   Older releases keep the written steps, which were not checked.
+
+   Two copies break the backup link: Shortcuts says "The file doesn't exist".
+   Choosing **Replace** when adding it again left both copies on the simulator,
+   so an older copy has to be deleted by hand first.
+
 ## One-switch release (3.2.2: published)
 
 **Published 2 Dec 2026:** https://www.icloud.com/shortcuts/334ab9adfc084982a294bc37a1d161aa. Apple's record is approved and its

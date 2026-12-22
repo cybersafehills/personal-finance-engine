@@ -570,8 +570,7 @@ test("the X on the plans goes on to the wallets, not into the app", async () => 
     const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await wait(0);
-    expect(screen.queryByRole("button", { name: "Close plans" })).toBeNull();
-    await wait(30_100);
+    // The X is there at once, setup included.
     await fireEvent.press(screen.getByRole("button", { name: "Close plans" }));
     await wait(0);
     expect(screen.getByRole("header", { name: "Add your wallets" })).toBeTruthy();

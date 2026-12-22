@@ -22,7 +22,7 @@ Every row is exposed as an authenticated App Intent and as a primary widget choi
 | P0 | record-expense | /add-transaction, outgoing default | C S |
 | P1 | request-money | /request-new | S |
 | P1 | record-income | /add-transaction?entry=income | S |
-| P1 | wallets | /wallets | S |
+| P1 | wallets | /wallets | |
 | P1 | utilities | /ussd?category=utilities | S |
 | P1 | bills | /bills, uploaded bill review only | |
 | P2 | transactions | /(tabs)/transactions | S |
@@ -30,9 +30,9 @@ Every row is exposed as an authenticated App Intent and as a primary widget choi
 | P2 | budgets | /budgets | |
 | P2 | goals | /goals | |
 | Existing | pay | /pay-sheet | S |
-| Existing | airtime | /ussd?category=airtime_data | |
+| Existing | airtime | /ussd?category=airtime_data | S |
 
-Airtime remains an intent and widget choice. Send Money replaces it in the ten automatic shortcuts. No universal bill payment execution was established. Provider availability depends on the existing directory. The app's pay-new.tsx records dialer_opened or dialer_unsupported. The payment orchestration migration distinguishes manual confirmation from verified payment. Neither is suitable evidence of live settlement. ActivityKit, Dynamic Island and APNs progress are deferred until a specific provider supplies an authoritative lifecycle. No fabricated progress, push setup or database changes.
+Wallets remains an intent and widget choice. Airtime replaced it in the ten automatic shortcuts on 2026-12-22, together with new icons and a two-button small widget (see `quick-action-guides-plan.md` for the device checks; the simulator results below predate that change). No universal bill payment execution was established. Provider availability depends on the existing directory. The app's pay-new.tsx records dialer_opened or dialer_unsupported. The payment orchestration migration distinguishes manual confirmation from verified payment. Neither is suitable evidence of live settlement. ActivityKit, Dynamic Island and APNs progress are deferred until a specific provider supplies an authoritative lifecycle. No fabricated progress, push setup or database changes.
 
 ## Integration and verification matrix
 
@@ -60,7 +60,7 @@ Static action widgets need no App Group or Keychain sharing. The timeline uses n
 
 ## Setup and device checks
 
-Hold the app icon for quick actions. In Shortcuts find OneLedger and select an action. Use its suggested phrase with Siri or assign the shortcut in Settings under Action Button or Accessibility > Touch > Back Tap where supported. Add OneLedger from the Home Screen widget gallery or Lock Screen customization. Edit the widget to select a primary action. Medium shows four destinations and large shows eight. On iOS 18 or later hold Control Center, add a control and select OneLedger. Test replacing a Lock Screen control separately.
+Hold the app icon for quick actions. In Shortcuts find OneLedger and select an action. Use its suggested phrase with Siri or assign the shortcut in Settings under Action Button or Accessibility > Touch > Back Tap where supported. Add OneLedger from the Home Screen widget gallery or Lock Screen customization. Edit the widget to select its first two actions. Medium shows four destinations and large shows eight. On iOS 18 or later hold Control Center, add a control and select OneLedger. Test replacing a Lock Screen control separately.
 
 Exercise every P0 action on cold, warm, background, locked, logged-out, expired, offline and MFA sessions. Confirm exact routing after authentication and no duplicate navigation. Deny camera access and verify recovery. Switch Space or sign out during pending work. Confirm no stale action. Cancel before submitting or dialing. Use sandbox data only. Test large text, VoiceOver, Reduce Motion, dark and tinted modes, StandBy, unavailable providers and older OS fallback. Record screenshots and device/OS/build details without personal data.
 

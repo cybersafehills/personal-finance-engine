@@ -70,6 +70,25 @@ const MOVES = {
 /** How long one turn of a gesture takes. */
 export const HAND_LOOP_MS = 2500;
 
+/** The pointing hand on its own. Tilted like a system pointer: the finger leans left, the wrist sits to the right. */
+export function Hand() {
+  return (
+    <View style={styles.tilt}>
+      <Svg width={33} height={33} viewBox="0 0 24 24">
+        {/* A pointing hand; the fingertip is at the top left of centre. */}
+        <Path
+          d="M8 13V4.5a1.5 1.5 0 0 1 3 0V11V9.5a1.5 1.5 0 0 1 3 0V11v-.5a1.5 1.5 0 0 1 3 0V12v-.3a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2c-2.2 0-3.5-.7-4.8-2.2l-2.900-3.700a1.6 1.6 0 0 1 2.4-2.1L8 15.500Z"
+          fill={HAND}
+          stroke={INK}
+          strokeWidth={1.3}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      </Svg>
+    </View>
+  );
+}
+
 /** A small hand that acts out a gesture. Decoration only: touches and screen readers pass it by. */
 export function HandHint({ gesture, label, onDark, style }: { gesture: keyof typeof MOVES; label: string; /** The preview underneath is the dark one, so the label turns white. */ onDark: boolean; style?: StyleProp<ViewStyle> }) {
   const loop = { animationDuration: HAND_LOOP_MS, animationIterationCount: "infinite" as const, animationTimingFunction: EASE };
@@ -78,20 +97,7 @@ export function HandHint({ gesture, label, onDark, style }: { gesture: keyof typ
       <View style={styles.stage}>
         <Animated.View style={[styles.ring, { animationName: MOVES[gesture].ring, ...loop }]} />
         <Animated.View style={[styles.hand, { animationName: MOVES[gesture].hand, ...loop }]}>
-          {/* Tilted like a system pointer: the finger leans left, the wrist sits to the right. */}
-          <View style={styles.tilt}>
-            <Svg width={33} height={33} viewBox="0 0 24 24">
-              {/* A pointing hand; the fingertip is at the top left of centre. */}
-              <Path
-                d="M8 13V4.5a1.5 1.5 0 0 1 3 0V11V9.5a1.5 1.5 0 0 1 3 0V11v-.5a1.5 1.5 0 0 1 3 0V12v-.3a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2c-2.2 0-3.5-.7-4.8-2.2l-2.900-3.700a1.6 1.6 0 0 1 2.4-2.1L8 15.500Z"
-                fill={HAND}
-                stroke={INK}
-                strokeWidth={1.3}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            </Svg>
-          </View>
+          <Hand />
         </Animated.View>
       </View>
       <View style={[styles.bubble, onDark && styles.bubbleOnDark]}>
