@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createManualTransaction } from "../app/transactions/actions";
 import type { AccountRow } from "../lib/queries";
+import { amountReading } from "../lib/typed-amount";
 
 const TRANSACTION_TYPE_OPTIONS = [
   { value: "merchant_payment", label: "Merchant payment" },
@@ -47,6 +48,8 @@ export function ManualTransactionForm({
   const [notes, setNotes] = useState("");
 
   const selectedAccount = accounts.find((a) => a.id === accountId);
+  const currency = selectedAccount?.currency ?? "";
+  const keypad = currency === "RWF" ? "numeric" : "decimal";
 
   if (accounts.length === 0) {
     return (
@@ -140,22 +143,28 @@ export function ManualTransactionForm({
           </span>
           <input
             type="text"
-            inputMode="decimal"
+            inputMode={keypad}
             value={amountText}
             onChange={(e) => setAmountText(e.target.value)}
             required
             className="min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-sm text-text-primary"
           />
+          {amountReading(amountText, currency) && (
+            <span className="text-xs text-text-muted">{amountReading(amountText, currency)}</span>
+          )}
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-text-secondary">Fee (optional)</span>
           <input
             type="text"
-            inputMode="decimal"
+            inputMode={keypad}
             value={feeText}
             onChange={(e) => setFeeText(e.target.value)}
             className="min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-sm text-text-primary"
           />
+          {amountReading(feeText, currency) && (
+            <span className="text-xs text-text-muted">{amountReading(feeText, currency)}</span>
+          )}
         </label>
       </div>
 

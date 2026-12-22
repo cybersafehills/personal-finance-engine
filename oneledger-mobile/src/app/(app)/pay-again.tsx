@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { cleanAmountText } from "@/lib/money";
+import { amountReading, readWholeRwf } from "@/lib/amount-input";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -18,16 +18,6 @@ import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
 import { useMessages } from "@/i18n/messages";
 import { serverText } from "@/features/pay/server-text";
-
-const MAX_RWF = 999_999_999;
-
-/** Whole RWF from what was typed ("5,000" or "5 000"), or null when it isn't a usable amount. */
-function parseAmountRwf(text: string): number | null {
-  const cleaned = cleanAmountText(text);
-  if (!/^\d{1,9}$/.test(cleaned)) return null;
-  const n = Number(cleaned);
-  return n > 0 && n <= MAX_RWF ? n : null;
-}
 
 // Prepare a payment to someone you've paid before. The ONLY thing this screen
 // takes from its route is the transaction id: the recipient, name and paying
@@ -92,13 +82,13 @@ export default function PayAgain() {
   async function submit(asSplit = false) {
     if (inFlight.current) return; // a double tap is one request
     if (crossNetwork && target.type === "pay_person") {
-      const typed = cleanAmountText(amountText);
+      const typed = readWholeRwf(amountText);
       router.replace({ pathname: "/pay-new", params: { type: "pay_person", to: `0${target.msisdn.slice(3)}`, name: target.name ?? "",
-        ...(/^[1-9]\d{0,11}$/.test(typed) ? { amount: typed } : {}) } });
+        ...(typed !== null ? { amount: String(typed) } : {}) } });
       return;
     }
     setError(null);
-    const amount = parseAmountRwf(amountText);
+    const amount = readWholeRwf(amountText);
     if (amount === null) {
       setError(m.common.enterWholeAmount);
       return;
@@ -174,6 +164,7 @@ export default function PayAgain() {
         keyboardType="number-pad"
         placeholder={m.again.enterAmount}
         returnKeyType="done"
+        help={amountReading(amountText, "RWF")}
         error={error ?? undefined}
         editable={!submitting}
       />

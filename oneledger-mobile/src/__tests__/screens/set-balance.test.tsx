@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import * as Linking from "expo-linking";
 
 import SetBalance from "@/app/(app)/set-balance";
@@ -40,6 +40,33 @@ it("records the typed balance for the wallet without one, then goes back", async
   await waitFor(() => expect(mockRecord).toHaveBeenCalledWith({ accountId: "w1", amountMinor: 78900n }));
   expect(mockAdd).not.toHaveBeenCalled();
   expect(router.back).toHaveBeenCalled();
+});
+
+it("reads a comma as cents in a dollar wallet, shows it, and refuses an unclear amount", async () => {
+  mockWallets.mockResolvedValue({ ok: true, workspaceId: "space-1", wallets: [bank] });
+  await render(<SetBalance />);
+  await screen.findByText("Savings");
+  const field = screen.getByLabelText("Your balance now (USD)");
+  await fireEvent.changeText(field, "5,000");
+  await fireEvent.press(screen.getByRole("button", { name: "Save my balance" }));
+  expect(await screen.findByText(/can be read two ways/)).toBeTruthy();
+  expect(mockRecord).not.toHaveBeenCalled();
+  await fireEvent.changeText(field, "12,50");
+  expect(screen.getByText("Amount: $12.50")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Save my balance" }));
+  await waitFor(() => expect(mockRecord).toHaveBeenCalledWith({ accountId: "w2", amountMinor: 1250n }));
+});
+
+it("records one balance when Save is tapped twice before the screen redraws", async () => {
+  await render(<SetBalance />);
+  await screen.findByText("My MoMo");
+  await fireEvent.changeText(screen.getByLabelText("Your balance now (RWF)"), "78,900");
+  const button = screen.getByRole("button", { name: "Save my balance" });
+  await act(async () => { void fireEvent.press(button); void fireEvent.press(button); });
+  await waitFor(() => expect(router.back).toHaveBeenCalled());
+  // A slower second tap lands while the screen is still closing.
+  await fireEvent.press(button);
+  expect(mockRecord).toHaveBeenCalledTimes(1);
 });
 
 it("opens the dialer on MTN's balance code", async () => {

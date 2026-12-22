@@ -13,6 +13,8 @@ import {
   isPaymentRequestsEnabledForWorkspace,
   parseAmountMinor,
 } from "../../../lib/payment-requests/owner";
+import { isSupportedCurrency } from "../../../lib/money";
+import { typedAmount } from "../../../lib/typed-amount";
 
 // Owner actions for payment requests (non-custodial). Every action: signed-in
 // user, active workspace, opt-in flag + allowlist, all re-checked on the
@@ -55,7 +57,11 @@ export async function createPaymentRequestAction(input: {
   if (!enabled || !workspaceId) return OFF;
 
   const amountMinor = input.openAmount === true ? null : parseAmountMinor(input.amountText, input.currency);
-  if (amountMinor === null && input.openAmount !== true) return { ok: false, error: "Enter an amount greater than zero." };
+  if (amountMinor === null && input.openAmount !== true) {
+    const invalid = "Enter an amount greater than zero.";
+    const typed = isSupportedCurrency(input.currency) ? typedAmount(input.amountText, input.currency, invalid) : null;
+    return { ok: false, error: typed && !typed.ok ? typed.error : invalid };
+  }
 
   const res = await createPaymentRequestCore({
     supabase,

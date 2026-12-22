@@ -1,6 +1,6 @@
 import { lookup, useMessages } from "@/i18n/messages";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, SegmentedControl, SelectField, SkeletonRows, Text, TextField } from "@/components/ds";
@@ -19,6 +19,7 @@ import { useQuery } from "@/hooks/useQuery";
 import { listLocalAccounts, recordManualTransaction } from "@/offline/local-store";
 import { useOffline } from "@/offline/offline-context";
 import { readableDb } from "@/offline/runtime";
+import { amountKeyboard, amountReading } from "@/lib/amount-input";
 import { kigaliDateKey } from "@/lib/kigali-time";
 import { space } from "@/theme/tokens";
 
@@ -53,6 +54,8 @@ export default function AddTransaction() {
   const [counterparty, setCounterparty] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  // Set at once, before the button can redraw as busy: a fast double tap saves one entry.
+  const inFlight = useRef(false);
   const [formError, setFormError] = useState<string | null>(null);
 
 
@@ -95,6 +98,7 @@ export default function AddTransaction() {
   }
 
   async function save() {
+    if (inFlight.current) return;
     const when: When =
       whenKind === "custom"
         ? { kind: "custom", dateKey: dateText || kigaliDateKey(new Date().toISOString()), timeText }
@@ -116,6 +120,7 @@ export default function AddTransaction() {
       setFormError(built.error);
       return;
     }
+    inFlight.current = true;
     setSaving(true);
     setFormError(null);
     try {
@@ -139,6 +144,7 @@ export default function AddTransaction() {
       router.replace({ pathname: "/transaction/[id]", params: { id } });
     } catch (e) {
       setFormError(e instanceof ManualEntryError ? e.message : t.saveFailed);
+      inFlight.current = false;
       setSaving(false);
     }
   }
@@ -161,13 +167,14 @@ export default function AddTransaction() {
               label={t.amount(account.currency)}
               value={amountText}
               onChangeText={setAmountText}
-              keyboardType="decimal-pad"
+              keyboardType={amountKeyboard(account.currency)}
               placeholder="0"
+              help={amountReading(amountText, account.currency)}
             />
           </View>
           {direction === "out" ? (
             <View style={{ flex: 1, minWidth: 0 }}>
-              <TextField label={t.fee} value={feeText} onChangeText={setFeeText} keyboardType="decimal-pad" placeholder="0" />
+              <TextField label={t.fee} value={feeText} onChangeText={setFeeText} keyboardType={amountKeyboard(account.currency)} placeholder="0" help={amountReading(feeText, account.currency)} />
             </View>
           ) : null}
         </View>

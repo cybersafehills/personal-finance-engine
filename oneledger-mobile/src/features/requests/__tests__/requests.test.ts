@@ -14,13 +14,20 @@ import {
 import { parseCandidate, parseCreateResponse, parseRequestRow } from "../parse";
 
 const T = "ab".repeat(32);
+it("reads typed request amounts with certainty or not at all", () => {
+  expect(parseAmount("5.000", "RWF")).toBe(5000n);
+  expect(parseAmount("12.50", "RWF")).toBeNull();
+  expect(parseAmount("12,50", "EUR")).toBe(1250n);
+  expect(parseAmount("5,000", "EUR")).toBeNull();
+});
+
 const ok: CreateInput = { amountText: "5,000", currency: "RWF", destinationType: "momo_phone", destination: "0793000439", name: "Sam", reference: "Rent", expiresInHours: 168 };
 
 describe("input", () => {
   it("parses amounts exactly and strictly", () => {
     expect(parseAmount("5,000", "RWF")).toBe(BigInt(5000));
     expect(parseAmount("12.50", "USD")).toBe(BigInt(1250));
-    expect(parseAmount("1.005", "USD")).toBe(BigInt(101));
+    expect(parseAmount("1.005", "USD")).toBeNull(); // reads two ways: refused, never rounded
     for (const bad of ["", "0", "-5", "abc", "1e3", "1.2.3"]) expect(parseAmount(bad, "RWF")).toBeNull();
   });
 

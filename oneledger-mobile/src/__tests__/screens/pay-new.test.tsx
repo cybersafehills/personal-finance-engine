@@ -193,6 +193,19 @@ describe("the quick transfer row", () => {
     expect(screen.getByRole("button", { name: "Set amount to 500 RWF" })).toBeTruthy();
   });
 
+  it("carries a pasted 5.000 on as 5000 and never a pasted 12.50 as 1250", async () => {
+    await render(<PayNew />);
+    await screen.findByTestId("pay-keypad");
+    const box = () => screen.getByLabelText("Amount (RWF)");
+    await fireEvent(box(), "focus");
+    await fireEvent.changeText(box(), "5.000");
+    await fireEvent.press(screen.getByRole("button", { name: "1" }));
+    expect(box().props.value).toBe("50001");
+    await fireEvent.changeText(box(), "12.50");
+    await fireEvent.press(screen.getByRole("button", { name: "1" }));
+    expect(box().props.value).toBe("1");
+  });
+
   it("shows words, not sample digits, in the empty number box", async () => {
     await render(<PayNew />);
     expect((await screen.findByLabelText("Receiver")).props.placeholder).toBe("Number, bank account or merchant code");

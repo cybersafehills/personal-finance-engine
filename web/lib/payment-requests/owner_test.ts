@@ -66,7 +66,10 @@ Deno.test("parseAmountMinor is exact and strict", () => {
   assertEquals(parseAmountMinor("5,000", "RWF"), 5000n);
   assertEquals(parseAmountMinor(" 12 500 ", "RWF"), 12500n);
   assertEquals(parseAmountMinor("12.50", "USD"), 1250n);
-  assertEquals(parseAmountMinor("1.005", "USD"), 101n); // exact half-up on digits, no float
+  assertEquals(parseAmountMinor("1.005", "USD"), null); // reads two ways: refused, never rounded
+  assertEquals(parseAmountMinor("5.000", "RWF"), 5000n);
+  assertEquals(parseAmountMinor("12,50", "RWF"), null);
+  assertEquals(parseAmountMinor("12,50", "EUR"), 1250n);
   assertEquals(parseAmountMinor("0", "RWF"), null);
   assertEquals(parseAmountMinor("-5", "RWF"), null);
   assertEquals(parseAmountMinor("abc", "RWF"), null);

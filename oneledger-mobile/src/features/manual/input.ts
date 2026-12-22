@@ -1,5 +1,6 @@
 import { kigaliDayBoundsUtc } from "@/lib/kigali-time";
-import { toMinorUnits, type SupportedCurrency } from "@/lib/money";
+import { amountRefusal, readTyped } from "@/lib/amount-input";
+import type { SupportedCurrency } from "@/lib/money";
 import { getMessages } from "@/i18n/messages";
 
 // Building a manually entered transaction. These are the rules of the web's
@@ -113,32 +114,29 @@ export function resolveWhen(when: When, nowMs: number): { ok: true; iso: string 
   return { ok: true, iso: instant.toISOString() };
 }
 
-function parseAmount(text: string, currency: SupportedCurrency): bigint | null {
-  try {
-    return toMinorUnits(text, currency);
-  } catch {
-    return null;
-  }
-}
-
 export function buildManualTransaction(
   form: ManualForm,
   account: ManualAccount,
   nowMs: number,
 ): BuildResult {
-  const amount = parseAmount(form.amountText, account.currency);
-  if (amount === null) return { ok: false, error: getMessages().account.manual.amount };
-  if (amount <= BigInt(0)) return { ok: false, error: getMessages().account.manual.positive };
+  const words = getMessages().account.manual;
+  const typed = readTyped(form.amountText, account.currency);
+  if (!typed.ok) {
+    return { ok: false, error: typed.reason === "negative" ? words.positive : amountRefusal(form.amountText, account.currency, words.amount) };
+  }
+  const amount = typed.minor;
+  if (amount <= BigInt(0)) return { ok: false, error: words.positive };
   if (amount > BigInt(MAX_MINOR)) return { ok: false, error: getMessages().account.manual.tooLarge };
 
   // Fees are only modelled on money going out (as on the web and in ingestion).
   let fee = BigInt(0);
   if (form.direction === "out" && form.feeText.trim()) {
-    const parsed = parseAmount(form.feeText, account.currency);
-    if (parsed === null) return { ok: false, error: getMessages().account.manual.fee };
-    if (parsed < BigInt(0)) return { ok: false, error: getMessages().account.manual.feeNegative };
-    if (parsed > BigInt(MAX_MINOR)) return { ok: false, error: getMessages().account.manual.feeTooLarge };
-    fee = parsed;
+    const typedFee = readTyped(form.feeText, account.currency);
+    if (!typedFee.ok) {
+      return { ok: false, error: typedFee.reason === "negative" ? words.feeNegative : amountRefusal(form.feeText, account.currency, words.fee) };
+    }
+    if (typedFee.minor > BigInt(MAX_MINOR)) return { ok: false, error: words.feeTooLarge };
+    fee = typedFee.minor;
   }
 
   const when = resolveWhen(form.when, nowMs);

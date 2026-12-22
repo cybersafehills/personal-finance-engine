@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { messages } from "../../lib/ussd/messages";
+import { typedAmount } from "../../lib/typed-amount";
 import { createTemplate, deleteTemplate } from "../../app/pay/assisted-actions";
 
 const t = messages().pay.assisted;
@@ -43,15 +44,20 @@ export function PaymentTemplatesManager({ initial }: { initial: Template[] }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setError(null);
-    const amt = Number(amount.replace(/[,\s]/g, ""));
+    // The usual amount is optional and always in francs; one that can't be read is never dropped or rounded.
+    const typed = amount.trim() ? typedAmount(amount, "RWF") : null;
+    if (typed && !typed.ok) {
+      setError(typed.error);
+      return;
+    }
+    setBusy(true);
     const res = await createTemplate({
       name,
       paymentType,
       recipientName: recipientName || undefined,
       recipientMsisdn: recipientMsisdn || undefined,
-      defaultAmountMinor: Number.isFinite(amt) && amt > 0 ? Math.round(amt) : undefined,
+      defaultAmountMinor: typed && typed.minor > 0n ? Number(typed.minor) : undefined,
       note: note || undefined,
       category: category || undefined,
     });

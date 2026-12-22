@@ -15,10 +15,14 @@ Deno.test("balance input: whole RWF, grouping, zero", () => {
     amountMinor: 78900n,
   });
   assertEquals(parseBalanceInput("0", "RWF"), { ok: true, amountMinor: 0n });
-  assertEquals(parseBalanceInput("78900.00", "RWF"), {
+  assertEquals(parseBalanceInput("78.900", "RWF"), {
     ok: true,
     amountMinor: 78900n,
   });
+  // Francs have no decimals, not even zeros.
+  assertEquals(parseBalanceInput("78900.00", "RWF").ok, false);
+  // A comma is never dropped from a decimal amount: not 1,250.
+  assertEquals(parseBalanceInput("12,50", "RWF").ok, false);
 });
 
 Deno.test("balance input: never rounds, never guesses", () => {
@@ -33,10 +37,11 @@ Deno.test("balance input: never rounds, never guesses", () => {
     ok: true,
     amountMinor: 1200n,
   });
-  assertEquals(parseBalanceInput("12.340", "EUR"), {
+  assertEquals(parseBalanceInput("12,50", "EUR"), {
     ok: true,
-    amountMinor: 1234n,
+    amountMinor: 1250n,
   });
+  assertEquals(parseBalanceInput("12.340", "EUR").ok, false);
   assertEquals(parseBalanceInput("12.345", "EUR").ok, false);
   for (const bad of ["", "abc", "-5", "1e3", "12.", ".5", "1.2.3", "٣٤"]) {
     assertEquals(parseBalanceInput(bad, "RWF").ok, false, bad);

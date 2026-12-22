@@ -9,6 +9,7 @@ import growth from "../areas/growth";
 import recurring from "../areas/recurring";
 import balance from "../areas/balance";
 import quickActions from "../areas/quickActions";
+import amounts from "../areas/amounts";
 import tutorials from "../areas/tutorials";
 import { COMPANY_LINE } from "../../../../web/shared/company";
 
@@ -31,6 +32,7 @@ const en = {
   growth: growth.en,
   recurring: recurring.en,
   balance: balance.en,
+  amounts: amounts.en,
   quickActions: quickActions.en,
   tutorials: tutorials.en,
   common: {

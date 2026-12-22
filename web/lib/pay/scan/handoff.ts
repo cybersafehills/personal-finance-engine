@@ -1,3 +1,4 @@
+import { readAmount } from "../../../shared/amount-input.ts";
 import { currencyMinorDigits } from "./money.ts";
 import { MAX_AMOUNT_MINOR } from "./types.ts";
 
@@ -20,16 +21,13 @@ export type UserAmountResult =
  * No floating-point anywhere.
  */
 export function parseUserAmount(input: string, currency: string): UserAmountResult {
-  const raw = input.trim().replace(/[,\s]/g, "");
-  if (raw === "") return { ok: false, reason: "required" };
-  if (!/^\d+(\.\d+)?$/.test(raw)) return { ok: false, reason: "not_a_number" };
-
-  const digits = currencyMinorDigits(currency);
-  const [whole, frac = ""] = raw.split(".");
-  if (frac.length > digits) return { ok: false, reason: "too_precise" };
-
-  const minorStr = (whole + frac.padEnd(digits, "0")).replace(/^0+(?=\d)/, "");
-  const minor = Number(minorStr);
+  const read = readAmount(input, currencyMinorDigits(currency));
+  if (!read.ok) {
+    if (read.reason === "empty") return { ok: false, reason: "required" };
+    const precise = read.reason === "fraction" || read.reason === "unclear";
+    return { ok: false, reason: precise ? "too_precise" : "not_a_number" };
+  }
+  const minor = Number(read.minor);
   if (!Number.isSafeInteger(minor)) return { ok: false, reason: "too_large" };
   if (minor <= 0) return { ok: false, reason: "not_positive" };
   if (minor >= MAX_AMOUNT_MINOR) return { ok: false, reason: "too_large" };
