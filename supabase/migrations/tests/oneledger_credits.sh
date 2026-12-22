@@ -84,8 +84,20 @@ tpc_expect "a lender summary takes 10 of the caller's credits" "$(bal bought)" "
 tpc_expect "the same key is not charged twice" "$(u1 "select public.credit_reserve('$TPC_WS','specialized_report','specialized_report:one') ->> 'replayed';")" "^true$"
 tpc_expect "a non-member cannot settle it" "$(u2 "select public.credit_commit('$R1');")" "reservation_not_found"
 tpc_expect "it is committed" "$(u1 "select public.credit_commit('$R1');")" "^committed$"
-tpc_expect "a statement hold cannot be released through the app" \
-  "$(u1 "select public.credit_release('$(tpc_q "select id from public.pricing_credit_operations where operation_key = 's1';")');")" "reservation_not_found"
+# Giving a hold back is the server's alone (20270412000200): a person who could do it while the
+# service runs would get the result free.
+RH1="$(u1 "select public.credit_reserve('$TPC_WS','specialized_report','specialized_report:held-1') ->> 'reservation_id';")"
+tpc_expect "the person who holds credits cannot give the hold back" "$(u1 "select public.credit_release('$RH1');")" "permission denied"
+tpc_expect "nor through the server's function" "$(u1 "select public.credit_release_for('$TPC_U1','$RH1');")" "permission denied"
+tpc_expect "so the charge still goes through" "$(u1 "select public.credit_commit('$RH1');")/$(bal bought)" "^committed/180$"
+tpc_expect "a charge that went through cannot be given back" "$(svc "select public.credit_release_for('$TPC_U1','$RH1');")" "reservation_not_open"
+RH2="$(u1 "select public.credit_reserve('$TPC_WS','specialized_report','specialized_report:held-2') ->> 'reservation_id';")"
+tpc_expect "the server cannot give it back for somebody else" "$(svc "select public.credit_release_for('$TPC_U2','$RH2');")" "reservation_not_found"
+tpc_expect "the server gives back a hold that was not delivered, once" \
+  "$(svc "select public.credit_release_for('$TPC_U1','$RH2');")/$(svc "select public.credit_release_for('$TPC_U1','$RH2');")/$(bal bought)" "^released/released/180$"
+tpc_expect "a statement hold cannot be released through it" \
+  "$(svc "select public.credit_release_for('$TPC_U1','$(tpc_q "select id from public.pricing_credit_operations where operation_key = 's1';")');")" "reservation_not_found"
+psql -d pfe_rls -q -c "select public.credit_grant_internal('$TPC_U1','purchased',10,null,'tpc:txn:release');" >/dev/null
 
 # --- A shared Personal Plus Space: plan credits shared, own credits not --------------------
 psql -d pfe_rls >/dev/null <<SQL

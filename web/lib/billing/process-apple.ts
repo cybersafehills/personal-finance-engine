@@ -6,7 +6,7 @@
 // What the database already guarantees (and this file does not repeat):
 // idempotency per event id, ordering by provider time, one current subscription
 // per Space, owner-only purchases, one trial per customer, and tier mapping.
-import { normalizeAppleNotification, type AppleNotification, type AppleRenewal, type AppleTransaction } from "../../shared/billing/apple.ts";
+import { normalizeAppleNotification, unsupportedPurchase, type AppleNotification, type AppleRenewal, type AppleTransaction } from "../../shared/billing/apple.ts";
 import { toVerifiedEvent, type BillingEvent, type VerifiedEventArgs, type VerifiedStatus } from "../../shared/billing/lifecycle.ts";
 import { productByKey } from "../../shared/billing/products.ts";
 import { auditAppleTrial, planHasTrial, type TrialRecord } from "../../shared/billing/trials.ts";
@@ -35,6 +35,7 @@ export interface BillingStore {
   audit(entry: AuditEntry): Promise<void>;
   /** Keeps a verified-but-unapplied payload so a valid paid transaction is never discarded. */
   park(p: ParkedEvent): Promise<void>;
+  /** Open payloads that are still worth trying, least-tried first, so old ones never block new ones. */
   openParked(limit: number): Promise<(ParkedEvent & { id: number })[]>;
   resolveParked(id: number, resolution: "applied" | "stale" | "duplicate"): Promise<void>;
   noteParkedAttempt(id: number, reason: string): Promise<void>;
@@ -54,6 +55,9 @@ const PERMANENT = new Set([
   "purchase_intent_expired_or_mismatched", "unknown_product", "invalid_event", "missing_period",
   "sandbox_space_not_allowed", "sandbox_disabled", "environment_mismatch",
 ]);
+
+/** Postgres invalid_text_representation, e.g. an account token that is not a uuid. */
+const INVALID_TEXT = "22P02";
 
 /** A verification that failed for a transient reason (e.g. revocation service unreachable) must be retried, not rejected. */
 function checked<T>(r: JwsResult<unknown>, label: string): { ok: true; payload: T } | { ok: false; result: ProcessResult } {
@@ -152,6 +156,9 @@ export async function appleAccountInUse(
   return CURRENT.includes(sub.status) && (sub.status === "past_due" || (sub.periodEnd !== null && Date.parse(sub.periodEnd) > Date.now()));
 }
 
+/** Events that only ever take access away. */
+const ENDS: ReadonlySet<BillingEvent["kind"]> = new Set(["grace_expired", "expired", "refund", "revoke"]);
+
 async function applyNormalized(
   norm: ReturnType<typeof normalizeAppleNotification>, tx: AppleTransaction | null, store: BillingStore,
   raw: { kind: ParkedEvent["kind"]; signedPayload: string },
@@ -166,6 +173,16 @@ async function applyNormalized(
     if (extra.needs_review) await store.park({ provider: "apple", eventId: event.eventId, originalTransactionId: orig, reason: detail, ...raw });
     return { status: "skipped", detail };
   };
+
+  // Family Sharing, organization seats and several seats are refused: nothing is granted, and a
+  // payment is kept for a person to sort out. An end (refund, revoke, expiry) still counts for a
+  // subscription we hold, but never one that reaches us through somebody else's purchase.
+  const unsupported = tx && event.kind !== "renewal_pref_changed" ? unsupportedPurchase(tx) : null;
+  if (unsupported) {
+    const ends = ENDS.has(event.kind);
+    if (!ends) return skip(unsupported, { needs_review: true });
+    if (unsupported === "shared_purchase_not_supported" || !(await store.subscription(orig))) return skip(unsupported);
+  }
 
   // No token: a subscription restarted from App Store settings. Use the one already on record.
   const intentId = norm.appAccountToken ?? (await store.subscription(orig))?.intentId ?? null;
@@ -210,6 +227,10 @@ async function applyNormalized(
       // refused and audited. Parking would keep a test payload that must never be applied, so it is
       // deliberately not parked or flagged.
       return skip(msg, { environment: event.environment });
+    } else if ((e as StoreError).code === INVALID_TEXT) {
+      // The token is not one OneLedger made (it is not a uuid), so no purchase intent can match it. A retry
+      // would fail the same way: keep the payload for a person instead of asking Apple to send it again.
+      return skip("unknown_purchase_intent", { needs_review: true, environment: event.environment });
     } else if (PERMANENT.has(msg)) {
       return skip(msg, { needs_review: true, environment: event.environment });
     } else {
@@ -233,17 +254,23 @@ const ledgerRow = (event: BillingEvent, tx: AppleTransaction): LedgerRow => ({
 /**
  * Re-applies parked payloads, e.g. after an operator fixed the cause. It re-verifies each
  * payload (a stored payload is not trusted), uses the same pipeline and never edits state
- * directly. Payloads that still cannot be applied stay parked with their attempt noted.
+ * directly. Payloads that still cannot be applied stay parked with their attempt noted; the audit
+ * log (append-only) already holds the reason they were parked, so it is not written again each run.
  */
 export async function reprocessParked(d: { verify: AppleVerifier; store: BillingStore; expectedBundleId: string; limit?: number }): Promise<{ resolved: number; stillOpen: number }> {
   let resolved = 0, stillOpen = 0;
   for (const p of await d.store.openParked(d.limit ?? 25)) {
     let r: ProcessResult;
+    const store: BillingStore = {
+      ...d.store,
+      audit: async (e) => { if (e.action !== `skipped:${p.reason}`) await d.store.audit(e); },
+      park: async () => {}, // it is parked already
+    };
     try {
-      if (p.kind === "notification") r = await processAppleNotification(p.signedPayload, d);
+      if (p.kind === "notification") r = await processAppleNotification(p.signedPayload, { ...d, store });
       else {
         const owner = await ownerOfClientPayload(p.signedPayload, d);
-        r = owner ? await processAppleClientTransaction(p.signedPayload, { ...d, userId: owner }) : { status: "rejected", reason: "owner_unknown" };
+        r = owner ? await processAppleClientTransaction(p.signedPayload, { ...d, store, userId: owner }) : { status: "rejected", reason: "owner_unknown" };
       }
     } catch (e) {
       await d.store.noteParkedAttempt(p.id, `error:${(e as Error).message}`.slice(0, 200));
