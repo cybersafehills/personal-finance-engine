@@ -22,7 +22,8 @@ for (const f of pages) {
   for (const m of h.matchAll(/<img\b[^>]*>/g)) if (!/\balt=/.test(m[0])) fail(`${f}: img without alt`);
 }
 const help = readFileSync("dist/help/index.html", "utf8");
-if (!/id="contact"[\s\S]*?href="mailto:[^"]+@cybersafehills\.com"/.test(help)) fail("help: no support email address");
+const contact = help.match(/<section id="contact"[\s\S]*?<\/section>/)?.[0] ?? "";
+if (!/href="mailto:[^"]+@cybersafehills\.com"/.test(contact)) fail("help: no support email address");
 // Check every public page link and fragment against the built site.
 const routes = new Map(pages.map(file => [file.replace(/^dist/, "").replace(/\/index\.html$/, "/").replace(/\.html$/, "").replace(/\/$/, "") || "/", file]));
 for (const file of pages) {
