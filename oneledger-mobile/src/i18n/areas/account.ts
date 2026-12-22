@@ -558,6 +558,12 @@ const en = {
     restoring: "Restoring your sign-in",
   },
   // The lock screen in front of the app (features/lock) and the device prompts it asks for.
+  recovery: {
+    title: "Something went wrong",
+    body: "OneLedger couldn't show this page. If you were paying or adding something, check your transactions before you do it again.",
+    tryAgain: "Try again",
+    home: "Go to Home",
+  },
   lockScreen: {
     title: "OneLedger is locked",
     noPasscode:
@@ -1110,6 +1116,12 @@ const fr: typeof en = {
     opening: "Ouverture de OneLedger",
     tryAgain: "Réessayer",
     restoring: "Rétablissement de votre connexion",
+  },
+  recovery: {
+    title: "Un problème est survenu",
+    body: "OneLedger n'a pas pu afficher cette page. Si vous étiez en train de payer ou d'ajouter quelque chose, vérifiez vos transactions avant de recommencer.",
+    tryAgain: "Réessayer",
+    home: "Aller à l'accueil",
   },
   lockScreen: {
     title: "OneLedger est verrouillé",
