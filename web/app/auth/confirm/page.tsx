@@ -1,6 +1,5 @@
 import { ConfirmEmailPanel } from "../../../components/ConfirmEmailPanel";
-import { AuthBackdrop } from "../../../components/auth/AuthBackdrop";
-import { OneLedgerLogo } from "../../../components/brand/OneLedgerLogo";
+import { AuthStage } from "../../../components/auth/AuthStage";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +16,15 @@ export default async function AuthConfirmPage({
   const type = typeof query.type === "string" ? query.type : null;
 
   return (
-    <div className="relative mx-auto flex max-w-sm flex-col gap-6 py-10">
-      <AuthBackdrop />
-      <OneLedgerLogo height={40} className="mx-auto" />
+    <AuthStage
+      title={tokenHash && type === "email" ? "Confirm your email." : "This link is incomplete."}
+      lead={tokenHash && type === "email"
+        ? "One tap finishes verifying your address."
+        : "Part of the confirmation link is missing, so we can't verify your address from it."}
+      pose="spending-review"
+      line="This confirms the address is yours before anything is saved to it."
+    >
       <ConfirmEmailPanel tokenHash={type === "email" ? tokenHash : null} />
-    </div>
+    </AuthStage>
   );
 }
