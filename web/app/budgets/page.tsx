@@ -13,6 +13,11 @@ import { kigaliDateKey } from "../../lib/kigali-time";
 import { limitState } from "../../shared/plan-gate.ts";
 import { PRICING_POLICY, publicPlanForStored } from "../../shared/pricing-policy.ts";
 import { Sensitive } from "../../components/Sensitive";
+import { PlanRecurring } from "../../components/plan/PlanRecurring";
+import { isRecurringPaymentsEnabled } from "../../lib/recurring/gate";
+import { kigaliToday, loadRecurring } from "../../lib/recurring/data";
+import type { RecurringRow } from "../../lib/recurring/recurring-display";
+import { supabaseSession } from "../../lib/supabase-session-server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +29,14 @@ export default async function BudgetsPage() {
     // A goals failure must not take the budgets list down with it.
     getGoals().catch((): GoalRow[] | null => null),
   ]);
+  // Recurring payments, when the Space has them on. A failure here must not take Plan down.
+  const workspaceId = await getActiveWorkspaceId();
+  const recurring: RecurringRow[] | null = workspaceId && isRecurringPaymentsEnabled(workspaceId)
+    ? await supabaseSession()
+      .then((client) => loadRecurring(client, workspaceId))
+      .then((r) => r.payments)
+      .catch((): null => null)
+    : null;
   const todayKey = kigaliDateKey(new Date().toISOString());
   // An "active" budget whose month is over: offer the one-tap roll-over here too.
   // Active budgets against what the plan includes. Nothing is locked or hidden; this only warns.
@@ -123,6 +136,8 @@ export default async function BudgetsPage() {
       )}
 
       <PlanGoals goals={goals} />
+
+      {recurring && <PlanRecurring payments={recurring} today={kigaliToday()} />}
     </div>
   );
 }

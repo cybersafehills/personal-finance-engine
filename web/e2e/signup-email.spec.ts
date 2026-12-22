@@ -136,6 +136,7 @@ test("signup confirmation email authenticates and starts profile onboarding", as
   await page.goto("/signup");
   await page.getByLabel("Email").fill(NEW_USER.email);
   await page.getByLabel("Password", { exact: true }).fill(NEW_USER.password);
+  await page.getByLabel("Confirm password").fill(NEW_USER.password);
   await page
     .getByRole("button", { name: /sign up|create account/i })
     .click();
@@ -172,6 +173,7 @@ test("the emailed code verifies the address from the verify page", async ({ page
   await page.goto("/signup");
   await page.getByLabel("Email").fill(NEW_USER.email);
   await page.getByLabel("Password", { exact: true }).fill(NEW_USER.password);
+  await page.getByLabel("Confirm password").fill(NEW_USER.password);
   await page.getByRole("button", { name: /sign up|create account/i }).click();
   await expect(page).toHaveURL(/\/verify-email$/);
 

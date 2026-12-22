@@ -390,8 +390,8 @@ forecast notification, which names an amount.
     opens a form where the phone opens the USSD directory. M
 15. An unfinished payment is lost when you leave the page. M
 16. A USSD code typed into Pay cannot be dialled, named or saved. M
-17. "Pay again" opens the general form, not the short pay-again screen. S
-18. Saved payees cannot be marked trusted later. S
+17. "Pay again" opens the general form, not the short pay-again screen. S [NOT built yet.]
+18. Saved payees cannot be marked trusted later. S [BUILT in slice 9 (Mark as trusted / Remove trust on Recipients).]
 19. The review page has no share, and the dial link stays live after use. M
 20. The Pay start screen and Classic form differ in layout; no Express
     favourites; no Save On "no offer" line; older Save On page. L in total
@@ -401,21 +401,21 @@ forecast notification, which names an amount.
 
 ### C. Transactions, Inbox, accounts
 
-24. Transactions stops at 100 rows, with no "Show more". S
-25. No period filter and no "To review" filter. S
-26. A transaction has no Reference row or clear review state. S
+24. Transactions stops at 100 rows, with no "Show more". S [BUILT in slice 9 (Show more, up to 1,000).]
+25. No period filter and no "To review" filter. S [BUILT in slice 9.]
+26. A transaction has no Reference row or clear review state. S [BUILT in slice 9.]
 27. Changing a category: no searchable list or "create"; the review queue never
     saves a rule; Inbox suggestions lack "Pick another". M
 28. Rows have no initials or merchant logos, and surnames stay in capitals. M
 29. Notifications: opening one does not mark it read; support and forecast ones
-    are not clickable. S
+    are not clickable. S [BUILT in slice 9 (opening reads it; support and forecast link).]
 30. Adding an account or transaction has fewer guided choices (no Cash account,
     free-text currency, no starting balance). M
 
 ### D. Plan and reports
 
 31. The budget list shows no progress; you must open each budget. M
-32. Plan has no Recurring payments section. S
+32. Plan has no Recurring payments section. S [BUILT in slice 9 (next three due, when Recurring is on).]
 33. Money outlook: no plain verdict, fixed 30 days, no wallet picker, less
     detail. M to L
 34. Goals list: no monthly amount needed or finish date, and contributions only
@@ -430,17 +430,17 @@ forecast notification, which names an amount.
 38. No guided first run before sign-up, and a different set-up after it. L
 39. No dark theme, no Classic or Minimal look, no first-login style choice. L
 40. Invite friends, Help and Credits are not in More; Accounts, Statements,
-    Import and others are not there either. S
+    Import and others are not there either. S [BUILT in slice 9 (Accounts, Import a statement, Statements, Invite friends, Credits, Help & support; each hidden when its flag is off).]
 41. Settings: no profile header or current values, no plan card, no legal links,
     no sign-out, delete account buried. M
 42. No page to edit your sign-up answers or turn usage sharing off. M
 43. Sign-up has no "confirm password"; verify-email is a dead end if the address
-    was forgotten; no contact number outside Rwanda. S
+    was forgotten; no contact number outside Rwanda. S [PARTLY built in slice 9: confirm password and typing the address on verify-email. Contact numbers outside Rwanda NOT built (the phone-number service accepts Rwandan numbers only).]
 44. Credits and Invite friends: claimed bonus button stays, only the next expiry
-    is shown, no giveaway banner. S
+    is shown, no giveaway banner. S [PARTLY built in slice 9: all expiries listed and the claim button hides once claimed. Giveaway banner NOT built.]
 45. Plan page says paid plans are not available even to a subscriber (from code;
     not tested with a subscription). S
-46. Old style on email confirmation and invite pages. S
+46. Old style on email confirmation and invite pages. S [BUILT in slice 9 (sign-in look on both pages).]
 
 The web also has things the phone lacks (bill review, statement packs, bulk
 review, rules, fee estimate and more). They are left as they are.

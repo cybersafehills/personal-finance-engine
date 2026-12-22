@@ -58,6 +58,9 @@ const MORE_ICONS: Record<
   saveOn: TargetIcon,
   guides: HelpIcon,
   recurring: RepeatIcon,
+  invite: UsersIcon,
+  credits: TagIcon,
+  help: HelpIcon,
 };
 
 // The "More" panel - the structured home for everything that is not on the

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "../../../components/PageHeader";
-import { getMyCreditSummary, isCreditsEnabled } from "../../../lib/credits/server";
+import { getMyCreditSummary, getMyExpiringCredits, isCreditsEnabled } from "../../../lib/credits/server";
 import { CREDIT_ORIGINS, ENTRY_LABEL, ORIGIN_LABEL, plural } from "../../../shared/credits";
 import { claimWelcomeCredits } from "./actions";
 
@@ -23,7 +23,9 @@ const WELCOME: Record<string, string> = {
 export default async function CreditsPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   if (!isCreditsEnabled()) notFound();
   const params = await searchParams;
-  const summary = await getMyCreditSummary();
+  const [summary, expiring] = await Promise.all([getMyCreditSummary(), getMyExpiringCredits()]);
+  // The welcome grant is once per person; once it is in the activity the button has done its job.
+  const welcomeClaimed = summary?.activity.some((a) => a.note === "Welcome credits") ?? false;
 
   return (
     <div className="flex flex-col gap-4">
@@ -40,7 +42,16 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           <section className={card}>
             <p className="text-sm text-text-secondary">Available</p>
             <p className="text-3xl font-semibold tabular-nums text-text-primary" data-testid="credit-balance">{plural(summary.balance)}</p>
-            {summary.nextExpiry ? (
+            {expiring && expiring.length > 0 ? (
+              <ul className="mt-1 flex flex-col gap-0.5 text-sm text-text-muted">
+                {expiring.map((e) => (
+                  <li key={`${e.origin}-${e.expiresAt}`}>
+                    {plural(e.credits)} expire on {formatDate(e.expiresAt)}.
+                  </li>
+                ))}
+                <li>Purchased credits never expire.</li>
+              </ul>
+            ) : summary.nextExpiry ? (
               <p className="mt-1 text-sm text-text-muted">
                 {plural(summary.nextExpiry.credits)} expire on {formatDate(summary.nextExpiry.expiresAt)}. Purchased credits never expire.
               </p>
@@ -77,7 +88,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             </p>
           </section>
 
-          {summary.enabled ? (
+          {summary.enabled && !welcomeClaimed ? (
             <form action={claimWelcomeCredits}>
               <button type="submit" className="min-h-11 rounded-control border border-border-subtle bg-background px-4 text-sm font-medium text-text-primary">
                 Claim welcome credits

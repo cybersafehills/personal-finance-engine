@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 import { hashToken } from "../../../lib/credentials";
+import { AUTH_BUTTON, AUTH_LINK, AuthStage } from "../../../components/auth/AuthStage";
 import { AcceptInviteButton } from "./AcceptInviteButton";
 
 export const dynamic = "force-dynamic";
@@ -30,15 +31,16 @@ export default async function InvitePage({
 
   if (!preview.valid) {
     return (
-      <div className="mx-auto flex max-w-sm flex-col gap-4 py-10 text-center">
-        <h1 className="text-xl font-semibold text-text-primary">
-          Invite no longer valid
-        </h1>
-        <p className="text-sm text-text-muted">
-          This invite to {preview.workspace_name} has expired or was already
-          used. Ask whoever sent it for a new one.
-        </p>
-      </div>
+      <AuthStage
+        title="Invite no longer valid."
+        lead={`This invite to ${preview.workspace_name} has expired or was already used. Ask whoever sent it for a new one.`}
+        pose="spending-review"
+        line="Invites last a limited time and work once."
+      >
+        <Link href="/login" className={AUTH_BUTTON}>
+          Sign in
+        </Link>
+      </AuthStage>
     );
   }
 
@@ -47,32 +49,24 @@ export default async function InvitePage({
   } = await supabase.auth.getUser();
 
   return (
-    <div className="mx-auto flex max-w-sm flex-col gap-4 py-10 text-center">
-      <h1 className="text-xl font-semibold text-text-primary">
-        Join {preview.workspace_name}
-      </h1>
-      <p className="text-sm text-text-muted">
-        You&apos;ve been invited to join as {ROLE_LABELS[preview.role] ?? preview.role}.
-      </p>
-
+    <AuthStage
+      title={`Join ${preview.workspace_name}.`}
+      lead={`You've been invited to join as ${ROLE_LABELS[preview.role] ?? preview.role}.`}
+      pose="welcome"
+      line="A shared Space for your money."
+    >
       {user ? (
         <AcceptInviteButton token={token} />
       ) : (
         <div className="flex flex-col items-center gap-3">
-          <Link
-            href={`/login?next=${encodeURIComponent(nextPath)}`}
-            className="min-h-11 w-full rounded-control bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground"
-          >
+          <Link href={`/login?next=${encodeURIComponent(nextPath)}`} className={AUTH_BUTTON}>
             Sign in
           </Link>
-          <Link
-            href={`/signup?next=${encodeURIComponent(nextPath)}`}
-            className="text-sm font-medium text-accent hover:underline"
-          >
+          <Link href={`/signup?next=${encodeURIComponent(nextPath)}`} className={AUTH_LINK}>
             Create an account
           </Link>
         </div>
       )}
-    </div>
+    </AuthStage>
   );
 }

@@ -32,6 +32,12 @@ function hrefFor(n: NotificationRow): string | null {
       return n.resourceId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(n.resourceId)
         ? `/recurring#recurring-${n.resourceId}`
         : "/recurring";
+    case "support_request":
+      return n.resourceId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(n.resourceId)
+        ? `/settings/support/${n.resourceId}`
+        : "/settings/support";
+    case "forecast":
+      return "/inbox/forecast";
     case "report":
       // A daily report opens itself; weekly and monthly summaries have no page of their own.
       return n.resourceId ? `/reports/${n.resourceId}` : "/reports";
@@ -99,7 +105,14 @@ function NotificationRow({
         <p className="text-sm font-medium text-text-primary">
           {href
             ? (
-              <Link href={href} className="hover:underline">
+              <Link
+                href={href}
+                className="hover:underline"
+                // Opening it reads it, as on the phone. Fire and forget: the page change must not wait.
+                onClick={() => {
+                  if (unread) void markNotificationRead(n.id);
+                }}
+              >
                 {n.title}
               </Link>
             )

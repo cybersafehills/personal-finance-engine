@@ -73,7 +73,10 @@ export type MoreIconKey =
   | "fees"
   | "saveOn"
   | "guides"
-  | "recurring";
+  | "recurring"
+  | "invite"
+  | "credits"
+  | "help";
 
 export type MoreItem = {
   href: string;
@@ -102,7 +105,10 @@ export type MoreRequirement =
   | "statements"
   | "bills"
   | "ussdDirectory"
-  | "paymentTemplates";
+  | "paymentTemplates"
+  | "referrals"
+  | "credits"
+  | "support";
 
 /** What is switched on for this person in this Space (lib/more-gates.ts). */
 export type MoreGates = {
@@ -156,6 +162,9 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
       { href: "/categories", hint: "where your money has gone spending rules", label: "Categories", icon: "categories", surface: "categories" },
       { href: "/reports", hint: "daily financial summaries statements", label: "Reports", icon: "reports", surface: "reports" },
       { href: "/settings/sources", hint: "accounts banks mobile money import", label: "Connected sources", icon: "sources", surface: "sources" },
+      { href: "/settings/accounts", hint: "wallets add account cash archive", label: "Accounts", icon: "wallets", surface: null },
+      { href: "/settings/sources/import", hint: "upload csv statement file bank wallet", label: "Import a statement", icon: "integrations", surface: "sources" },
+      { href: "/reports/statements", hint: "monthly statement pdf csv download", label: "Statements", icon: "reports", surface: "reports", requires: "statements" },
       { href: "/bills", hint: "invoices receipts expenses", label: "Bills", icon: "bills", surface: "bills", requires: "bills" },
       // Rent, fees, subscriptions and salary declared to come round again
       // (RECURRING_PAYMENTS_ENABLED + allowlist). Every Space kind, so no surface.
@@ -197,6 +206,8 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
     items: [
       { href: "/settings", hint: "profile accounts security plan privacy", label: "Settings", icon: "settings", surface: null },
       { href: "/settings/notifications", hint: "alerts email push", label: "Notifications", icon: "notifications", surface: null },
+      { href: "/settings/referrals", hint: "invite friends referral code share", label: "Invite friends", icon: "invite", surface: null, requires: "referrals" },
+      { href: "/settings/credits", hint: "credits balance bonus expiry", label: "Credits", icon: "credits", surface: null, requires: "credits" },
     ],
   },
   {
@@ -276,6 +287,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
         surface: null,
         hint: "tutorial onboarding tour how to",
       },
+      { href: "/settings/support", hint: "support contact question problem", label: "Help & support", icon: "help", surface: null, requires: "support" },
     ],
   },
 ] as const;
