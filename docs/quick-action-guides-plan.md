@@ -44,13 +44,21 @@ Recommended: drawn in the app with Reanimated and react-native-svg, both already
 - Typecheck, lint, full Jest suite, and web-export screenshots in both themes and with larger text.
 - On a real iPhone with the new build, follow all seven walkthroughs. The iOS steps were taken from summaries of Apple's support pages and have not been tried on a phone. The Action Button needs an iPhone that has one.
 
-## First: redesign the shortcuts (icons approved 22 December; small widget awaiting a choice)
+## First: redesign the shortcuts (built 22 December, needs a test build)
 
-Preview: `oneledger-mobile/design-previews/quick-actions-redesign.html`. Do this before drawing the guides, so they show the final icons and names.
+Design: `oneledger-mobile/design-previews/quick-actions-redesign.html`. The guides must show these icons and names.
 
-- Icons come from the app: send, scan frame with the logo bar, hash, arrow-up-right (expense), arrow-down-left (income), hand-coin, smartphone, credit-card.
-- Names: "Scan to pay", "Record expense", "Wallets". Update the French and Siri strings with them.
-- Buy airtime replaces Review bills in the large widget and Open wallets in the ten automatic App Shortcuts. No new actions.
-- Controls need custom symbol images in the asset catalog; ordinary images do not render. Whether automatic App Shortcuts accept custom symbols is unconfirmed; fall back to the closest Apple symbol. Check every surface on a real iPhone.
+- Icons are the app's own, in `plugins/icons/outlines.json` (regenerate with `plugins/icons/build.py`). `plugins/ios-icons.cjs` writes them as custom symbols for widgets and controls, and as template images for the icon hold menu.
+- The Shortcuts app and Siri use the nearest Apple symbol, because custom symbols are not documented there.
+- Names: "Scan to pay", "Record expense", "Wallets". Siri phrases are unchanged.
+- Buy airtime replaces Review bills in the large widget and Open wallets in the ten automatic App Shortcuts.
+- The small widget has two buttons, Send and USSD by default. Both can be changed by editing the widget, and the same two lead the medium and large sizes.
 - "Left to spend" (budget widget) is a later build. It needs an App Group, opt-in, redaction while locked, a last-updated time, and clearing on sign-out and Space change.
-- Small widget: two diagonal buttons recommended (a main action and a chosen second one), or one button with a picture. Two buttons in the small size need `Button(intent:)`, because `Link` does not work there. Test on a real iPhone that each opens the right screen; taps outside them open the main action. If they are unreliable, use the one-button picture design.
+
+### Check on a real iPhone
+
+- Xcode accepts the custom symbols, and all four controls show their icon in Control Center and on the Lock Screen.
+- Each half of the small widget opens its own screen: app closed, app in the background, and app locked.
+- The icon hold menu shows its four icons at the right size.
+- Widgets in light, dark, tinted and clear Home Screens, and in French.
+- A widget already on the Home Screen survives the update.
