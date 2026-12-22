@@ -6,6 +6,7 @@ import { BudgetDetailPanel } from "../../../components/BudgetDetailPanel";
 import { AllocationActualsCard } from "../../../components/AllocationActualsCard";
 import { AlertsList } from "../../../components/AlertsList";
 import { formatMoney, isSupportedCurrency } from "../../../lib/money";
+import { Sensitive } from "../../../components/Sensitive";
 
 export const dynamic = "force-dynamic";
 
@@ -46,13 +47,13 @@ export default async function BudgetDetailPage({
         <div className="rounded-card border border-border-subtle bg-surface p-3">
           <p className="text-xs text-text-muted">Budgeted income</p>
           <p className="font-medium text-text-primary">
-            {formatMoney(BigInt(budget.normalized_monthly_income_minor), currency)}
+            <Sensitive>{formatMoney(BigInt(budget.normalized_monthly_income_minor), currency)}</Sensitive>
           </p>
         </div>
         <div className="rounded-card border border-border-subtle bg-surface p-3">
           <p className="text-xs text-text-muted">Actual income this period</p>
           <p className="font-medium text-text-primary">
-            {formatMoney(BigInt(actuals.actualIncomeMinor), currency)}
+            <Sensitive>{formatMoney(BigInt(actuals.actualIncomeMinor), currency)}</Sensitive>
           </p>
         </div>
       </div>

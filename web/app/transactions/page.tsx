@@ -35,14 +35,17 @@ export default async function TransactionsPage({
   })();
   const currency = str(sp.currency);
   const sourceId = str(sp.account);
-  // One wallet, linked from its page. Not the Account filter: that goes by
-  // financial source, which manual entries don't carry.
+  // The Account filter: one wallet, so manual entries (which carry no financial
+  // source) are included. `?account=<source>` is still honoured for old links.
   const wallet = str(sp.wallet);
   const walletId = wallet && /^[0-9a-f-]{36}$/i.test(wallet) ? wallet : undefined;
   const amountMin = parseAmount(sp.min);
   const amountMax = parseAmount(sp.max);
 
-  const [transactions, reviewQueueCount, accounts, lifetimeFlow, openReceiptCount] = await Promise
+  const accounts = await getAccounts();
+  const walletSourceId = accounts.find((a) => a.id === walletId)?.financial_source_id ?? undefined;
+
+  const [transactions, reviewQueueCount, lifetimeFlow, openReceiptCount] = await Promise
     .all([
       getTransactions({
         limit: 100,
@@ -52,18 +55,20 @@ export default async function TransactionsPage({
         currency,
         sourceId,
         accountId: walletId,
+        accountSourceId: walletSourceId,
         amountMin,
         amountMax,
       }),
       getReviewQueueCount(),
-      getAccounts(),
       getLifetimeFlowTotals(),
       countOpenReceipts(),
     ]);
 
-  const accountOptions = accounts
-    .filter((a) => a.financial_source_id)
-    .map((a) => ({ sourceId: a.financial_source_id as string, label: a.name }));
+  const accountOptions = accounts.map((a) => ({
+    id: a.id,
+    sourceId: a.financial_source_id,
+    label: a.name,
+  }));
   const walletName = accounts.find((a) => a.id === walletId)?.name;
   const currencies = Array.from(new Set(accounts.map((a) => a.currency))).sort();
 

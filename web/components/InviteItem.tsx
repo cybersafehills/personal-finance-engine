@@ -1,5 +1,6 @@
 "use client";
 
+import { DestructiveConfirm } from "./ds/DestructiveConfirm";
 import { useState, useTransition } from "react";
 import { resendInvite, revokeInvite } from "../app/settings/workspace/actions";
 import { RevealedSecret } from "./RevealedSecret";
@@ -69,20 +70,19 @@ export function InviteItem({ invite }: { invite: WorkspaceInviteRow }) {
         >
           {expired ? "Send a new link" : "Resend"}
         </button>
-        <button
-          type="button"
+        <DestructiveConfirm
+          triggerLabel="Revoke"
+          triggerClassName="min-h-8 text-xs font-medium text-text-muted hover:text-attention disabled:opacity-50"
+          title="Cancel this invite?"
+          body={`The link sent to ${invite.email} will stop working.`}
+          confirmLabel="Cancel invite"
           disabled={isPending}
-          onClick={() => {
+          onConfirm={async () => {
             setError(null);
-            startTransition(async () => {
-              const result = await revokeInvite(invite.id);
-              if (!result.ok) setError(result.error);
-            });
+            const result = await revokeInvite(invite.id);
+            if (!result.ok) setError(result.error);
           }}
-          className="min-h-8 text-xs font-medium text-text-muted hover:text-attention disabled:opacity-50"
-        >
-          {isPending ? "Working…" : "Revoke"}
-        </button>
+        />
       </div>
     </div>
   );

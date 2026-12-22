@@ -110,22 +110,16 @@ export function SourceItem({
               </span>
               <span className="flex items-center gap-3">
                 {link.status === "paused" ? (
-                  <button
-                    type="button"
+                  <DestructiveConfirm
+                    tone="plain"
+                    triggerLabel="Resume"
+                    triggerClassName="min-h-8 text-xs font-medium text-accent hover:underline disabled:opacity-50"
+                    title="Resume sharing?"
+                    body={`${link.workspaceName ?? "This household"} will see ${link.visibilityMode === "share_account" ? "the balance and transactions" : "the shared transactions"} of ${source.displayName} again.`}
+                    confirmLabel="Resume"
                     disabled={isPending}
-                    onClick={() =>
-                      run(() =>
-                        setShareLinkStatus(
-                          source.id,
-                          link.workspaceId,
-                          "active",
-                        ),
-                      )
-                    }
-                    className="min-h-8 text-xs font-medium text-accent hover:underline disabled:opacity-50"
-                  >
-                    Resume
-                  </button>
+                    onConfirm={() => run(() => setShareLinkStatus(source.id, link.workspaceId, "active"))}
+                  />
                 ) : (
                   <button
                     type="button"
@@ -144,22 +138,15 @@ export function SourceItem({
                     Pause
                   </button>
                 )}
-                <button
-                  type="button"
+                <DestructiveConfirm
+                  triggerLabel="Stop sharing"
+                  triggerClassName="min-h-8 text-xs font-medium text-text-muted hover:text-attention disabled:opacity-50"
+                  title="Stop sharing?"
+                  body={`${link.workspaceName ?? "This household"} will lose access to ${source.displayName}.`}
+                  confirmLabel="Stop sharing"
                   disabled={isPending}
-                  onClick={() =>
-                    run(() =>
-                      setShareLinkStatus(
-                        source.id,
-                        link.workspaceId,
-                        "revoked",
-                      ),
-                    )
-                  }
-                  className="min-h-8 text-xs font-medium text-text-muted hover:text-attention disabled:opacity-50"
-                >
-                  Stop sharing
-                </button>
+                  onConfirm={() => run(() => setShareLinkStatus(source.id, link.workspaceId, "revoked"))}
+                />
               </span>
             </li>
           ))}

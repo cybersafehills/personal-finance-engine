@@ -1,5 +1,6 @@
 "use client";
 
+import { DestructiveConfirm } from "./ds/DestructiveConfirm";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -10,6 +11,7 @@ import {
 } from "../app/budgets/goals/actions";
 import { formatMoney, SupportedCurrency } from "../lib/money";
 import type { GoalWithContributions } from "../lib/queries";
+import { Sensitive } from "./Sensitive";
 
 function todayDateString(): string {
   return new Date().toISOString().slice(0, 10);
@@ -126,20 +128,21 @@ export function GoalDetailPanel({ goal }: { goal: GoalWithContributions }) {
             >
               <div>
                 <p className="text-sm font-medium text-text-primary">
-                  {formatMoney(BigInt(c.amount_minor), currency)}
+                  <Sensitive>{formatMoney(BigInt(c.amount_minor), currency)}</Sensitive>
                 </p>
                 <p className="text-xs text-text-muted">
                   {c.contribution_date} · {c.source === "manual" ? "Manual" : "Linked transaction"}
                 </p>
               </div>
-              <button
-                type="button"
+              <DestructiveConfirm
+                triggerLabel="Remove"
+                triggerClassName="text-xs font-medium text-text-muted hover:text-attention disabled:opacity-50"
+                title="Remove this contribution?"
+                body="The goal's progress goes down by this amount. No money moves."
+                confirmLabel="Remove"
                 disabled={isPending}
-                onClick={() => handleRemoveContribution(c.id)}
-                className="text-xs font-medium text-text-muted hover:text-attention disabled:opacity-50"
-              >
-                Remove
-              </button>
+                onConfirm={() => handleRemoveContribution(c.id)}
+              />
             </div>
           ))
         )}
@@ -155,14 +158,14 @@ export function GoalDetailPanel({ goal }: { goal: GoalWithContributions }) {
           >
             Mark complete
           </button>
-          <button
-            type="button"
+          <DestructiveConfirm
+            triggerLabel="Archive"
+            title="Archive this goal?"
+            body="It moves out of your active goals. Its contributions are kept."
+            confirmLabel="Archive"
             disabled={isPending}
-            onClick={handleArchive}
-            className="min-h-11 rounded-control border border-border-strong px-4 text-sm font-medium text-text-primary disabled:opacity-50"
-          >
-            Archive
-          </button>
+            onConfirm={handleArchive}
+          />
         </div>
       )}
     </div>

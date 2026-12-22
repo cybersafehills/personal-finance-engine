@@ -1,5 +1,5 @@
 import { formatAmount, isCurrency } from "../shared/financial";
-import { formatSignedRwf } from "../lib/format";
+import { formatRwf, formatSignedRwf } from "../lib/format";
 
 const SIZE_CLASSES = {
   sm: "text-sm",
@@ -25,11 +25,14 @@ export function MoneyAmount({
   currency,
   size = "md",
   masked = false,
+  unsigned = false,
 }: {
   amountRwf: number;
   currency?: string;
   size?: keyof typeof SIZE_CLASSES;
   masked?: boolean;
+  /** Money that has not settled: no sign and no in/out colour. */
+  unsigned?: boolean;
 }) {
   if (masked) {
     return (
@@ -44,8 +47,9 @@ export function MoneyAmount({
 
   if (!Number.isSafeInteger(amountRwf) || (currency && !isCurrency(currency))) return <span>Amount unavailable</span>;
 
-  const isIncoming = amountRwf > 0;
-  const isOutgoing = amountRwf < 0;
+  const isIncoming = !unsigned && amountRwf > 0;
+  const isOutgoing = !unsigned && amountRwf < 0;
+  const value = unsigned ? Math.abs(amountRwf) : amountRwf;
 
   const colorClass = isIncoming
     ? "text-money-positive"
@@ -57,7 +61,7 @@ export function MoneyAmount({
     <span
       className={`font-semibold tabular-nums ${SIZE_CLASSES[size]} ${colorClass}`}
     >
-      {currency && currency !== "RWF" ? formatAmount(amountRwf, currency) : formatSignedRwf(amountRwf)}
+      {currency && currency !== "RWF" ? formatAmount(value, currency, !unsigned) : unsigned ? formatRwf(value) : formatSignedRwf(value)}
     </span>
   );
 }

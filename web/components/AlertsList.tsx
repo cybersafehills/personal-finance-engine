@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { SupportedCurrency } from "../lib/money";
 import type { BudgetAlert } from "../lib/budget-math";
 import { budgetAlertMessage } from "../lib/budget-alert-text";
+import { Sensitive } from "./Sensitive";
 
 const SEVERITY_CLASSES: Record<BudgetAlert["severity"], string> = {
   info: "bg-background text-text-secondary",
@@ -32,7 +33,7 @@ export function AlertsList({
         const href = alertHref(alert);
         const content = (
           <p className={`rounded-control px-3 py-2 text-sm font-medium ${SEVERITY_CLASSES[alert.severity]}`}>
-            {message}
+            <Sensitive fallback="A budget alert (details hidden in privacy mode).">{message}</Sensitive>
             {href && " Review category mappings →"}
           </p>
         );

@@ -1,6 +1,6 @@
 // Run: deno test lib/pay/payees_test.ts
 import { assertEquals } from "jsr:@std/assert@1";
-import { matchingSaved, recentPayees, savedPayee } from "./payees.ts";
+import { matchingSaved, recentPayees, savedPayee, templatePrefill } from "./payees.ts";
 import { readReceiver } from "./receiver.ts";
 
 const row = (extra: Record<string, string | null>) => ({
@@ -44,4 +44,16 @@ Deno.test("a draft points at a saved payee only when kind and number both match"
   // The same digits as a merchant code are not the saved bank account.
   assertEquals(match("445566"), undefined);
   assertEquals(match("445566", "account"), "account");
+});
+
+Deno.test("a template fills the linked payee's number, else its merchant code", () => {
+  const saved = [{ key: "s:1", name: "Aline", text: "0781234567", choice: "phone" as const, savedId: "1" }];
+  const base = { trusted_recipient_id: null, recipient_snapshot: {}, default_amount_minor: 5000, currency: "RWF" };
+  assertEquals(templatePrefill({ ...base, payment_type: "pay_person", trusted_recipient_id: "1" }, saved),
+    { text: "0781234567", choice: "phone", name: "Aline", amount: "5000" });
+  // A person template with no linked payee has only a masked number: left to type.
+  assertEquals(templatePrefill({ ...base, payment_type: "pay_person", recipient_snapshot: { name: "Eric", msisdn_masked: "078***" } }, saved),
+    { text: undefined, choice: undefined, name: "Eric", amount: "5000" });
+  assertEquals(templatePrefill({ ...base, payment_type: "pay_merchant", recipient_snapshot: { merchant_code: "12345" }, default_amount_minor: null }, saved),
+    { text: "12345", choice: "merchant", name: undefined, amount: undefined });
 });

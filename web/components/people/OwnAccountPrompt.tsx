@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { setOwnAccountAction } from "../../app/people/actions";
 import { SELF_EXPLANATION } from "../../lib/counterparties/directory";
 import { formatRwf } from "../../lib/format";
+import { Sensitive } from "../Sensitive";
 
 export type OwnAccountPromptItem = {
   id: string;
@@ -72,8 +73,10 @@ export function OwnAccountPrompt({
                 </Link>
                 <span className="text-xs text-text-muted">
                   {it.reason} · {it.txnCount} {it.txnCount === 1 ? "transaction" : "transactions"}
-                  {it.receivedRwf > 0 ? ` · received ${formatRwf(it.receivedRwf)}` : ""}
-                  {it.sentRwf > 0 ? ` · sent ${formatRwf(it.sentRwf)}` : ""}
+                  <Sensitive fallback={null}>
+                    {it.receivedRwf > 0 ? ` · received ${formatRwf(it.receivedRwf)}` : ""}
+                    {it.sentRwf > 0 ? ` · sent ${formatRwf(it.sentRwf)}` : ""}
+                  </Sensitive>
                 </span>
               </span>
               {done

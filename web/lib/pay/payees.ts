@@ -55,6 +55,28 @@ export function pastPayee(t: PastPayment): Payee | null {
   };
 }
 
+export type TemplateRecipient = {
+  payment_type: string;
+  trusted_recipient_id: string | null;
+  recipient_snapshot: Record<string, unknown>;
+  default_amount_minor: number | null;
+  currency: string;
+};
+
+/** What a person or merchant template puts in the Pay form, as on the phone. */
+export function templatePrefill(t: TemplateRecipient, saved: Payee[]) {
+  const linked = saved.find((p) => p.savedId === t.trusted_recipient_id);
+  const code = t.recipient_snapshot.merchant_code;
+  const name = t.recipient_snapshot.name;
+  const merchant = t.payment_type === "pay_merchant";
+  return {
+    text: linked?.text ?? (merchant && typeof code === "string" ? code : undefined),
+    choice: linked?.choice ?? (merchant && typeof code === "string" ? "merchant" as const : undefined),
+    name: linked?.name ?? (typeof name === "string" ? name : undefined),
+    amount: t.currency === "RWF" && t.default_amount_minor ? String(t.default_amount_minor) : undefined,
+  };
+}
+
 const identity = (p: Payee) => `${p.choice}:${p.text.replace(/\s/g, "")}`;
 
 /** Newest payments first, one entry per receiver; a saved payee's own name wins. */

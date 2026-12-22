@@ -12,6 +12,7 @@ import { GoalDetailPanel } from "../../../../components/GoalDetailPanel";
 import { GoalProgressCard } from "../../../../components/GoalProgressCard";
 import { GoalParticipants } from "../../../../components/GoalParticipants";
 import { formatMoney, isSupportedCurrency } from "../../../../lib/money";
+import { Sensitive } from "../../../../components/Sensitive";
 
 export const dynamic = "force-dynamic";
 
@@ -64,16 +65,18 @@ export default async function GoalDetailPage({
       )}
 
       <div className="mb-4 rounded-card border border-border-subtle bg-surface p-4">
-        <GoalProgressBar
-          percent={percent}
-          reached={goal.target_amount_minor > 0 &&
-            goal.current_amount_minor >= goal.target_amount_minor}
-        >
-          <p className="text-sm text-text-secondary">
-            {formatMoney(BigInt(goal.current_amount_minor), currency)} of{" "}
-            {formatMoney(BigInt(goal.target_amount_minor), currency)} ({percent}%)
-          </p>
-        </GoalProgressBar>
+        <Sensitive fallback={<p className="text-sm text-text-secondary">Progress hidden in privacy mode.</p>}>
+          <GoalProgressBar
+            percent={percent}
+            reached={goal.target_amount_minor > 0 &&
+              goal.current_amount_minor >= goal.target_amount_minor}
+          >
+            <p className="text-sm text-text-secondary">
+              {formatMoney(BigInt(goal.current_amount_minor), currency)} of{" "}
+              {formatMoney(BigInt(goal.target_amount_minor), currency)} ({percent}%)
+            </p>
+          </GoalProgressBar>
+        </Sensitive>
         {goal.target_date && (
           <p className="mt-1 text-xs text-text-muted">Target date: {goal.target_date}</p>
         )}

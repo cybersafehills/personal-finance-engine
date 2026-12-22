@@ -12,6 +12,7 @@ import { budgetPeriodState, monthPeriodFor } from "../../lib/budget-period";
 import { kigaliDateKey } from "../../lib/kigali-time";
 import { limitState } from "../../shared/plan-gate.ts";
 import { PRICING_POLICY, publicPlanForStored } from "../../shared/pricing-policy.ts";
+import { Sensitive } from "../../components/Sensitive";
 
 export const dynamic = "force-dynamic";
 
@@ -106,12 +107,14 @@ export default async function BudgetsPage() {
                 {formatCalendarDate(budget.period_start)} – {formatCalendarDate(budget.period_end)}
               </p>
               <p className="text-sm text-text-secondary">
-                {isSupportedCurrency(budget.currency)
-                  ? formatMoney(
-                      BigInt(budget.normalized_monthly_income_minor),
-                      budget.currency,
-                    )
-                  : `${budget.normalized_monthly_income_minor} ${budget.currency}`}{" "}
+                <Sensitive>
+                  {isSupportedCurrency(budget.currency)
+                    ? formatMoney(
+                        BigInt(budget.normalized_monthly_income_minor),
+                        budget.currency,
+                      )
+                    : `${budget.normalized_monthly_income_minor} ${budget.currency}`}
+                </Sensitive>{" "}
                 / month
               </p>
             </Link>

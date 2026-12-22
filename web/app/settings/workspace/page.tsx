@@ -1,6 +1,7 @@
 import {
   getActiveWorkspace,
   getActiveWorkspaceId,
+  getSpaceMemberDirectory,
   getWorkspaceInvites,
   getWorkspaceMembers,
 } from "../../../lib/queries";
@@ -53,10 +54,12 @@ export default async function WorkspacePage() {
 
   const kindLabel = workspace.kind === "household" ? "Household" : "Organization";
 
-  const [members, invites] = await Promise.all([
+  const [members, invites, directory] = await Promise.all([
     getWorkspaceMembers(workspace.id),
     getWorkspaceInvites(workspace.id),
+    getSpaceMemberDirectory(workspace.id),
   ]);
+  const names = new Map(directory.map((m) => [m.userId, m.displayName]));
 
   // Owners and Admins can invite and manage members (has_space_capability
   // 'members.manage'). Anything touching an Owner stays Owner-only,
@@ -100,7 +103,7 @@ export default async function WorkspacePage() {
         )}
 
         {members.map((member) => (
-          <MemberItem key={member.membershipId} member={member} canManage={canManage} />
+          <MemberItem key={member.membershipId} member={member} canManage={canManage} viewerIsOwner={workspace.role === "owner"} name={names.get(member.userId)} />
         ))}
 
         {canManage && (
@@ -122,6 +125,16 @@ export default async function WorkspacePage() {
             />
           </>
         )}
+
+        <details className="rounded-card border border-border-subtle bg-surface p-4">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-text-primary">
+            Create another Space
+          </summary>
+          <div className="mt-3 flex flex-col gap-4">
+            {isSpacesEnabled(workspace.id) && <CreateHouseholdForm />}
+            <CreateOrganizationForm />
+          </div>
+        </details>
       </div>
     </div>
   );

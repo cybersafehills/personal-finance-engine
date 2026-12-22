@@ -18,6 +18,7 @@ import {
   statementDateKey,
 } from "../../../../lib/statement-document";
 import { formatZonedDateTime } from "../../../../lib/format";
+import { Sensitive } from "../../../../components/Sensitive";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between border-b border-border-subtle py-1.5 text-sm last:border-0">
       <span className="text-text-muted">{label}</span>
-      <span className="tabular-nums text-text-primary">{value}</span>
+      <span className="tabular-nums text-text-primary">{label === "Transactions" ? value : <Sensitive kind={label.includes("balance") ? "balance" : "amount"}>{value}</Sensitive>}</span>
     </div>
   );
 }
@@ -277,28 +278,28 @@ export default async function StatementDetailPage(
                           )}
                         </td>
                         <td className="py-1 pr-2 text-right tabular-nums">
-                          {line.direction === "in"
+<Sensitive>                          {line.direction === "in"
                             ? formatStatementAmount(
                               line.principal_effect_minor ?? 0,
                               currency,
                             )
-                            : ""}
+                            : ""}</Sensitive>
                         </td>
                         <td className="py-1 pr-2 text-right tabular-nums">
-                          {line.direction === "out"
+<Sensitive>                          {line.direction === "out"
                             ? formatStatementAmount(
                               line.principal_effect_minor ?? 0,
                               currency,
                             )
-                            : ""}
+                            : ""}</Sensitive>
                         </td>
                         <td className="py-1 text-right tabular-nums">
-                          {line.running_balance_minor === null
+<Sensitive>                          {line.running_balance_minor === null
                             ? "—"
                             : formatStatementAmount(
                               line.running_balance_minor,
                               currency,
-                            )}
+                            )}</Sensitive>
                         </td>
                       </tr>
                     ))}

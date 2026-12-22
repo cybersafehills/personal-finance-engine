@@ -1,5 +1,6 @@
 import { formatMoney, isSupportedCurrency } from "../lib/money";
 import type { GoalProgress } from "../lib/queries";
+import { Sensitive } from "./Sensitive";
 
 /**
  * The §26 computed goal metrics, from goal_progress(). Server component -
@@ -81,7 +82,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2">
       <span className="text-text-muted">{label}</span>
-      <span className="text-right font-medium text-text-primary">{value}</span>
+      <span className="text-right font-medium text-text-primary"><Sensitive>{value}</Sensitive></span>
     </div>
   );
 }

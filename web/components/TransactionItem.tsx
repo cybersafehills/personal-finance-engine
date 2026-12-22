@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MoneyAmount } from "./MoneyAmount";
 import { Badge } from "./Badge";
 import { formatDateTime, formatTime } from "../lib/format";
+import { settlementBadge } from "../lib/transaction-status";
 import { displayName } from "../lib/display-name";
 import { SenderAvatar, SenderFrom } from "./transfer-photos/SenderPhotos";
 import type { TransactionRow } from "../lib/queries";
@@ -28,7 +29,7 @@ export function TransactionItem({
         ? -transaction.amount_rwf
         : 0;
 
-  const isFailed = transaction.status !== "success";
+  const settlement = settlementBadge(transaction);
   const needsReview = ["provisional", "suggested", "conflict"].includes(
     transaction.category_decision_status,
   );
@@ -58,12 +59,13 @@ export function TransactionItem({
             <Badge variant="attention">Uncategorized</Badge>
           )}
           <SenderFrom transactionId={transaction.id} rowName={displayName(transaction)} />
-          {isFailed && <Badge variant="attention">Failed</Badge>}
+          {settlement && <Badge variant={settlement.variant}>{settlement.label}</Badge>}
           {needsReview && <Badge variant="attention">Review</Badge>}
         </p>
       </div>
       <MoneyAmount
-        amountRwf={isFailed ? 0 : signedAmount}
+        amountRwf={signedAmount}
+        unsigned={settlement !== null}
         currency={transaction.currency}
         size="sm"
         masked={masked}

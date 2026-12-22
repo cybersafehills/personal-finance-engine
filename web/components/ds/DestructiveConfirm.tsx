@@ -36,6 +36,9 @@ export function DestructiveConfirm({
   holdToConfirm = false,
   holdMs,
   triggerClassName = DEFAULT_TRIGGER,
+  tone = "danger",
+  defaultOpen = false,
+  onCancel,
 }: {
   triggerLabel: string;
   title: string;
@@ -52,8 +55,13 @@ export function DestructiveConfirm({
   holdMs?: number;
   /** Replaces the trigger's look, to match the buttons beside it. */
   triggerClassName?: string;
+  /** "plain" asks the same question without the warning colours. */
+  tone?: "danger" | "plain";
+  /** Start with the question showing, for a change already picked elsewhere. */
+  defaultOpen?: boolean;
+  onCancel?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -96,6 +104,7 @@ export function DestructiveConfirm({
     stopHold();
     setOpen(false);
     setTyped("");
+    onCancel?.();
   }
 
   async function run() {
@@ -157,7 +166,7 @@ export function DestructiveConfirm({
         }
       }}
       // basis-full: in a wrapping row of buttons the panel takes its own line.
-      className="settle-in flex w-full basis-full flex-col gap-2 rounded-card border border-attention bg-attention-bg p-4 text-left"
+      className={`settle-in flex w-full basis-full flex-col gap-2 rounded-card border p-4 text-left ${tone === "danger" ? "border-attention bg-attention-bg" : "border-border-strong bg-surface"}`}
     >
       <p className="text-sm font-semibold text-text-primary">{title}</p>
       <p className="text-sm text-text-secondary">{body}</p>
@@ -232,7 +241,7 @@ export function DestructiveConfirm({
             type="button"
             disabled={!canConfirm}
             onClick={run}
-            className="min-h-11 rounded-control bg-attention px-3 text-sm font-semibold text-surface disabled:opacity-50"
+            className={`min-h-11 rounded-control px-3 text-sm font-semibold disabled:opacity-50 ${tone === "danger" ? "bg-attention text-surface" : "bg-accent text-accent-foreground"}`}
           >
             {busy ? "Working…" : confirmLabel}
           </button>
