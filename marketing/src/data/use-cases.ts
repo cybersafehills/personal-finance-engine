@@ -8,7 +8,7 @@ export const USE_CASES = [
     steps: [
       { title: "Start with your wallets", text: "Add the financial accounts you want to track. Manual records give you a starting point without waiting for a supported capture connection." },
       { title: "Put spending in context", text: "Record income and expenses, review categories and use search to find the transaction behind a total." },
-      { title: "Make a plan you can revisit", text: "With Personal or higher, set a budget or savings goal. Check progress against the activity you have recorded and adjust as life changes." },
+      { title: "Make a plan you can revisit", text: "Set a budget or savings goal. Check progress against the activity you have recorded and adjust as life changes." },
     ],
     features: ["Active wallets", "Manual transaction recording", "Active budgets", "Active savings goals"],
     note: "The Personal plan includes up to 5 wallets, 5 active budgets and 3 active savings goals. Compare plans for the full limits.", planNote: true,
