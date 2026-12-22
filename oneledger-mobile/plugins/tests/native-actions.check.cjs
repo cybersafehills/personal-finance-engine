@@ -43,7 +43,7 @@ test('unverified iOS integration stays off unless explicitly selected in native 
 test('every user-visible iOS action string has French', () => {
   const { swiftSource } = require('../ios-native-actions.cjs');
   const { widgets, main } = require('../ios-widgets.cjs');
-  const { FR, localizable, appShortcuts, infoPlist } = require('../ios-actions-strings.cjs');
+  const { FR, localizable, appShortcuts, quickActionsFr } = require('../ios-actions-strings.cjs');
   const swift = swiftSource() + widgets();
   const patterns = [
     /LocalizedStringResource = "([^"]+)"/g, /IntentDescription\("([^"]+)"\)/g, /DisplayRepresentation = "([^"]+)"/g,
@@ -56,11 +56,10 @@ test('every user-visible iOS action string has French', () => {
   const missing = [...shown].filter(s => !icons.has(s) && !FR[s]);
   assert.deepEqual(missing, []);
   assert.ok(shown.size > 25);
-  for (const json of [localizable(), infoPlist(main.map(a => a[2]))]) {
-    const catalog = JSON.parse(json);
-    assert.equal(catalog.sourceLanguage, 'en');
-    for (const entry of Object.values(catalog.strings)) assert.ok(entry.localizations.fr.stringUnit.value);
-  }
+  const catalog = JSON.parse(localizable());
+  assert.equal(catalog.sourceLanguage, 'en');
+  for (const entry of Object.values(catalog.strings)) assert.ok(entry.localizations.fr.stringUnit.value);
+  assert.deepEqual(Object.keys(quickActionsFr()), main.map(a => a[2]));
   const lines = appShortcuts().trim().split('\n');
   assert.equal(lines.length, require('../ios-native-actions.cjs').ACTIONS.length);
   for (const line of lines) assert.match(line, /^"[^"]+ \$\{applicationName\}" = "[^"]+ \$\{applicationName\}";$/);

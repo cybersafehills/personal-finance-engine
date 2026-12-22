@@ -33,11 +33,11 @@ function withNativeActions(config, { iosAppIntents = false, iosWidgets = false }
       IOSConfig.XcodeUtils.addBuildSourceFileToGroup({ filepath: `${projectName}/${filename}`, groupName: projectName, project: mod.modResults });
       // French for the intent titles and the Siri and Shortcuts phrases (ios-actions-strings.cjs).
       const strings = require('./ios-actions-strings.cjs');
+      // The icon menu's French is in app.config.ts `locales`: a second InfoPlist file here would clash with it.
       const catalogs = { 'Localizable.xcstrings': strings.localizable() };
       // Phrases: a classic .strings file; actions-target.rb adds it to the app as a localised group.
       await fs.mkdir(path.join(mod.modRequest.platformProjectRoot, projectName, 'fr.lproj'), { recursive: true });
       await fs.writeFile(path.join(mod.modRequest.platformProjectRoot, projectName, 'fr.lproj', 'AppShortcuts.strings'), strings.appShortcuts());
-      if (iosWidgets) catalogs['InfoPlist.xcstrings'] = strings.infoPlist(require('./ios-widgets.cjs').main.map(([, , title]) => title));
       for (const [name, contents] of Object.entries(catalogs)) {
         await fs.writeFile(path.join(mod.modRequest.platformProjectRoot, projectName, name), contents);
         if (!mod.modResults.hasFile(`${projectName}/${name}`)) {
