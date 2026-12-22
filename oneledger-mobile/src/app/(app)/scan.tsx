@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Image, Platform, Share, StyleSheet, View } from "react-native";
+import { Image, Share, StyleSheet, View } from "react-native";
 
 import { classifyScan, prepareScan, recordPayHandoff } from "@/api/mobile-api";
 import { FoldFigure } from "@/components/brand/FoldFigure";
@@ -369,25 +369,19 @@ function ReviewStep({
             }
           }}
         />
-        {Platform.OS === "android" ? (
-          <Button
-            label={review.isMenu ? m.scan.openMenu : m.scan.openDialer}
-            fullWidth
-            onPress={async () => {
-              try {
-                await Linking.openURL(phase.telHref);
-                await record(phase.intentId, "dialer", "dialer_opened");
-                setPhase({ step: "awaiting", intentId: phase.intentId });
-              } catch {
-                setNote(m.notices.dialerFailed);
-              }
-            }}
-          />
-        ) : (
-          <Text variant="caption" color="textMuted">
-            {m.scan.iphone}
-          </Text>
-        )}
+        <Button
+          label={review.isMenu ? m.scan.openMenu : m.scan.openDialer}
+          fullWidth
+          onPress={async () => {
+            try {
+              await Linking.openURL(phase.telHref);
+              await record(phase.intentId, "dialer", "dialer_opened");
+              setPhase({ step: "awaiting", intentId: phase.intentId });
+            } catch {
+              setNote(m.notices.dialerFailed);
+            }
+          }}
+        />
         {note ? (
           <Text variant="caption" color="textSecondary" accessibilityRole="alert">
             {note}
