@@ -4,6 +4,7 @@ import {
   countdownTo,
   isHeldAccount,
   isPrelaunchHoldActive,
+  isSignInHeld,
   launchAt,
   launchDateLabel,
   mustStayOnCountdown,
@@ -47,4 +48,29 @@ Deno.test("only flagged accounts are held, and only while the hold is on", () =>
   assertEquals(mustStayOnCountdown({}, on, before), false, "existing accounts keep working");
   assertEquals(mustStayOnCountdown({ prelaunch_hold: true }, {}, before), false);
   assertEquals(mustStayOnCountdown({ prelaunch_hold: true }, on, after), false);
+});
+
+const never = () => Promise.reject(new Error("must not be asked"));
+const unconfirmed = { ok: false as const, error: "Email not confirmed" };
+
+Deno.test("a confirmed account without the flag signs in to the app during the hold (App Review)", async () => {
+  for (const appMetadata of [{}, null, { provider: "email" }, { prelaunch_hold: false }]) {
+    assertEquals(await isSignInHeld({ ok: true, appMetadata }, never, on, before), false);
+  }
+});
+
+Deno.test("an account made on the website is held in the app, confirmed or not", async () => {
+  assertEquals(await isSignInHeld({ ok: true, appMetadata: { prelaunch_hold: true } }, never, on, before), true);
+  assertEquals(await isSignInHeld(unconfirmed, () => Promise.resolve(true), on, before), true);
+});
+
+Deno.test("an app sign-up that still owes its code is not told the app is closed", async () => {
+  assertEquals(await isSignInHeld(unconfirmed, () => Promise.resolve(false), on, before), false);
+});
+
+Deno.test("a failed lookup holds; a wrong password, or no hold, never looks", async () => {
+  assertEquals(await isSignInHeld(unconfirmed, () => Promise.reject(new Error("down")), on, before), true);
+  assertEquals(await isSignInHeld({ ok: false, error: "Invalid login credentials" }, never, on, before), false);
+  assertEquals(await isSignInHeld(unconfirmed, never, {}, before), false);
+  assertEquals(await isSignInHeld(unconfirmed, never, on, after), false);
 });

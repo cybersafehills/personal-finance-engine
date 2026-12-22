@@ -311,7 +311,8 @@ create table if not exists auth.mfa_factors (
 -- reset or email change was last asked for.
 alter table auth.users
   add column if not exists recovery_sent_at timestamptz,
-  add column if not exists email_change_sent_at timestamptz;
+  add column if not exists email_change_sent_at timestamptz,
+  add column if not exists raw_app_meta_data jsonb;
 create table if not exists auth.sessions (
   id uuid primary key default extensions.gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -12086,6 +12087,7 @@ source "$SCRIPT_DIR/four_plan_pricing.sh"
 source "$SCRIPT_DIR/recurring_payments.sh"
 source "$SCRIPT_DIR/missing_alerts.sh"
 source "$SCRIPT_DIR/phone_numbers.sh"
+source "$SCRIPT_DIR/auth_session.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

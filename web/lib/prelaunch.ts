@@ -88,3 +88,33 @@ export function mustStayOnCountdown(
 ): boolean {
   return isHeldAccount(appMetadata) && isPrelaunchHoldActive(env, now);
 }
+
+/**
+ * Whether the app's sign-in answers "not open yet". Two kinds of account are
+ * unconfirmed during the hold: one made on the website (held), and one made in
+ * the app that still owes its emailed code (not held; it must reach the code
+ * screen). `lookUpHeld` tells them apart. It is asked only after Supabase said
+ * "not confirmed", which it says only when the password was right, so this
+ * reveals nothing to someone guessing. If the lookup fails, the account is
+ * treated as held, as before.
+ *
+ * An account with a confirmed email and no hold flag always signs in, hold or no
+ * hold: that is what lets App Review in (docs/prelaunch-opening-runbook.md).
+ */
+export async function isSignInHeld(
+  result:
+    | { ok: true; appMetadata: Record<string, unknown> | null | undefined }
+    | { ok: false; error: string },
+  lookUpHeld: () => Promise<boolean>,
+  env: Env = process.env,
+  now: Date = new Date(),
+): Promise<boolean> {
+  if (!isPrelaunchHoldActive(env, now)) return false;
+  if (result.ok) return isHeldAccount(result.appMetadata);
+  if (!/not confirmed/i.test(result.error)) return false;
+  try {
+    return await lookUpHeld();
+  } catch {
+    return true;
+  }
+}

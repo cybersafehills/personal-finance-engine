@@ -1,8 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 
-import { isHeldAccount, isPrelaunchHoldActive } from "../../../../../lib/prelaunch";
+import { isSignInHeld } from "../../../../../lib/prelaunch";
 import { passwordSignIn } from "../../../../../lib/auth/password-sign-in";
+import { supabaseServer } from "../../../../../lib/supabase-server";
 import {
   allowedCorsOrigin,
   isMobileApiEnabled,
@@ -90,17 +91,24 @@ export async function POST(request: NextRequest) {
   );
 
   const result = await passwordSignIn(client, body.email, body.password);
-  // Pre-launch hold (lib/prelaunch.ts): a held account gets a clear refusal,
-  // not an "email not confirmed" message and never a token.
-  if (
-    isPrelaunchHoldActive() &&
-    ((!result.ok && /not confirmed/i.test(result.error)) ||
-      (result.ok && isHeldAccount(result.session?.user.app_metadata)))
-  ) {
+  // Pre-launch hold (lib/prelaunch.ts): a held account gets a clear refusal and
+  // never a token. Someone who only owes their emailed code gets the usual
+  // "Email not confirmed", which opens the code screen in the app.
+  const held = await isSignInHeld(
+    result.ok ? { ok: true, appMetadata: result.session?.user.app_metadata } : result,
+    async () => {
+      const { data, error } = await supabaseServer().rpc("prelaunch_hold_for_email", {
+        p_email: body.email,
+      });
+      if (error) throw new Error("hold lookup failed");
+      return data !== false;
+    },
+  );
+  if (held) {
     return json(request, {
       ok: false,
       error: "prelaunch_hold",
-      message: "OneLedger isn't open for sign-in yet. We'll email you at launch.",
+      message: "Your account is saved. OneLedger isn't open yet. We'll email you when it opens.",
     }, 403);
   }
   if (!result.ok) {
