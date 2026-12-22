@@ -14,7 +14,7 @@ export const PAYWALL_BENEFITS = {
     { icon: "layers", label: "Unlimited wallets, budgets & goals" },
     { icon: "users", label: "Share with up to 5 people" },
     { icon: "pie-chart", label: "1,200 credits a month" },
-    { icon: "clock", label: "Unlimited transaction history" },
+    { icon: "trending-up", label: "AI Insights" },
   ],
   business: [
     { icon: "layers", label: "Business cash-flow analysis" },

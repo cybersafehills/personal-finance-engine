@@ -74,7 +74,7 @@ it("shows no price, no buy button and no promise when this device can't buy", as
   expect(screen.getByText(/can't buy or change a plan here right now/)).toBeTruthy();
   expect(screen.queryByText("Restore purchases")).toBeNull();
   // Only what is included, never a zero or "not included".
-  expect(screen.getByText("1,200 credits a month for reports and statements")).toBeTruthy();
+  expect(screen.getByText("1,200 credits a month for reports, statements and AI Insights")).toBeTruthy();
   expect(screen.queryByText(/\b0\b|Not included/)).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "Billing details" }));
   expect(screen.getByText(/can't be bought on this device right now/)).toBeTruthy();

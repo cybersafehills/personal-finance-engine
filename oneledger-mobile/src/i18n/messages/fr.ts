@@ -322,7 +322,7 @@ const fr: Messages = {
     benefits: {
       // Same order as PAYWALL_BENEFITS in features/plan/catalog.ts.
       personal: ["Jusqu'à 5 portefeuilles", "5 budgets · 3 objectifs d'épargne", "Historique des transactions illimité", "250\u00a0crédits par mois pour rapports et relevés"],
-      vip: ["Portefeuilles, budgets et objectifs illimités", "Partage jusqu'à 5 personnes", "1\u202f200\u00a0crédits par mois", "Historique des transactions illimité"],
+      vip: ["Portefeuilles, budgets et objectifs illimités", "Partage jusqu'à 5 personnes", "1\u202f200\u00a0crédits par mois", "Analyses IA"],
       business: ["Analyse de trésorerie de l'entreprise", "2\u202f500\u00a0crédits par mois", "Jusqu'à 3 personnes, vous compris", "Historique des transactions illimité"],
     },
   },

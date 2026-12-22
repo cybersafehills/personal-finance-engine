@@ -338,7 +338,7 @@ const en = {
     benefits: {
       // Same order as PAYWALL_BENEFITS in features/plan/catalog.ts.
       personal: ["Up to 5 wallets", "5 budgets · 3 savings goals", "Unlimited transaction history", "250 credits a month for reports & statements"],
-      vip: ["Unlimited wallets, budgets & goals", "Share with up to 5 people", "1,200 credits a month", "Unlimited transaction history"],
+      vip: ["Unlimited wallets, budgets & goals", "Share with up to 5 people", "1,200 credits a month", "AI Insights"],
       business: ["Business cash-flow analysis", "2,500 credits a month", "Up to 3 people, including you", "Unlimited transaction history"],
     },
   },

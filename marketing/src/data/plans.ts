@@ -65,7 +65,7 @@ function credit(kind: CreditKind): Row {
 }
 function creditsPerMonth(): Row {
   const values = Object.fromEntries(PUBLIC_PLAN_IDS.map(id => [id, `${PRICING_POLICY[id].planCredits.toLocaleString("en-US")}/month`])) as Record<PublicPlanId, Cell>;
-  return { name: "Credits", help: `Shared by the Space and used first. A report, statement or lender summary uses ${CREDIT_COSTS.reports}; a detailed statement or bill extraction ${CREDIT_COSTS.statements_detailed}; a financial pack ${CREDIT_COSTS.packs}; an accountant package ${CREDIT_COSTS.accountant}; an AI insight ${CREDIT_COSTS.ai}, up to ${AI_PLAN_MONTHLY_LIMIT} a month from plan credits.`, ...values };
+  return { name: "Credits", help: `Shared by the Space and used first. A report, statement or lender summary uses ${CREDIT_COSTS.reports}; a detailed statement ${CREDIT_COSTS.statements_detailed}; a financial pack ${CREDIT_COSTS.packs}; an accountant package ${CREDIT_COSTS.accountant}; an AI insight ${CREDIT_COSTS.ai}, up to ${AI_PLAN_MONTHLY_LIMIT} a month from plan credits.`, ...values };
 }
 export const CATEGORIES: Category[] = [
   { title: "Everyday financial management", rows: [
@@ -80,7 +80,7 @@ export const CATEGORIES: Category[] = [
     paid("Custom analysis periods", false, true, true), credit("ai")] },
   { title: "Reports and statements", rows: [creditsPerMonth(), credit("reports"), credit("statements"), credit("packs"), count("schedules"), count("email_recipients"), included("PDF and CSV downloads and data exports")] },
   { title: "Payments and utilities", rows: [included("Core payment utilities (where supported)"), included("Save On fee savings"), included("Payment requests")] },
-  { title: "Bills and business management", rows: [credit("extractions"), paid("Bill and invoice review and matching", false, true, true), paid("Business cash-flow analysis and summaries", false, false, true), paid("Business approvals and reconciliation", false, false, true), credit("accountant")] },
+  { title: "Bills and business management", rows: [paid("Bill and invoice review and matching", false, true, true), paid("Business cash-flow analysis and summaries", false, false, true), paid("Business approvals and reconciliation", false, false, true), credit("accountant")] },
   { title: "Team collaboration", rows: [paid("Shared Space with a partner or family", false, true, false), count("members"), paid("Role-based access", false, true, true)] },
 ];
 

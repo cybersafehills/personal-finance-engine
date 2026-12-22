@@ -23,10 +23,10 @@ const FEATURE_ICONS: Record<string, string> = {
 export const WEB_ONLY_USES: ReadonlySet<CreditKind> = new Set(["packs", "accountant"]);
 /**
  * What build 4 cannot give a subscriber, so it is not sold or priced on the plan screens (App Review
- * 2.3): reading a bill needs the outside AI service, which is off for 1.0, and AI Insights is not
- * open to everyone yet. Take a name out when the feature is on for every subscriber.
+ * 2.3): reading a bill needs the outside AI service, which is off for 1.0. Take the name out when
+ * bill reading is on for every subscriber.
  */
-export const NOT_OFFERED_USES: ReadonlySet<CreditKind> = new Set(["ai", "extractions"]);
+export const NOT_OFFERED_USES: ReadonlySet<CreditKind> = new Set(["extractions"]);
 export const WEB_ONLY_LIMITS: ReadonlySet<CountKind> = new Set(["schedules", "templates"]);
 const WEB_ONLY_FEATURES = new Set<string>(["Bill and invoice review and matching", "Business approvals and reconciliation"]);
 const CREDIT_ROW_NAMES = new Set<string>([...Object.values(CREDIT_LABELS), "Credits"]);
