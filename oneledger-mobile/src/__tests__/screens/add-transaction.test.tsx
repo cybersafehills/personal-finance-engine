@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import AddTransaction from "@/app/(app)/add-transaction";
 import { ManualEntryError } from "@/features/manual/actions";
@@ -67,6 +67,19 @@ describe("Add transaction screen", () => {
     expect(screen.getByText("Amount: RWF 5,000")).toBeTruthy();
     await fireEvent.press(screen.getByText("Add transaction"));
     await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ p_amount_minor: 5000 })));
+  });
+
+  it("saves once when Save is tapped twice before the screen redraws", async () => {
+    mockListAccounts.mockResolvedValue([momo]);
+    mockCreate.mockResolvedValue("new-txn-id");
+    await render(<AddTransaction />);
+    await fireEvent.changeText(await screen.findByLabelText("Amount (RWF)"), "4200");
+    const button = screen.getByRole("button", { name: "Add transaction" });
+    await act(async () => { void fireEvent.press(button); void fireEvent.press(button); });
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    // A slower second tap lands while the screen is still closing.
+    await fireEvent.press(button);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
   });
 
   it("explains a missing amount and does not call the server", async () => {

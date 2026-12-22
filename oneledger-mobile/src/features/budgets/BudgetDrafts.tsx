@@ -8,6 +8,7 @@ import { Button, Card, SegmentedControl, SelectField, Text, TextField } from "@/
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
 import { getNewId } from "@/offline/ids";
+import { amountKeyboard, amountReading } from "@/lib/amount-input";
 import { space } from "@/theme/tokens";
 import { ALLOCATION_TYPES, allocationPercentages, editAllocationPlan, type AllocationFields, type AllocationSnapshot } from "./allocation-editor";
 import { AllocationEditor } from "./AllocationEditor";
@@ -160,7 +161,8 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
           <SegmentedControl label={m.planning.currency} value={input.currency} disabled={!editable}
             onChange={(currency) => { if (editable) setInput((current) => ({ ...current, currency, income: "" })); }}
             options={(["RWF", "USD", "EUR"] as Currency[]).map((c) => ({ value: c, label: c }))} />
-          <TextField label={words.income(input.currency)} value={input.income} keyboardType="decimal-pad"
+          <TextField label={words.income(input.currency)} value={input.income} keyboardType={amountKeyboard(input.currency)}
+            help={fullPrivacy ? undefined : amountReading(input.income, input.currency)}
             editable={editable} maxLength={19} secureTextEntry={fullPrivacy} onChangeText={(value) => update("income", value)} />
           <SelectField label={words.frequency} value={input.frequency} searchable={false} disabled={!editable}
             onChange={(frequency) => { if (editable && frequency) update("frequency", frequency as BudgetInput["frequency"]); }}

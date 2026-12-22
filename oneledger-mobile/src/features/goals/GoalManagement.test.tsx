@@ -46,6 +46,23 @@ it("saves exact target minor units and retries an uncertain creation with the sa
   expect(refresh).toHaveBeenCalledTimes(1);
 });
 
+it("reads a comma as cents, shows the target, and refuses one that reads two ways", async () => {
+  mockCreate.mockResolvedValue("saved");
+  await render(<NewGoalControl scope={scope} onSaved={jest.fn()} />);
+  await fireEvent.press(screen.getByText("Create a goal"));
+  await fireEvent.changeText(screen.getByLabelText("Goal name"), "Trip");
+  await fireEvent.changeText(screen.getByLabelText("Target amount (RWF)"), "500.000");
+  expect(screen.getByText("Amount: RWF 500,000")).toBeTruthy();
+  await fireEvent.press(screen.getByText("EUR"));
+  await fireEvent.changeText(screen.getByLabelText("Target amount (EUR)"), "5.000");
+  await fireEvent.press(screen.getByText("Save goal"));
+  expect(screen.getByText(/can be read two ways/)).toBeTruthy();
+  expect(mockCreate).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText("Target amount (EUR)"), "12,50");
+  await fireEvent.press(screen.getByText("Save goal"));
+  expect(mockCreate).toHaveBeenCalledWith(scope, expect.objectContaining({ currency: "EUR", targetMinor: 1250n }));
+});
+
 it("waits for archive confirmation and server acknowledgement before refreshing", async () => {
   mockArchive.mockResolvedValue("saved");
   const refresh = jest.fn();

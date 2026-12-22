@@ -21,8 +21,8 @@ import {
   SUPPORTED_CURRENCIES,
   SupportedCurrency,
   toMajorUnits,
-  toMinorUnits,
 } from "../lib/money";
+import { typedAmount } from "../lib/typed-amount";
 import { activateBudget, createBudget } from "../app/budgets/actions";
 import { VariableIncomePicker } from "./VariableIncomePicker";
 import type { SystemTemplate } from "../lib/queries";
@@ -100,15 +100,9 @@ export function BudgetCalculator({
     : null;
   const readyToActivate = isExactly100Percent(percentages);
 
-  let incomeAmountMinor: bigint | null = null;
-  let incomeParseError: string | null = null;
-  try {
-    incomeAmountMinor = incomeAmountText.trim()
-      ? toMinorUnits(incomeAmountText, currency)
-      : 0n;
-  } catch {
-    incomeParseError = "Enter a valid amount.";
-  }
+  const typedIncome = incomeAmountText.trim() ? typedAmount(incomeAmountText, currency) : { ok: true as const, minor: 0n };
+  const incomeAmountMinor = typedIncome.ok ? typedIncome.minor : null;
+  const incomeParseError = typedIncome.ok ? null : typedIncome.error;
 
   const normalized = incomeAmountMinor !== null
     ? normalizeIncome(incomeAmountMinor, incomeFrequency)
