@@ -5,9 +5,11 @@ import { getMessages } from "@/i18n/messages";
 type Preferences = { hidden: boolean; full: boolean };
 type PrivacyContextValue = {
   amountsHidden: boolean; fullPrivacy: boolean; saveError: string | null;
+  /** The saved choice is still being read, so amounts are masked only for now. */
+  loading: boolean;
   toggleAmountsHidden(): void; setFullPrivacy(next: boolean): void;
 };
-const PrivacyContext = createContext<PrivacyContextValue>({ amountsHidden: false, fullPrivacy: false, saveError: null, toggleAmountsHidden: () => {}, setFullPrivacy: () => {} });
+const PrivacyContext = createContext<PrivacyContextValue>({ amountsHidden: false, fullPrivacy: false, saveError: null, loading: false, toggleAmountsHidden: () => {}, setFullPrivacy: () => {} });
 
 export function PrivacyProvider({ children, userId }: { children: ReactNode; userId?: string | null }) {
   // Production supplies an explicit user; mask until their setting loads.
@@ -32,9 +34,10 @@ export function PrivacyProvider({ children, userId }: { children: ReactNode; use
   // The saved choice could not be read, so everything is masked. Asking to see amounts
   // must work on the first tap, not leave full privacy switched on behind it.
   const unreadable = !!saveError && loaded?.user !== userId;
+  const loading = !!userId && loaded?.user !== userId && !saveError;
   const toggleAmountsHidden = useCallback(() => save(unreadable ? { hidden: false, full: false } : { ...prefs, hidden: !prefs.hidden }), [prefs, save, unreadable]);
   const setFullPrivacy = useCallback((full: boolean) => save({ ...prefs, full }), [prefs, save]);
-  const value = useMemo(() => ({ amountsHidden: prefs.hidden || prefs.full, fullPrivacy: prefs.full, toggleAmountsHidden, setFullPrivacy, saveError }), [prefs, toggleAmountsHidden, setFullPrivacy, saveError]);
+  const value = useMemo(() => ({ amountsHidden: prefs.hidden || prefs.full, fullPrivacy: prefs.full, toggleAmountsHidden, setFullPrivacy, saveError, loading }), [prefs, toggleAmountsHidden, setFullPrivacy, saveError, loading]);
   return <PrivacyContext.Provider value={value}>{children}</PrivacyContext.Provider>;
 }
 export function usePrivacy(): PrivacyContextValue { return useContext(PrivacyContext); }
