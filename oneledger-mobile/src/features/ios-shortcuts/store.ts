@@ -1,3 +1,4 @@
+import { forgetQuery } from "@/hooks/query-cache";
 import { deviceStore } from "@/lib/device-store";
 
 // Remembers which server-side device credential belongs to THIS iPhone's
@@ -7,12 +8,16 @@ import { deviceStore } from "@/lib/device-store";
 
 const KEY = "oneledger.ios.deviceCredentialId";
 
+/** The remembered answer to "is this iPhone set up?". Every change below makes it wrong, so it is dropped. */
+export const TRACKING_DEVICE_KEY = "ios-tracking-device";
+
 export async function saveIosDeviceCredentialId(id: string): Promise<void> {
   try {
     await deviceStore.set(KEY, id);
   } catch {
     // Not remembered: the guide simply starts from the top next time.
   }
+  forgetQuery(TRACKING_DEVICE_KEY);
 }
 
 export async function loadIosDeviceCredentialId(strict = false): Promise<string | null> {
@@ -30,6 +35,7 @@ export async function clearIosDeviceCredentialId(): Promise<void> {
   } catch {
     // Nothing to clear.
   }
+  forgetQuery(TRACKING_DEVICE_KEY);
 }
 
 // The connection for which the person said the automation is on, so setup
@@ -49,6 +55,7 @@ export async function saveIosSetupDone(id: string): Promise<void> {
   } catch {
     // Not remembered: the guide reopens on the last step.
   }
+  forgetQuery(TRACKING_DEVICE_KEY);
   doneListeners.forEach((listener) => listener());
 }
 

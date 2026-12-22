@@ -31,6 +31,11 @@ export function scopeQueryCache(userId: string | null, spaceId: string | null): 
   for (const key of [...entries.keys()]) if (!key.startsWith(prefix)) entries.delete(key);
 }
 
+/** Drops one remembered answer, in every scope, when something on this phone has just made it wrong. */
+export function forgetQuery(name: string): void {
+  for (const key of [...entries.keys()]) if (key.endsWith(`|${name}`)) entries.delete(key);
+}
+
 /** Drops everything: sign-out, and the jest setup between tests. */
 export function clearQueryCache(): void {
   entries.clear();

@@ -32,7 +32,7 @@ jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ locked: fal
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", spaces: [] }) }));
 jest.mock("@/lib/device-store", () => ({ deviceStore: { get: async (key: string) => mockStore.get(key) ?? null, set: async (key: string, value: string) => { mockStore.set(key, value); } } }));
 jest.mock("@/features/capture/capture", () => ({ get captureSupported() { return mockEngine.supported; }, getCaptureHealth: () => mockCapture() }));
-jest.mock("@/features/ios-shortcuts/store", () => ({ loadIosDeviceCredentialId: async () => "device", loadIosSetupDone: () => mockDone() }));
+jest.mock("@/features/ios-shortcuts/store", () => ({ ...jest.requireActual("@/features/ios-shortcuts/store"), loadIosDeviceCredentialId: async () => "device", loadIosSetupDone: () => mockDone() }));
 jest.mock("@/features/pairing/pairing", () => ({ getDeviceStatus: () => mockDevice(), getShortcutDeliveryStatus: () => mockDelivery() }));
 
 const t = en.tutorials.recording;
