@@ -38,6 +38,7 @@ import {
   listPairableAccounts,
   type PairableAccount,
 } from "@/features/pairing/pairing";
+import { useTrackingExit } from "@/features/tracking/exit";
 import { useMessages } from "@/i18n/messages";
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -118,6 +119,7 @@ export default function Connect() {
 
 function Header() {
   const m = useMessages();
+  const leave = useTrackingExit();
   return (
     <View
       style={{
@@ -129,7 +131,7 @@ function Header() {
       <Text variant="label" color="textMuted">
         {m.connect.tracking.title}
       </Text>
-      <Button label={m.common.close} variant="ghost" onPress={() => router.back()} />
+      <Button label={m.common.close} variant="ghost" onPress={leave} />
     </View>
   );
 }
@@ -179,13 +181,14 @@ function Problem({ children }: { children: ReactNode }) {
 function Disclosure({ onAccept }: { onAccept: () => void }) {
   const m = useMessages();
   const words = m.connect.connectPhone;
+  const leave = useTrackingExit();
   return (
     <StepFrame
       step="disclosure"
       footer={
         <>
           <Button label={words.agree} fullWidth onPress={onAccept} />
-          <Button label={words.notNow} variant="ghost" fullWidth onPress={() => router.back()} />
+          <Button label={words.notNow} variant="ghost" fullWidth onPress={leave} />
         </>
       }
     >
@@ -422,6 +425,7 @@ function Done({ health }: { health: CaptureHealth }) {
   const { colors } = useTheme();
   const m = useMessages();
   const words = m.connect.connectPhone;
+  const leave = useTrackingExit();
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showBattery, setShowBattery] = useState(false);
@@ -443,7 +447,7 @@ function Done({ health }: { health: CaptureHealth }) {
       edges={["top", "left", "right", "bottom"]}
       footer={
         <>
-          <Button label={m.common.done} fullWidth onPress={() => router.back()} />
+          <Button label={m.common.done} fullWidth onPress={leave} />
           <Button label={m.connect.capture.sendTest} variant="ghost" fullWidth loading={busy} onPress={test} />
         </>
       }

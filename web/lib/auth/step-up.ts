@@ -36,6 +36,7 @@ const OPEN_PATHS = [
   "/api/verify",
   "/r",
   "/join",
+  "/advertiser",
   "/api/growth/configuration",
 ];
 

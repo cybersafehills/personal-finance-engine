@@ -157,10 +157,13 @@ export function createAppleStore(native: NativeStore, opts: {
         }
         if (result.status !== "purchased") return { status: result.status };
         const sent = await submit(result.transaction);
+        // The server's refusal comes first: a held or wrong-account payment must never read as "changes at renewal".
+        if (sent.kind === "held") return { status: "processing", message: storeWords().held };
+        if (sent.kind === "other_account") return { status: "processing", message: storeWords().otherAccount };
         // Apple answers a downgrade with the subscription that is still running.
         if (result.transaction.productId !== product.id) return { status: "scheduled" };
         if (sent.kind === "confirmed") return await confirmed(spaceId, selection);
-        return { status: "processing", message: sent.kind === "held" ? storeWords().held : sent.kind === "other_account" ? storeWords().otherAccount : storeWords().processing };
+        return { status: "processing", message: storeWords().processing };
       } finally {
         buying = false;
         // The trial may just have been used.

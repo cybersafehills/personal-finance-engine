@@ -1,4 +1,6 @@
+import Constants from "expo-constants";
 import * as Linking from "expo-linking";
+import { Platform } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import Settings from "@/app/(app)/settings";
@@ -92,6 +94,25 @@ describe("Settings screen", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Your profile" }));
     expect(router.push).toHaveBeenCalledWith("/profile");
     expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("opens a tutorial for each iPhone feature this build has", async () => {
+    const extra = Constants.expoConfig!.extra ??= {};
+    const version = Platform.Version;
+    await render(<Settings />);
+    expect(screen.queryByText("Widgets & quick actions")).toBeNull();
+    extra.iosSystemActions = true;
+    Object.defineProperty(Platform, "Version", { configurable: true, get: () => "18.0" });
+    try {
+      await render(<Settings />);
+      for (const [name, guide] of [["App shortcuts", "shortcuts"], ["Home and Lock Screens", "screens"], ["Controls", "controls"]]) {
+        await fireEvent.press(screen.getByRole("link", { name }));
+        expect(router.push).toHaveBeenLastCalledWith({ pathname: "/quick-actions/[guide]", params: { guide } });
+      }
+    } finally {
+      delete extra.iosSystemActions;
+      Object.defineProperty(Platform, "Version", { configurable: true, get: () => version });
+    }
   });
 
   it("gives every row somewhere to go", () => {

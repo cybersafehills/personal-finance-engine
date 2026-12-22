@@ -7,6 +7,7 @@ import {
   ensureWorkspaceAndAccount,
   seedTransaction,
 } from "./seed";
+import { chooseAllAccounts } from "./statement-form";
 
 // Motion feedback (docs/design/motion-system.md): each effect must report
 // something that has really happened, and every gesture needs an alternative.
@@ -134,8 +135,7 @@ test("deleting a statement needs a full hold, inside the page", async ({ page })
   });
 
   await page.goto("/reports/statements/new");
-  const all = page.getByRole("radio", { name: "All accounts (consolidated)" });
-  if (await all.count()) await all.check();
+  await chooseAllAccounts(page);
   await page.getByLabel("Statement period").selectOption("this_month");
   await page.getByRole("button", { name: "Preview statement" }).click();
   await page.getByRole("button", { name: "Generate statement" }).click();

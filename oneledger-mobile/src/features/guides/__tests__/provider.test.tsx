@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Platform, Text } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { resetPromptsForTests, TOUR_GAP_MS } from "@/features/prompts/prompt-queue";
 import { GuidesProvider } from "../GuidesProvider";
 import { useGuides, type GuidesContextValue } from "../context";
 import { emptyGuides, guideStorageKey } from "../model";
@@ -48,6 +49,7 @@ const saved = (id: Parameters<GuidesContextValue["start"]>[0], stepId: string) =
   return JSON.stringify({ ...emptyGuides(), welcomeSeen: true, progress: { [id]: { status: "paused", revision: GUIDE_REVISION, stepId, step: definition.steps.findIndex(step => step.id === stepId) } } });
 };
 beforeEach(() => {
+  resetPromptsForTests();
   mockAutoDismiss = true;
   mockPath = "/"; mockUser = "u1"; mockSpace = "s1"; mockCreated = "2020-01-01"; mockLocked = false;
   mockGet.mockReset().mockResolvedValue(null); mockSet.mockReset().mockResolvedValue(undefined);
@@ -65,7 +67,7 @@ it("keeps the introduction to three pointers and ends on the relevant page", asy
 });
 it("finishes each task independently without starting another task or a global tour", async () => {
   await mount(); await loaded();
-  for(const definition of guideDefinitions(true)) {
+  for(const definition of guideDefinitions(true).filter(guide => !guide.page)) {
     await start(definition.id);
     for(let i=0;i<definition.steps.length;i++) await next();
     expect(guides.active).toBe(false);
@@ -73,6 +75,15 @@ it("finishes each task independently without starting another task or a global t
   }
   const visited=[...mockNavigate.mock.calls,...mockDismissTo.mock.calls].map(([p])=>typeof p==='string'?p:p.pathname);
   expect(visited).not.toContain('/guides');
+});
+it("opens an animated tutorial on its own page, without pointers, and keeps its place there", async () => {
+  await mount(); await loaded();
+  await act(() => guides.start("recording"));
+  expect(mockPath).toBe("/tutorial/recording"); expect(guides.active).toBe(false);
+  await act(() => guides.saveStep("recording", 2));
+  expect(guides.state).toMatchObject({ welcomeSeen: false, progress: { recording: { status: "paused", stepId: "recording-circle" } } });
+  await act(() => guides.saveStep("recording", 6)); await act(() => guides.saveStep("recording", 0));
+  expect(guides.state.progress.recording).toMatchObject({ status: "completed", step: 6 });
 });
 it("resumes a task by its stable step and restarts obsolete long-tour progress", async () => {
   mockGet.mockResolvedValue(saved("statements","statements-page"));
@@ -112,10 +123,17 @@ it("does not navigate behind an unavailable Pay entry", async () => {
     expect(mockNavigate.mock.calls.some(([p])=>p==='/pay-sheet')).toBe(false);
   } finally {jest.useRealTimers();}
 });
-it("offers a short introduction once to a new account", async () => {
+it("offers a short introduction once to a new account, after some quiet time on Home", async () => {
   mockCreated=new Date(Date.now()-3600000).toISOString();
-  await mount(); await loaded(); await act(()=>guides.considerWelcome());
-  expect(mockOverlay.title).toBe('Start with the essentials.'); expect(mockOverlay.action).toBe('Show essentials');
+  await mount(); await loaded();
+  jest.useFakeTimers();
+  try {
+    await act(async()=>guides.considerWelcome());
+    await act(async()=>{jest.advanceTimersByTime(TOUR_GAP_MS-200);});
+    expect(guides.active).toBe(false);
+    await act(async()=>{jest.advanceTimersByTime(400);});
+    expect(mockOverlay.title).toBe('Start with the essentials.'); expect(mockOverlay.action).toBe('Show essentials');
+  } finally {jest.useRealTimers();}
   await act(()=>mockOverlay.onNext()); await coach(); expect(mockOverlay.total).toBe(3);
 });
 it("ignores a late storage response from a different identity", async () => {

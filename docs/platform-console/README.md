@@ -259,3 +259,21 @@ Pre-launch sign-ups from the marketing site (migration `20270205000000_launch_wa
 - Go-live order: database migration, then the web app (`POST /api/waitlist`),
   then the console, then the marketing site last, built with
   `PUBLIC_WAITLIST_ENABLED=true` (off by default).
+
+## Advertiser enquiries and private links
+
+- "Advertise with us" forms on the OneLedger and CyberSafeHills websites post to
+  `POST /api/partner-enquiries` in the web app. They are listed at
+  `/platform/partners/enquiries` (`manage_partners` only, because they hold contact
+  details). A copy of the essentials is emailed to the contact mailbox.
+- From an enquiry, or from scratch, staff create a private link for one advertiser.
+  It is shown once; the database keeps only a SHA-256 digest. Links expire and can
+  be withdrawn. `PARTNER_LINK_ORIGIN` changes the host for local work only.
+- With the link (`/advertiser/<token>` in the web app) the advertiser writes the ad,
+  sets their brand look, uploads banners and submits. It lands under In review with
+  "sent it themselves". They can edit only drafts and ads sent back for changes, and
+  they read the review note when changes are requested or the ad is rejected.
+- Staff choose the advertiser type on the link, so a bank or lender always gets the
+  Banking disclosure and Platform Owner approval.
+- Go-live order: migration `20270406000000`, web app, console, then the marketing
+  site last with `PUBLIC_ADVERTISE_ENABLED=true` (keep `PUBLIC_WAITLIST_ENABLED=true`).

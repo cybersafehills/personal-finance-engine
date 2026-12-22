@@ -5,9 +5,10 @@ import FoldMascot from "../components/FoldMascot.astro";
 import Device from "../components/Device.astro";
 import FoldGreeting from "../components/FoldGreeting.astro";
 import PricingCards from "../components/PricingCards.astro";
+import AdvertiseForm from "../components/AdvertiseForm.astro";
 import WaitlistTeaser from "../components/WaitlistTeaser.astro";
 import { QUESTIONS } from "../data/questions";
-import { START_URL, START_LABEL, PRIVACY_URL, WAITLIST_ENABLED, PRICING_PUBLISHED } from "../config";
+import { START_URL, START_LABEL, PRIVACY_URL, WAITLIST_ENABLED, PRICING_PUBLISHED, ADVERTISE_ENABLED } from "../config";
 const faqs = QUESTIONS.slice(0, 5);
 const schema = { "@context": "https://schema.org", "@type": "Organization", name: "OneLedger", url: "https://www.oneledger.me" };
 ---
@@ -99,12 +100,22 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
         <p class="feature-lead">Tap Request, then share the link or its QR code with whoever is paying you.</p>
         <dl class="feature-list">
           <div><dt>You set the amount</dt><dd>Add a Mobile Money number or merchant code, the name the payer sees and a reference.</dd></div>
-          <div><dt>Or they choose it</dt><dd>On the web, tick “Let the payer choose the amount” and they enter it when they pay.</dd></div>
+          <div><dt>Or they choose it</dt><dd>Leave the amount to the payer and they enter it when they pay.</dd></div>
           <div><dt>It expires</dt><dd>Keep a link valid for 1, 3, 7, 30 or 90 days.</dd></div>
         </dl>
         <p class="shot-note shot-note-left">The payer pays from their own mobile money. OneLedger does not collect or verify the payment.</p>
       </div>
     </div>
+  </section>
+
+  <section id="minimal" class="container-x section-space" aria-labelledby="minimal-title">
+    <div class="section-heading"><h2 id="minimal-title">Prefer less on screen?<br />Choose Minimal.</h2><p>Classic shows the whole picture. Minimal is a black and white version of the phone app for people who mainly want to pay and see what they paid.</p></div>
+    <ol class="shot-row">
+      <li><div class="shot-stage"><Device screen="iphone-minimal-home" alt="OneLedger Minimal home on iPhone: a balance of about 286,400 RWF, recent people, more ways to pay and the latest transactions" /></div><h3>Open it and pay.</h3><p>Your balance, the people you pay often, quick ways to pay and your latest transactions.</p></li>
+      <li><div class="shot-stage"><Device screen="iphone-minimal-amount" alt="OneLedger Minimal amount screen on iPhone: 180,000 RWF to Jeanne K., about 105,900 RWF left after sending, and a keypad" /></div><h3>Know what’s left.</h3><p>Enter 180,000 RWF and see that about 105,900 RWF remains. Save On suggestions show here too.</p></li>
+      <li><div class="shot-stage"><Device screen="iphone-minimal-activity" alt="OneLedger Minimal activity list on iPhone: payments and money received by day, each with its amount and category" /></div><h3>See what you paid.</h3><p>Money in and money out by day, each with its amount and category.</p></li>
+    </ol>
+    <p class="shot-note">Same account, same wallets, same records. Switch between Classic and Minimal whenever you like, in Settings under Appearance. You approve every payment with your provider.</p>
   </section>
 
   <section class="container-x section-space" aria-label="Your money and your choices"><div class="trust-strip"><article><h3>Start with one wallet.</h3><p>Record activity manually, then explore the connections supported for your phone.</p><a href="/compatibility" class="text-link">Device & provider support</a></article><article><h3>Your funds stay with you.</h3><p>Budgets and goals help you track your plans. They do not hold, reserve or move money.</p></article><article><h3>Keep control of your records.</h3><p>Review account data and export your records from the customer app.</p><a href="/your-data" class="text-link">Your data & controls</a></article></div></section>
@@ -125,6 +136,25 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
   {PRICING_PUBLISHED && <section id="pricing" class="container-x section-space" aria-labelledby="pricing-title"><div class="section-heading mb-12"><h2 id="pricing-title">A plan for your kind of money.</h2><p>Personal finances, bigger ambitions, or a business of your own. Choose the space that fits.</p></div><PricingCards /><p class="mt-6 text-center"><a href="/pricing" class="text-link">Compare every feature</a></p></section>}
 
   <section id="faq" class="container-x section-space" aria-labelledby="faq-title"><div class="section-heading"><h2 id="faq-title">Questions.</h2></div><div class="faq-list">{faqs.map((f,i) => <details name="home-faq" open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}<p class="mt-6 text-sm text-muted"><a class="text-link" href={PRIVACY_URL}>Privacy Policy</a> · <a class="text-link" href="/help">More questions</a></p></div></section>
+
+  {ADVERTISE_ENABLED && (
+  <section id="advertise" class="container-x section-space" aria-labelledby="advertise-title">
+    <div class="advertise-panel">
+      <div>
+        <h2 id="advertise-title">Advertise on OneLedger.</h2>
+        <p class="feature-lead">Have an offer people should know about? Show it on the screens they use to pay, track and budget.</p>
+        {WAITLIST_ENABLED && <p class="advertise-aside">OneLedger hasn’t opened to everyone yet. Talk to us now to have your ad ready for launch.</p>}
+        <ul class="advertise-points">
+          <li>Places on Home, Send money, Transactions, Plan and More</li>
+          <li>Your own logo, colours and banners, clearly labelled Sponsored</li>
+          <li>Every ad reviewed by our team before it can appear</li>
+        </ul>
+        <a class="text-link" href="/advertise">See places, sizes and what’s included</a>
+      </div>
+      <AdvertiseForm idPrefix="advertise-home" />
+    </div>
+  </section>
+  )}
 
   <section class="container-x section-space closing" aria-labelledby="closing-title"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2 id="closing-title">Get to know your money.</h2><p>A clearer picture starts with one place.</p><div class="flex flex-wrap justify-center gap-4"><a href={START_URL} class="btn btn-primary btn-large">{START_LABEL}</a><a href="/download" class="btn btn-secondary btn-large">Explore the apps</a></div></section>
 

@@ -1,16 +1,19 @@
-// Steps 8 to 15: the account, the code, setup, camp and the plans.
+// Steps 8 to 15: the account, the code, setup, camp, Automatic Tracking and the plans.
 import { connectFakeStore } from "@/test/fake-store";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { act } from "react";
 import { router } from "expo-router";
-import { Alert, Keyboard, StyleSheet } from "react-native";
+import { Alert, Keyboard, Platform, StyleSheet } from "react-native";
 
 import Setup from "@/app/setup";
 import SignUp from "@/app/sign-up";
 import VerifyEmail from "@/app/verify-email";
+import { guideStorageKey, readGuides } from "@/features/guides/model";
+import { savePendingCheck, saveIosDeviceCredentialId, saveIosSetupDone } from "@/features/ios-shortcuts/store";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 
 import { setLocale } from "@/i18n";
+import en from "@/i18n/messages/en";
 import fr from "@/i18n/messages/fr";
 
 import { LEAVE_SETUP } from "../JourneySetup";
@@ -65,10 +68,14 @@ jest.mock("@/lib/device-store", () => ({
     remove: async (k: string) => { mockStore.delete(k); },
   },
 }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn(), signOut: () => mockSignOut() }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: { user: { id: "u1" } }, signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn(), signOut: () => mockSignOut() }) }));
 jest.mock("@/features/auth/pending-signup", () => ({ loadPendingSignupDetails: async () => null, savePendingSignup: async () => {} }));
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ ...mockLock, setEnabled: (v: boolean) => mockSetLock(v), releaseAfterSignIn: jest.fn() }) }));
-jest.mock("@/features/capture/capture", () => ({ captureSupported: true }));
+jest.mock("@/features/capture/capture", () => ({ captureSupported: true, getCaptureHealth: async () => ({ state: "disconnected" }) }));
+jest.mock("@/features/pairing/pairing", () => ({ getDeviceStatus: async () => ({ status: "active" }), getShortcutDeliveryStatus: async () => null }));
+// The real setup screens have their own tests; here only their place in setup matters.
+jest.mock("@/app/(app)/shortcuts", () => { const { Text } = jest.requireActual("react-native"); return { __esModule: true, default: () => <Text>the iPhone setup</Text> }; });
+jest.mock("@/app/(app)/connect", () => { const { Text } = jest.requireActual("react-native"); const { useTrackingExit } = jest.requireActual("@/features/tracking/exit"); return { __esModule: true, default: function AndroidSetup() { const leave = useTrackingExit(); return <Text accessibilityRole="button" onPress={leave}>the Android setup</Text>; } }; });
 jest.mock("@/features/onboarding/SetupGate", () => ({ useSetupGate: () => ({ loading: false, state: mockSaved, refresh: async () => {} }), useOnboardingIntent: () => mockSaved.intent }));
 jest.mock("@/features/onboarding/service", () => ({
   saveProfile: (x: unknown) => mockProfile(x),
@@ -80,6 +87,18 @@ jest.mock("@/features/onboarding/service", () => ({
   createFirstAccount: (x: unknown) => mockAccount(x),
 }));
 jest.mock("@/features/onboarding/phone-verification", () => ({ sendPhoneCode: async () => ({ kind: "unavailable" }), checkPhoneCode: jest.fn(), makePhonePrimary: jest.fn() }));
+const mockGender = jest.fn(async (..._a: unknown[]) => {});
+jest.mock("@/features/profile/gender", () => ({ loadGender: async () => null, saveGender: (...a: unknown[]) => mockGender(...a) }));
+jest.mock("@/features/profile/service", () => ({ getProfile: async () => { throw new Error("offline"); }, saveProfile: jest.fn() }));
+let mockStyleOn = false;
+jest.mock("@/features/pay/launcher", () => ({ showPayButton: () => true }));
+jest.mock("@/api/mobile-api", () => ({ fetchPayConfig: async () => ({ ok: true, appExperience: mockStyleOn }), fetchWallets: async () => ({ ok: true, wallets: [] }) }));
+const mockSaveStyle = jest.fn(async (..._a: unknown[]) => { calls.push("style"); return true; });
+jest.mock("@/features/app-experience/store", () => ({ loadExperience: async () => {}, getExperienceSnapshot: () => ({ account: null }), useExperienceSnapshot: () => ({ saving: false, error: null }), saveAccountExperience: (...a: unknown[]) => mockSaveStyle(...a) }));
+jest.mock("@/features/app-experience/discovery", () => ({ hideDiscovery: jest.fn(), recordDiscovery: jest.fn(async () => {}) }));
+const mockAddWallet = jest.fn(async (..._a: unknown[]) => { calls.push("wallet"); return { ok: true, id: "w1" }; });
+jest.mock("@/features/wallets/actions", () => ({ addWallet: (...a: unknown[]) => mockAddWallet(...a) }));
+jest.mock("@/features/wallets/record", () => ({ recordBalance: async () => { calls.push("balance"); return { ok: true }; } }));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "space-1" }) }));
 jest.mock("@/features/growth/profile", () => ({ loadGrowthProfile: async () => mockGrowth, loadGrowthPresentation: async () => null, saveGrowthProfile: (x: unknown) => mockSaveGrowth(x), markPaywallSeen: () => mockMarkSeen() }));
 jest.mock("@/features/plan/queries", () => ({ loadPlan: async () => ({ plan: mockPlan }), loadCredits: async () => null }));
@@ -88,6 +107,8 @@ jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => mockPlansVi
 
 beforeEach(() => {
   mockStore.clear();
+  mockStyleOn = false;
+  [mockGender, mockSaveStyle, mockAddWallet].forEach((m) => m.mockClear());
   calls.length = 0;
   [mockProfile, mockPhone, mockPrefs, mockIntent, mockComplete, mockAccount, mockMarkSeen, mockSaveGrowth, mockPush].forEach((m) => m.mockClear());
   mockSignUp.mockReset().mockResolvedValue({ ok: true, needsCode: true });
@@ -104,6 +125,17 @@ beforeEach(() => {
 
 const header = (name: string) => waitFor(() => expect(screen.getByRole("header", { name })).toBeTruthy());
 const press = async (name: string) => fireEvent.press(await screen.findByRole("button", { name }));
+/** Leaves nothing queued on the fake clock, or every later test waits for it. */
+const realTimers = async () => {
+  await screen.unmount();
+  await act(async () => { jest.runOnlyPendingTimers(); });
+  jest.useRealTimers();
+};
+const TRACKING = en.tutorials.recording;
+/** Past camp and Automatic Tracking, which is left for later. */
+const fromCamp = async () => { await press("Continue"); await header(TRACKING.journey.title); await press("Skip for now"); };
+/** The last page of setup. */
+const skipWallets = async () => { await header("Add your wallets"); await press("Skip for now"); };
 const offered = () => ({ userId: "u1", answers: { intent: "household" }, selection: { plan: "vip", interval: "monthly" }, source: "recommended", paywallSeen: false, acquisition: {}, analyticsConsent: false });
 
 test("creates the account and asks for the code", async () => {
@@ -332,7 +364,8 @@ test("saves name and money settings, shows camp and finishes without plans", asy
   await header(COPY.preferences.title);
   await press(COPY.preferences.cta);
   await header("Aline, you've reached camp");
-  await press("Continue to my finances");
+  await fromCamp();
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(calls).toEqual(["profile", "phone", "preferences", "complete"]);
   expect(mockPhone).toHaveBeenCalledWith("+250788123456");
@@ -365,24 +398,62 @@ test("shows the plans screen before finishing, keeps a changed choice and marks 
   mockSaved.step = "setup";
   mockGrowth = offered();
   await render(<Setup />);
-  await press(COPY.ready.cta);
-  await header("OneLedger Personal Plus");
+  await fromCamp();
+  await header("OneLedger Personal");
   expect(mockComplete).not.toHaveBeenCalled();
   await press("For a business? See Business");
   await press("Continue with Free");
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(calls).toEqual(["choice", "seen", "complete"]);
   expect(mockSaveGrowth).toHaveBeenCalledWith(expect.objectContaining({ selection: { plan: "business", interval: "yearly" }, source: "explicit" }));
 });
 
-test("opens the Business screen when the account is for a business", async () => {
+test("the plans open on Personal even when the account is for a business", async () => {
   mockSaved.step = "setup";
   mockSaved.intent = "business";
   mockGrowth = null;
   await render(<Setup />);
-  await press(COPY.ready.cta);
-  await header("OneLedger Business");
-  expect(screen.getByRole("button", { name: "See the personal plans" })).toBeTruthy();
+  await fromCamp();
+  await header("OneLedger Personal");
+  expect(screen.getByRole("button", { name: "For a business? See Business" })).toBeTruthy();
+});
+
+test("asks for the style and theme, then the plans, then the wallets, and only then opens the app", async () => {
+  mockStyleOn = true;
+  mockSaved.step = "setup";
+  mockGrowth = { ...offered(), answers: { intent: "household", providers: ["mtn_momo", "airtel_money"] } };
+  await render(<Setup />);
+  await fromCamp();
+  await header("How should OneLedger look?");
+  await fireEvent.press(screen.getByRole("radio", { name: "Minimal" }));
+  await press("Start with Minimal");
+  await header("OneLedger Personal");
+  expect(mockSaveStyle).toHaveBeenCalledWith("u1", "express");
+  await press("Continue with Free");
+  await header("Add your wallets");
+  expect(mockComplete).not.toHaveBeenCalled();
+  await fireEvent.changeText(await screen.findByLabelText("MTN MoMo balance now (RWF)"), "1000");
+  await fireEvent.changeText(screen.getByLabelText("Airtel Money balance now (RWF)"), "2000");
+  await press("Save my wallets");
+  await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+  expect(calls).toEqual(["style", "seen", "wallet", "balance", "wallet", "balance", "complete"]);
+  // Nothing is left to ask once the app opens.
+  expect(takeAfterSetupRoute()).toBeNull();
+});
+
+test("asks Male or Female beside the name, saves the answer, and never needs one", async () => {
+  await render(<Setup />);
+  await header(COPY.name.title);
+  await fireEvent.changeText(screen.getByLabelText("First name"), "Yves");
+  expect(screen.getByRole("button", { name: COPY.name.cta }).props.accessibilityState.disabled).toBe(false);
+  expect(screen.getByRole("radio", { name: "Female" })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("radio", { name: "Male" }));
+  mockGender.mockRejectedValueOnce(new Error("offline"));
+  await press(COPY.name.cta);
+  // A gender that couldn't be saved holds nobody back.
+  await header(COPY.phone.title);
+  expect(mockGender).toHaveBeenCalledWith("u1", "male");
 });
 
 test("never shows plans while they cannot be bought", async () => {
@@ -391,7 +462,8 @@ test("never shows plans while they cannot be bought", async () => {
   mockGrowth = offered();
   await render(<Setup />);
   await header("You've reached camp");
-  await press("Continue to my finances");
+  await fromCamp();
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(screen.queryByRole("header", { name: /^OneLedger/ })).toBeNull();
   expect(mockMarkSeen).not.toHaveBeenCalled();
@@ -402,10 +474,11 @@ test("subscribing inside setup finishes setup once", async () => {
   mockSaved.step = "setup";
   mockGrowth = offered();
   await render(<Setup />);
-  await press(COPY.ready.cta);
-  await header("OneLedger Personal Plus");
-  await press("Continue with Personal Plus");
-  await press("Subscribe to Personal Plus");
+  await fromCamp();
+  await header("OneLedger Personal");
+  await press("Continue with Personal");
+  await press("Subscribe to Personal");
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(store.purchase).toHaveBeenCalledTimes(1);
   expect(mockMarkSeen).toHaveBeenCalledTimes(1);
@@ -417,21 +490,91 @@ test("never shows plans to a paid Space", async () => {
   mockGrowth = offered();
   mockPlan = "household";
   await render(<Setup />);
-  await press("Continue to my finances");
+  await fromCamp();
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(mockMarkSeen).not.toHaveBeenCalled();
 });
 
-test("adds the MTN account first when recording is chosen, then opens the connect screen", async () => {
-  mockSaved.step = "setup";
-  mockHasAccount.mockResolvedValue(false);
-  await render(<Setup />);
-  await press("Set up automatic recording");
-  await header("Which account are your messages for?");
-  await press("Add account and continue");
-  await waitFor(() => expect(mockComplete).toHaveBeenCalled());
-  expect(mockAccount).toHaveBeenCalledWith({ name: "MTN MoMo (Primary)", provider: "mtn_momo", currency: "RWF" });
-  expect(takeAfterSetupRoute()).toMatch(/^\/(shortcuts|connect)$/);
+describe("Automatic Tracking in setup", () => {
+  beforeEach(() => { mockSaved.step = "setup"; });
+
+  test("comes right after camp and can be skipped, and Home then goes on from there", async () => {
+    await render(<Setup />);
+    await fromCamp();
+    await skipWallets();
+    await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+    expect(takeAfterSetupRoute()).toBeNull();
+    // The pictures were shown here, so Home offers the setup itself.
+    expect(readGuides(mockStore.get(guideStorageKey("u1"))!).progress.recording?.status).toBe("completed");
+  });
+
+  test("asks for the MTN account first when there is none, then opens the real setup", async () => {
+    mockHasAccount.mockResolvedValue(false);
+    await render(<Setup />);
+    await press("Continue");
+    await press(TRACKING.setUp);
+    await header("Which account are your messages for?");
+    await press("Add account and continue");
+    expect(await screen.findByText("the iPhone setup")).toBeTruthy();
+    expect(mockAccount).toHaveBeenCalledWith({ name: "MTN MoMo (Primary)", provider: "mtn_momo", currency: "RWF" });
+    expect(mockComplete).not.toHaveBeenCalled();
+  });
+
+  test("the setup can be left half way, with Back or Skip", async () => {
+    await render(<Setup />);
+    await press("Continue");
+    await press(TRACKING.setUp);
+    expect(await screen.findByText("the iPhone setup")).toBeTruthy();
+    await press("Back");
+    await press(TRACKING.setUp);
+    await screen.findByText("the iPhone setup");
+    await press("Skip for now");
+    await header("Add your wallets");
+  });
+
+  test("goes on once the last step is done, and says only a real message proves it", async () => {
+    await render(<Setup />);
+    await press("Continue");
+    await press(TRACKING.setUp);
+    await screen.findByText("the iPhone setup");
+    await act(async () => { await saveIosDeviceCredentialId("device"); await saveIosSetupDone("device"); });
+    await header(en.connect.iphone.allSet);
+    expect(screen.queryByText("the iPhone setup")).toBeNull();
+    expect(screen.getByText(en.connect.iphone.completeDetail)).toBeTruthy();
+    await press("Continue");
+    await header("Add your wallets");
+    // Back to the step: nothing is left to set up.
+    await press("Back");
+    await header(TRACKING.journey.title);
+    await screen.findByRole("button", { name: "Continue" });
+    expect(screen.queryByRole("button", { name: TRACKING.setUp })).toBeNull();
+  });
+
+  test("reopens on the check that was under way when iOS closed the app", async () => {
+    await savePendingCheck({ sessionId: "s1", expiresAtIso: new Date(Date.now() + 60000).toISOString() });
+    await render(<Setup />);
+    expect(await screen.findByText("the iPhone setup")).toBeTruthy();
+  });
+
+  test("opens the Android setup on Android, whose own buttons lead on", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    try {
+      await render(<Setup />);
+      await press("Continue");
+      await press(TRACKING.setUp);
+      await press("the Android setup");
+      await header("Add your wallets");
+    } finally { jest.restoreAllMocks(); }
+  });
+
+  test("says so when the accounts cannot be checked", async () => {
+    mockHasAccount.mockResolvedValue(null);
+    await render(<Setup />);
+    await press("Continue");
+    await press(TRACKING.setUp);
+    expect(await screen.findByText(en.setup.accountsUnchecked)).toBeTruthy();
+  });
 });
 
 test("offers the number again after closing the app, and it can be left for later", async () => {
@@ -492,4 +635,24 @@ test("in French, leaving setup is asked in French", async () => {
   expect(alert).toHaveBeenCalledWith(fr.setup.leaveTitle, fr.setup.leaveMessage, expect.any(Array));
   expect((alert.mock.calls[0][2] as { text: string }[]).map((b) => b.text)).toEqual([fr.setup.stay, fr.setup.leave]);
   alert.mockRestore();
+});
+
+// Last in the file: it runs on a fake clock, which React's queue doesn't fully leave behind.
+test("the X on the plans goes on to the wallets, not into the app", async () => {
+  mockSaved.step = "setup";
+  mockGrowth = offered();
+  jest.useFakeTimers();
+  try {
+    await render(<Setup />);
+    await header("You've reached camp");
+    const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Skip for now" }));
+    await wait(0);
+    // The X is there at once, setup included.
+    await fireEvent.press(screen.getByRole("button", { name: "Close plans" }));
+    await wait(0);
+    expect(screen.getByRole("header", { name: "Add your wallets" })).toBeTruthy();
+    expect(mockComplete).not.toHaveBeenCalled();
+  } finally { await realTimers(); }
 });

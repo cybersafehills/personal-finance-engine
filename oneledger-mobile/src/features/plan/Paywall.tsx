@@ -20,12 +20,14 @@ import { SUBSCRIPTIONS_PAGE, subscriptionDisclosure } from "@/features/plan/disc
 import { CurrentPlanDetails } from "@/features/plan/CurrentPlanDetails";
 import { PageFade, PAGE_FADE } from "@/features/plan/PageFade";
 import { PlanIncludes } from "@/features/plan/PlanIncludes";
+import { HandHint } from "@/features/app-experience/HandHint";
+import { useDrag } from "@/motion/useDrag";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
 import { formatUsd, intervalFor, offeredIntervals, PLANS, priceUsdCents, type Interval, type PlanId } from "@/features/plan/catalog";
 import { loadPlan, loadCredits } from "@/features/plan/queries";
-import { useOnboardingIntent } from "@/features/onboarding/SetupGate";
+import { FIRST_BALANCE_ROUTE } from "@/features/onboarding/after-setup";
 import { PLAN_ROOM } from "@/features/plan/rooms";
-import { PERSONAL_PLANS } from "@/features/plan/family";
+import { familyOf, PERSONAL_PLANS } from "@/features/plan/family";
 import { TrialStarted, TrialTimeline } from "@/features/plan/TrialScreens";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
@@ -35,7 +37,7 @@ import { LightPaletteScope, makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { useMessages } from "@/i18n";
 import { useMotionReduced } from "@/motion/preferences";
-import { curve, duration } from "@/motion/tokens";
+import { curve, duration, gesture } from "@/motion/tokens";
 import { fullDateTime as formatFullDateTime, intervalLabel, intervalNote, intervalUnit, tierLabel as planLabel } from "@/features/plan/words";
 
 /** Height of everything on the plans screen except the mascot box, at ordinary text size. */
@@ -47,8 +49,8 @@ const listPrice = (plan: PlanId, interval: Interval): string => {
   return cents === null ? "—" : formatUsd(cents);
 };
 
-/** Set when the screen is the last step of setup: what the account is for, and where to go next. */
-export type InSetup = { intent: string | null; onBack(): void; onDone(): Promise<string | null> };
+/** Set when the screen is a step of setup: where to go back to, and what comes next. */
+export type InSetup = { onBack(): void; onDone(): Promise<string | null> };
 
 /**
  * The plans screen. Every price, trial and purchase comes from the store (billing.ts); the server
@@ -58,6 +60,9 @@ export type InSetup = { intent: string | null; onBack(): void; onDone(): Promise
 const SWITCH = duration.expressive;
 const SOFT = Easing.bezier(...curve.enter);
 
+/** How far a finger slides across the page before it moves to the next plan. */
+const PAGE_SLIDE = 40;
+
 /** The plan rooms are pale in night mode too: the screen always draws in the light palette. */
 export function Paywall({ setup }: { setup?: InSetup }) {
   return <LightPaletteScope><PlanRooms setup={setup} /></LightPaletteScope>;
@@ -66,9 +71,7 @@ export function Paywall({ setup }: { setup?: InSetup }) {
 function PlanRooms({ setup }: { setup?: InSetup }) {
   const params = useLocalSearchParams();
   const context = setup ? "onboarding" : paywallContext(params.context);
-  const savedIntent = useOnboardingIntent();
-  const intent = setup?.intent ?? savedIntent;
-  const activationRoute = params.activation === "android_tracking" ? "/connect" : params.activation === "ios_tracking" ? "/shortcuts" : "/";
+  const activationRoute = params.activation === "android_tracking" ? "/connect" : params.activation === "ios_tracking" ? "/shortcuts" : params.activation === "first_balance" ? FIRST_BALANCE_ROUTE : "/";
   const [presentation, setPresentation] = useState<GrowthPresentation | null>(null);
   const [growth, setGrowth] = useState<GrowthProfile | null>(null);
   const [policyNotice, setPolicyNotice] = useState<string | null>(null);
@@ -88,8 +91,11 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   const tileRoom = short ? usableHeight * 0.19 : Math.max(usableHeight * 0.19, Math.min(usableHeight * 0.26, usableHeight - BESIDE_TILE));
   const tileSize = Math.round(Math.min(frameWidth * 0.6, tileRoom));
   const { activeId, active } = useActiveSpace();
-  const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" || intent === "business" ? "business" : "vip");
+  const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" && context !== "onboarding" ? "business" : "personal");
   const [interval, setInterval] = useState<Interval>("yearly");
+  /** The plan the hand points to while it shows; any slide of the page ends it for good. */
+  const [hintFor, setHintFor] = useState<string | null>(null);
+  const [hintDone, setHintDone] = useState(false);
   const [sheet, setSheet] = useState<"current" | "selection" | "billing" | null>(null);
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
   const setLinkError = (text: string | null) => setNotice(text ? { text, bad: true } : null);
@@ -156,21 +162,15 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
       if (cancelled || !profile) return;
       setGrowth(profile); setPresentation(assigned);
       if (assigned) trackGrowth("experiment_exposed", { experiment: "paywall_intro", variant: assigned.variant, configuration: `cfg_${assigned.id.replaceAll("-", "")}`, context }, `exposure-${assigned.id}`);
-      const known = intent ?? profile.answers.intent ?? null;
-      if (!selectionChanged.current && context !== "onboarding" && context !== "marketing" && known === "business") setSelected("business");
-      if (!selectionChanged.current && (context === "onboarding" || context === "marketing")) {
+      // It always opens on Personal. A saved plan they picked themselves only keeps how often to pay.
+      if (!selectionChanged.current && (context === "onboarding" || context === "marketing") && profile.source === "explicit") {
         const resolved = resolveSelection({ explicit: profile.selection, marketing: null, answers: profile.answers });
-        // What the account is for decides which screen opens, unless they picked a plan themselves.
-        const chosen = profile.source === "explicit" ? resolved.plan
-          : known === "business" ? "business" : known && resolved.plan === "business" ? "vip" : resolved.plan;
-        setSelected(chosen);
-        // A saved suggestion is not a choice of how often to pay: yearly stays the default.
-        setInterval(profile.source === "recommended" ? "yearly" : resolved.interval);
+        setInterval(intervalFor("personal", resolved.interval));
       }
     }).catch(() => {});
     trackGrowth("paywall_viewed", { context }, `paywall-${context}-${Date.now()}`);
     return () => { cancelled = true; };
-  }, [context, activeId, intent]);
+  }, [context, activeId]);
   const closePlans = useCallback(async () => {
     if (selectionChanged.current && growth && (growth.selection?.plan !== selected || growth.selection?.interval !== interval)) {
       await saveGrowthProfile({ ...growth, selection: { plan: selected, interval }, source: "explicit" }).catch(() => {});
@@ -205,6 +205,18 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
     try { await Linking.openURL(`${config.apiBaseUrl}/legal/${path}`); }
     catch { setLinkError(w.openFailed); }
   }
+  // The page slides between plans of the same family, like the pictures above it.
+  const family = familyOf(selected);
+  const slide = useDrag({
+    claim: (dx, dy) => Math.abs(dx) > gesture.dragSlop && Math.abs(dx) > Math.abs(dy) * 1.5,
+    onStart: () => setHintDone(true),
+    onMove: () => {},
+    onEnd: ({ dx }) => {
+      if (Math.abs(dx) < PAGE_SLIDE) return;
+      const next = family[family.indexOf(selected) + (dx < 0 ? 1 : -1)];
+      if (next) choosePlan(next);
+    },
+  });
   const { room, ink } = PLAN_ROOM[selected];
   // Moving between plans: the room colour blends across, and the new plan's list slides in from the side it came from.
   const reduced = useMotionReduced();
@@ -258,6 +270,7 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
       <View style={styles.header}>
         {onTimeline
           ? <Pressable accessibilityRole="button" accessibilityLabel={w.backToChoice} onPress={() => setStep({ name: "choose" })} style={[styles.close, pill]}><Feather name="arrow-left" size={22} color={colors.textPrimary}/></Pressable>
+          // The X is there from the start in every context, setup included.
           : <Pressable accessibilityRole="button" accessibilityLabel={w.close} onPress={() => void closePlans()} style={[styles.close, pill]}><Feather name="x" size={22} color={colors.textPrimary}/></Pressable>}
         {step.name === "choose" ? <Pressable accessibilityRole="button" accessibilityLabel={w.viewCurrent} onPress={() => setSheet("current")} style={[styles.current, pill]}><Text variant="label">{w.yourPlan}</Text></Pressable> : null}
       </View>
@@ -266,12 +279,14 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
         : <>
       <View style={styles.scroll}>
       <ScrollView testID="paywall-details-scroll" style={styles.scroll} contentContainerStyle={[styles.body, pinPrices && styles.bodyUnderFade]} scrollEnabled nestedScrollEnabled showsVerticalScrollIndicator>
-        <PlanCardCarousel selected={selected} onSelect={choosePlan} width={frameWidth} tileSize={tileSize}/>
-        <Pressable accessibilityRole="button" onPress={() => choosePlan(selected === "business" ? PERSONAL_PLANS[1] : "business")} hitSlop={6} style={styles.other}><Text variant="caption" style={[styles.otherText, { color: colors[ink] }]}>{selected === "business" ? w.toPersonal : w.toBusiness}</Text></Pressable>
+        <PlanCardCarousel selected={selected} onSelect={choosePlan} width={frameWidth} tileSize={tileSize} swipeHint={context === "onboarding" && !hintDone} onHint={setHintFor}/>
+        <View testID="paywall-page" style={styles.page} {...slide}>
+        <Pressable accessibilityRole="button" onPress={() => choosePlan(selected === "business" ? PERSONAL_PLANS[0] : "business")} hitSlop={6} style={styles.other}><Text variant="caption" style={[styles.otherText, { color: colors[ink] }]}>{selected === "business" ? w.toPersonal : w.toBusiness}</Text></Pressable>
         {offerTrial ? <Text variant="caption" color="textSecondary" style={styles.center}>{w.tryFreeFor(offer.trialDays ?? 0)}</Text> : null}
         {growth && (context === "onboarding" || context === "marketing") && resolveSelection({ explicit: growth.selection, marketing: null, answers: growth.answers }).plan === selected ? <View style={styles.pitch}><Text variant="bodyStrong">{presentation?.variant === "value" ? w.nextStepValue : w.nextStep}</Text><Text color="textSecondary">{resolveSelection({ explicit: growth.selection, marketing: null, answers: growth.answers }).reason}</Text></View> : null}
         {policyNotice ? <Text accessibilityLiveRegion="polite" style={styles.center}>{policyNotice}</Text> : null}
         <Animated.View key={selected} entering={slideIn}><PlanIncludes plan={selected}/></Animated.View>
+        </View>
         {pinPrices ? null : <View style={styles.scrolled}>{choices}{links}</View>}
       </ScrollView>
       {pinPrices ? <Animated.View key={room} entering={blend(true)} exiting={blend(false)} pointerEvents="none" style={StyleSheet.absoluteFill}><PageFade color={colors[room]}/></Animated.View> : null}
@@ -285,6 +300,8 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
         {pinPrices ? links : null}
         {notice ? <Text variant="caption" color={notice.bad ? "danger" : "textPrimary"} accessibilityRole="alert" style={styles.center}>{notice.text}</Text> : null}
       </View>
+      {/* At the page's right edge, halfway down, so it never covers the pictures. */}
+      {hintFor && !hintDone ? <View testID="paywall-swipe-hint" pointerEvents="none" style={styles.hint}><HandHint gesture="swipe" label={words.carousel.swipeHint(hintFor)} onDark={false} style={styles.hintHand}/></View> : null}
         </>}
     </View>
     <DynamicSheet visible={sheet !== null} onClose={() => setSheet(null)} expandable={sheet === "current"} contentStyle={styles.sheetContent}>
@@ -325,6 +342,9 @@ const useStyles = makeStyles(c => StyleSheet.create({
   close: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   current: { minHeight: 44, paddingHorizontal: 16, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   scroll: { flex: 1 }, body: { paddingTop: 4, paddingBottom: 12, gap: 6, flexGrow: 1 },
+  page: { gap: 6 },
+  hint: { ...StyleSheet.absoluteFill, alignItems: "flex-end", justifyContent: "center", zIndex: 2 },
+  hintHand: { position: "relative", alignItems: "flex-end", marginRight: 12 },
   pitch: { paddingHorizontal: 20, gap: 2 },
   other: { alignSelf: "center", paddingHorizontal: 12, paddingVertical: 4 },
   otherText: { fontFamily: fonts.semibold, textDecorationLine: "underline" },

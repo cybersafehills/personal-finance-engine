@@ -1,15 +1,20 @@
 import { useCallback } from "react";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { View } from "react-native";
 import { supabase } from "@/api/supabase";
 import { Button, Card, Text } from "@/components/ds";
 import { DismissButton } from "@/features/banners/DismissButton";
 import { useDismissed } from "@/features/banners/useDismissed";
+import { useShownFor } from "@/features/banners/useShownFor";
+import { usePromptsQuiet } from "@/features/prompts/prompt-queue";
 import { useQuery } from "@/hooks/useQuery";
 import { lookup, useMessages } from "@/i18n/messages";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { loadGrowthProfile } from "./profile";
 import { activationTasks } from "../../../../web/shared/growth-profile";
+
+/** The next steps stay on Home for one minute of being seen, then leave for good. */
+export const NEXT_STEPS_MS = 60_000;
 
 export function GrowthHomeCard() {
   const { activeId } = useActiveSpace();
@@ -30,6 +35,10 @@ export function GrowthHomeCard() {
     return activationTasks(profile.answers, { wallets: counts[0].count ?? 0, transactions: counts[1].count ?? 0, budgets: counts[2].count ?? 0, goals: counts[3].count ?? 0 });
   }, [activeId]);
   const { data } = useQuery(load);
+  // Only time the person could see it counts: Home in front, with nothing over it.
+  const focused = useIsFocused();
+  const quiet = usePromptsQuiet();
+  useShownFor("growth-next-steps", NEXT_STEPS_MS, !hidden && !!data?.length && focused && quiet, dismiss);
   if (hidden || !data?.length) return null;
   return <Card style={{ gap: 12 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

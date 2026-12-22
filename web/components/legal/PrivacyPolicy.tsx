@@ -9,7 +9,7 @@ import { LegalPage, LegalSection, legalList, legalBody, legalLink, PrivacyEmail 
 // source of truth for the wording; docs/policy-compliance/ maps it to the
 // store forms. Change what is collected => change this text in the same PR.
 
-export const PRIVACY_LAST_UPDATED = "16 December 2026";
+export const PRIVACY_LAST_UPDATED = "21 December 2026";
 
 export function PrivacyPolicy() {
   return (
@@ -31,7 +31,16 @@ export function PrivacyPolicy() {
           <li>
             <strong>Account:</strong> your email address, password (stored only
             in protected form), two-step verification settings, display name,
-            preferences and, if you add one, a profile photo.
+            preferences, the avatar or sticker you choose and, if you add one, a
+            profile photo.
+          </li>
+          <li>
+            <strong>Gender (optional):</strong> in the phone apps you can tell
+            us you are male or female, during setup or in Profile, or leave it
+            blank. We use it only to choose an automatic avatar and which
+            stickers to offer you. We do not use it for pricing, limits, offers
+            or eligibility, and it is not shown to other users. You can change
+            or clear it in Profile.
           </li>
           <li>
             <strong>Mobile number (optional):</strong> if you add one, we store
@@ -100,6 +109,14 @@ export function PrivacyPolicy() {
             for help, and, if you join the waitlist, your email address and your
             answers to its questions.
           </li>
+          <li>
+            <strong>Advertising enquiries:</strong> if you ask about advertising
+            with us, on the OneLedger or CyberSafeHills website, your company,
+            name, email address, type of organisation and whether you want the
+            pricing catalogue, plus any phone number, website and message you
+            add. If we invite you to prepare an ad, we also keep the text,
+            links, logo and images you submit, and our review notes.
+          </li>
         </ul>
         <p className={legalBody}>
           Some of this is about other people, for example the sender named in a
@@ -117,6 +134,10 @@ export function PrivacyPolicy() {
         <ul className={legalList}>
           <li>To run your account and show your records, budgets and reports.</li>
           <li>To recognise, categorise and match transactions.</li>
+          <li>
+            To choose an automatic avatar and the stickers we offer you, if you
+            give your gender.
+          </li>
           <li>To send the alerts and emails you ask for, and account notices.</li>
           <li>To keep the service secure, prevent abuse and fix problems.</li>
           <li>
@@ -130,6 +151,10 @@ export function PrivacyPolicy() {
           <li>
             To confirm a subscription with Apple, give the right Space its plan,
             and handle renewals, refunds and payment problems.
+          </li>
+          <li>
+            To answer advertising enquiries, and to prepare, review and show the
+            ads companies submit.
           </li>
           <li>To answer you, and to meet legal obligations.</li>
         </ul>
@@ -294,6 +319,12 @@ export function PrivacyPolicy() {
           the reason you gave, support correspondence, and anything the law
           requires us to keep. Copies can remain in our providers&rsquo; backups
           until they are overwritten.
+        </p>
+        <p className={legalBody}>
+          We keep advertising enquiries while we deal with them and for as long
+          as we need a record of our dealings with you. You can ask us to delete
+          yours sooner. Images uploaded for an ad are stored at public web
+          addresses, so please do not include anything confidential.
         </p>
       </LegalSection>
 

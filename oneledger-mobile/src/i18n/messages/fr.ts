@@ -8,6 +8,8 @@ import spaces from "../areas/spaces";
 import growth from "../areas/growth";
 import recurring from "../areas/recurring";
 import balance from "../areas/balance";
+import quickActions from "../areas/quickActions";
+import tutorials from "../areas/tutorials";
 import { COMPANY_NAME } from "../../../../web/shared/company";
 import type { Messages } from "./en";
 
@@ -29,6 +31,8 @@ const fr: Messages = {
   growth: growth.fr,
   recurring: recurring.fr,
   balance: balance.fr,
+  quickActions: quickActions.fr,
+  tutorials: tutorials.fr,
   common: {
     companyLine: `OneLedger est un produit de ${COMPANY_NAME}.`,
     back: "Retour",
@@ -77,7 +81,7 @@ const fr: Messages = {
     phone: { title: "Ajoutez votre numéro de mobile", sub: "Il complète votre profil. Il n'active pas l'enregistrement automatique.", cta: "Enregistrer mon numéro", skip: "Plus tard" },
     preferences: { title: "Comment afficher votre argent\u00a0?", sub: "Réglé selon votre pays. Modifiez ce qui ne convient pas.", cta: "C'est correct" },
     lock: { title: "Rien que pour vos yeux", sub: "Demander votre visage, votre empreinte ou votre code à l'ouverture de OneLedger.", cta: "Activer le verrouillage", skip: "Pas maintenant" },
-    ready: { title: "Vous voilà au camp", sub: "Votre profil pour l'instant. L'enregistrement automatique peut attendre.", cta: "Voir les formules" },
+    ready: { title: "Vous voilà au camp", sub: "Voici votre profil pour l'instant.", cta: "Voir les formules" },
     plans: { title: "Choisissez jusqu'où grimper", sub: "Prix catalogue. Le paiement n'est pas encore disponible\u00a0: rien n'est facturé.", cta: "Accéder à mes finances" },
   },
 
@@ -239,6 +243,12 @@ const fr: Messages = {
     codeFailed: "Nous n'avons pas pu vérifier ce code. Réessayez.",
   },
 
+  notFound: {
+    title: "Cette page n’existe pas",
+    body: "Elle a peut-être été déplacée, ou elle demande une version plus récente de l’application. Vos données sont en sécurité.",
+    home: "Aller à l’Accueil",
+  },
+
   setup: {
     nameHint: "Saisissez votre prénom pour continuer.",
     leaveTitle: "Quitter la configuration\u00a0?",
@@ -259,13 +269,12 @@ const fr: Messages = {
     lockFailed: "Le verrouillage n'a pas été activé. Réessayez, ou choisissez Pas maintenant.",
     readyTitle: (name) => `${name}, vous voilà au camp`,
     continueToFinances: "Accéder à mes finances",
-    setUpRecording: "Configurer l'enregistrement automatique",
     usingItFor: "Utilisation",
     appLock: "Verrouillage",
     on: "Activé",
     off: "Désactivé",
     accountTitle: "Pour quel compte sont vos messages\u00a0?",
-    accountSub: "L'enregistrement automatique lit les messages MTN MoMo en RWF. Ajoutez ce compte maintenant\u00a0; les autres pourront suivre.",
+    accountSub: "Le suivi automatique lit les messages MTN MoMo en RWF. Ajoutez ce compte maintenant\u00a0; les autres pourront suivre.",
     addAccount: "Ajouter le compte et continuer",
     skipForNow: "Passer pour l'instant",
     accountName: "Nom du compte",
@@ -580,6 +589,7 @@ const fr: Messages = {
       retry: (plan) => `Recharger l'illustration ${plan}`,
       reload: "Recharger l'image",
       show: (plan) => `Afficher ${plan}`,
+      swipeHint: (plan) => `Glissez pour voir ${plan}`,
     },
     paywall: {
       screenTitle: "Formules",

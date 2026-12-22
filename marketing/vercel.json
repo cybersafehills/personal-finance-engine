@@ -145,6 +145,16 @@
       "permanent": false
     },
     {
+      "source": "/advertiser",
+      "destination": "https://app.oneledger.me/advertiser",
+      "permanent": false
+    },
+    {
+      "source": "/advertiser/:path*",
+      "destination": "https://app.oneledger.me/advertiser/:path*",
+      "permanent": false
+    },
+    {
       "source": "/join",
       "destination": "https://app.oneledger.me/join",
       "permanent": false

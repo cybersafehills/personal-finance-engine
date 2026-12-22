@@ -10,6 +10,10 @@ jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("expo-linking", () => ({ openURL: jest.fn(() => Promise.resolve(true)) }));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "space-1" }) }));
 jest.mock("@/api/mobile-api", () => ({ fetchWallets: () => mockWallets() }));
+jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => true }));
+const mockSaid = jest.fn(), mockPlan = jest.fn();
+jest.mock("@/features/growth/profile", () => ({ loadGrowthProfile: async () => ({ answers: { providers: mockSaid() } }) }));
+jest.mock("@/features/plan/queries", () => ({ loadPlan: async () => ({ plan: mockPlan() }) }));
 jest.mock("@/features/wallets/record", () => ({ recordBalance: (p: unknown) => mockRecord(p) }));
 jest.mock("@/features/wallets/actions", () => ({ addWallet: (p: unknown) => mockAdd(p) }));
 
@@ -21,6 +25,8 @@ beforeEach(() => {
   resetRouterMock();
   setParams({});
   mockWallets.mockReset().mockResolvedValue({ ok: true, workspaceId: "space-1", wallets: [momo] });
+  mockSaid.mockReset().mockReturnValue([]);
+  mockPlan.mockReset().mockReturnValue("personal_plus");
   mockRecord.mockReset().mockResolvedValue({ ok: true });
   mockAdd.mockReset().mockResolvedValue({ ok: true, id: "new-wallet" });
   (Linking.openURL as jest.Mock).mockClear();
@@ -51,30 +57,89 @@ it("rejects an amount that isn't a plain number and saves nothing", async () => 
   expect(mockRecord).not.toHaveBeenCalled();
 });
 
+const noWallets = () => mockWallets.mockResolvedValue({ ok: true, workspaceId: "space-1", wallets: [] });
+const chip = (name: string) => screen.findByRole("button", { name: new RegExp(`^${name}(, selected)?$`) });
+
 it("adds a wallet first when there is none, and never twice on a retry", async () => {
-  mockWallets.mockResolvedValue({ ok: true, workspaceId: "space-1", wallets: [] });
+  noWallets();
   mockRecord.mockResolvedValueOnce({ ok: false, message: "Couldn't save your balance. Check your connection and try again." });
   await render(<SetBalance />);
-  await screen.findByText("Which wallet is it?");
-  await fireEvent.changeText(screen.getByLabelText("Your balance now (RWF)"), "12000");
-  await fireEvent.press(screen.getByRole("button", { name: "Save my balance" }));
+  await screen.findByText("Which wallets do you use?");
+  await fireEvent.changeText(screen.getByLabelText("MTN MoMo balance now (RWF)"), "12000");
+  await fireEvent.press(screen.getByRole("button", { name: "Save my wallet" }));
   expect(await screen.findByText("Couldn't save your balance. Check your connection and try again.")).toBeTruthy();
   expect(mockAdd).toHaveBeenCalledWith({ name: "MTN MoMo", provider: "mtn_momo", currency: "RWF" });
-  await fireEvent.press(screen.getByRole("button", { name: "Save my balance" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Save my wallet" }));
   await waitFor(() => expect(mockRecord).toHaveBeenLastCalledWith({ accountId: "new-wallet", amountMinor: 12000n }));
   expect(mockAdd).toHaveBeenCalledTimes(1);
-  expect(router.back).toHaveBeenCalled();
+  await waitFor(() => expect(router.back).toHaveBeenCalled());
 });
 
 it("shows why a wallet couldn't be added", async () => {
-  mockWallets.mockResolvedValue({ ok: true, workspaceId: "space-1", wallets: [] });
+  noWallets();
   mockAdd.mockResolvedValue({ ok: false, message: "Couldn't add this wallet." });
   await render(<SetBalance />);
-  await screen.findByText("Which wallet is it?");
-  await fireEvent.changeText(screen.getByLabelText("Your balance now (RWF)"), "12000");
-  await fireEvent.press(screen.getByRole("button", { name: "Save my balance" }));
+  await screen.findByText("Which wallets do you use?");
+  await fireEvent.changeText(screen.getByLabelText("MTN MoMo balance now (RWF)"), "12000");
+  await fireEvent.press(screen.getByRole("button", { name: "Save my wallet" }));
   expect(await screen.findByText("Couldn't add this wallet.")).toBeTruthy();
   expect(mockRecord).not.toHaveBeenCalled();
+});
+
+it("adds Airtel Money with its amount when Airtel is tapped", async () => {
+  noWallets();
+  await render(<SetBalance />);
+  await fireEvent.press(await chip("MTN MoMo"));
+  await fireEvent.press(await chip("Airtel Money"));
+  expect(screen.queryByLabelText("MTN MoMo balance now (RWF)")).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText("Airtel Money balance now (RWF)"), "4,500");
+  await fireEvent.press(screen.getByRole("button", { name: "Save my wallet" }));
+  await waitFor(() => expect(mockRecord).toHaveBeenCalledWith({ accountId: "new-wallet", amountMinor: 4500n }));
+  expect(mockAdd.mock.calls).toEqual([[{ name: "Airtel Money", provider: "airtel_money", currency: "RWF" }]]);
+});
+
+it("asks a new person to finish every wallet they said they use, the bank included", async () => {
+  setParams({ first: "1" });
+  noWallets();
+  mockSaid.mockReturnValue(["mtn_momo", "airtel_money", "bank"]);
+  mockAdd.mockImplementation(async (w: { provider: string }) => ({ ok: true, id: `id-${w.provider}` }));
+  await render(<SetBalance />);
+  await fireEvent.changeText(await screen.findByLabelText("MTN MoMo balance now (RWF)"), "1000");
+  await fireEvent.changeText(screen.getByLabelText("Airtel Money balance now (RWF)"), "2000");
+  await fireEvent.changeText(screen.getByLabelText("Bank name"), "Bank of Kigali");
+  // Left empty: the bank is added and its balance can come later.
+  await fireEvent.press(screen.getByRole("button", { name: "Save my wallets" }));
+  await waitFor(() => expect(router.back).toHaveBeenCalled());
+  expect(mockAdd.mock.calls.map(([w]) => [w.provider, w.name])).toEqual([["mtn_momo", "MTN MoMo"], ["airtel_money", "Airtel Money"], ["bank", "Bank of Kigali"]]);
+  expect(mockRecord.mock.calls.map(([r]) => r)).toEqual([{ accountId: "id-mtn_momo", amountMinor: 1000n }, { accountId: "id-airtel_money", amountMinor: 2000n }]);
+});
+
+it("on Free, says one wallet is kept before saving, keeps it, and offers the plans for the rest", async () => {
+  setParams({ first: "1" });
+  noWallets();
+  mockPlan.mockReturnValue("free");
+  mockSaid.mockReturnValue(["mtn_momo", "airtel_money"]);
+  mockAdd.mockImplementation(async (w: { provider: string }) => (w.provider === "mtn_momo" ? { ok: true, id: "momo" } : { ok: false, planLimit: true, message: "Your plan includes up to 1 wallet." }));
+  await render(<SetBalance />);
+  expect(await screen.findByText(/The Free plan keeps 1 wallet. We'll add MTN MoMo first/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText("MTN MoMo balance now (RWF)"), "1000");
+  await fireEvent.press(screen.getByRole("button", { name: "Save my wallets" }));
+  expect(await screen.findByText("Your plan includes up to 1 wallet.")).toBeTruthy();
+  expect(mockRecord).toHaveBeenCalledWith({ accountId: "momo", amountMinor: 1000n });
+  expect(router.back).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("button", { name: "See plans" }));
+  expect(router.push).toHaveBeenCalledWith("/plan-billing");
+  await fireEvent.press(screen.getByRole("button", { name: "Continue with what I have" }));
+  expect(router.back).toHaveBeenCalled();
+});
+
+it("adds another wallet beside the one already there", async () => {
+  await render(<SetBalance />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Add another wallet" }));
+  await fireEvent.press(await chip("Airtel Money"));
+  await fireEvent.press(screen.getByRole("button", { name: "Save my wallet" }));
+  await waitFor(() => expect(mockAdd).toHaveBeenCalledWith({ name: "Airtel Money", provider: "airtel_money", currency: "RWF" }));
+  expect(mockAdd).toHaveBeenCalledTimes(1);
 });
 
 it("fills in the named wallet, in its own currency, with no MTN code for a bank", async () => {

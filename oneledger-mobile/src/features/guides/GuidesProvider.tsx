@@ -6,8 +6,9 @@ import { AppState, Keyboard, Platform, View } from "react-native";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useLock } from "@/features/lock/LockProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { TOUR_GAP_MS, usePromptTurn } from "@/features/prompts/prompt-queue";
 import { deviceStore } from "@/lib/device-store";
-import { GUIDE_REVISION, guideDefinitions, guideStepIndex, nextStepIndex, stepMatchesPath, type GuideStep } from "./definitions";
+import { GUIDE_REVISION, guideDefinitions, guideStepIndex, nextStepIndex, progressFor, stepMatchesPath } from "./definitions";
 import { GuidesContext, type Anchor } from "./context";
 import { GuideOverlay } from "./GuideOverlay";
 import { canOfferWelcome, emptyGuides, guideStorageKey, readGuides, type GuideId, type GuideState, type Rect } from "./model";
@@ -22,8 +23,8 @@ function navigateGuideRoute(route: string, currentPath: string) {
   if (["/pay-sheet", "/connect"].includes(currentPath) && route !== currentPath) router.dismissTo(destination);
   else router.navigate(destination);
 }
+const isNewAccount = (createdAt: string | undefined) => canOfferWelcome(createdAt, Date.now());
 type Running = { id: GuideId; index: number };
-const progressFor = (steps: GuideStep[], index: number, status: "paused" | "completed") => ({ status, step: index, revision: GUIDE_REVISION, stepId: steps[index].id });
 
 export function GuidesProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
@@ -118,6 +119,11 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
   const start = useCallback((id: GuideId, replay = false) => {
     if (!ready || blocked) return;
     const definition = definitions.find(guide => guide.id === id)!;
+    // Its own page plays it and keeps its place (saveStep). The welcome is left for later.
+    if (definition.page) {
+      Keyboard.dismiss(); pause(); setNotice(null); offered.current = id;
+      navigate(definition.page); return;
+    }
     let index = guideStepIndex(definition, stateRef.current.progress[id], replay);
     // Re-select a currently accessible record after resuming away from its detail page.
     if (!definition.steps[index].route && !stepMatchesPath(definition.steps[index], pathRef.current)) {
@@ -129,15 +135,33 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
     setRunning({ id, index });
     const route = definition.steps[index].route;
     if (route) navigate(route);
-  }, [ready, blocked, definitions, update, navigate]);
+  }, [ready, blocked, definitions, update, navigate, pause]);
+  const saveStep = useCallback((id: GuideId, index: number) => {
+    const before = stateRef.current.progress[id];
+    if (before?.status === "completed" && before.revision === GUIDE_REVISION) return;
+    const { steps } = definitions.find(guide => guide.id === id)!;
+    if (!steps[index]) return;
+    update(previous => ({ ...previous, progress: { ...previous.progress, [id]: progressFor(steps, index, index === steps.length - 1 ? "completed" : "paused") } }));
+  }, [definitions, update]);
   const offerWelcome = useCallback(() => {
     if (!ready || blocked) return;
     Keyboard.dismiss(); setRunning(null); setTarget(null); setMode("welcome"); offered.current = "orientation";
     update(previous => ({ ...previous, welcomeSeen: true }));
   }, [ready, blocked, update]);
+  // A tour that offers itself waits for its turn: after the first-run pages and any update card,
+  // and only once the person has had Home to themselves for a while. Offer future tours the same
+  // way (considerWelcome, then the turn), never straight from a screen.
+  const [considered, setConsidered] = useState(false);
   const considerWelcome = useCallback(() => {
-    if (ready && !blocked && pathname === "/" && !stateRef.current.welcomeSeen && canOfferWelcome(createdAt, Date.now())) offerWelcome();
-  }, [ready, blocked, pathname, createdAt, offerWelcome]);
+    if (isNewAccount(createdAt)) setConsidered(true);
+  }, [createdAt]);
+  const due = considered && ready && !blocked && pathname === "/" && !state.welcomeSeen;
+  const open = !!mode || !!running;
+  const turn = usePromptTurn("tour", open ? "showing" : due ? "waiting" : "idle", TOUR_GAP_MS);
+  useEffect(() => {
+    if (!turn || !due || open) return;
+    const timer = setTimeout(offerWelcome, 0); return () => clearTimeout(timer);
+  }, [turn, due, open, offerWelcome]);
   useEffect(() => {
     const app = AppState.addEventListener("change", value => { if (value !== "active") pause(); });
     const keyboard = Keyboard.addListener("keyboardDidShow", pause);
@@ -255,7 +279,7 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
     : missing ? current?.missing ?? words.provider.skipBody
       : !target ? words.provider.saved : currentStep?.body ?? "";
 
-  return <GuidesContext.Provider value={{ ready, state, definitions, active: !!running || !!mode, notice, register, start, offerWelcome, considerWelcome, pause, claimSuggestion, dismissSuggestion }}>
+  return <GuidesContext.Provider value={{ ready, state, definitions, active: !!running || !!mode, notice, isNew: isNewAccount(createdAt), register, start, offerWelcome, considerWelcome, pause, saveStep, claimSuggestion, dismissSuggestion }}>
     <View style={{ flex: 1 }} accessibilityElementsHidden={overlayVisible} importantForAccessibility={overlayVisible ? "no-hide-descendants" : "auto"}>{children}</View>
     {visible ? <GuideOverlay
       visible={overlayVisible} onShow={() => { presented.current = true; }} onDismiss={flushNavigation}

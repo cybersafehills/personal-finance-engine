@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Button, Card, Text } from "@/components/ds";
 import { DismissButton } from "@/features/banners/DismissButton";
+import { usePromptsQuiet } from "@/features/prompts/prompt-queue";
 import { useGuides } from "./context";
 import type { GuideId } from "./model";
 /** One non-blocking invitation per session, only after the real data is ready. */
@@ -12,7 +13,9 @@ export function GuideSuggestion({ id, enabled = true }: { id: GuideId; enabled?:
   const [offered, setOffered] = useState(false);
   const t = useMessages().insights.guides;
   const claim = guides?.claimSuggestion;
-  const ready = guides?.ready && !guides.active;
+  // Never while something else is opening by itself.
+  const quiet = usePromptsQuiet();
+  const ready = guides?.ready && !guides.active && quiet;
   useEffect(() => { if (!enabled || !ready || !claim) return; const timer = setTimeout(() => setOffered(claim(id)), 0); return () => clearTimeout(timer); }, [enabled, ready, claim, id]);
   if (!guides || !ready || !enabled || !offered || guides.state.progress[id] || guides.state.dismissed.includes(id)) return null;
   const guide = guides.definitions.find(g => g.id === id)!;

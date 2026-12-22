@@ -38,6 +38,9 @@ function hrefFor(n: NotificationRow): string | null {
         : "/settings/support";
     case "forecast":
       return "/inbox/forecast";
+    case "report":
+      // A daily report opens itself; weekly and monthly summaries have no page of their own.
+      return n.resourceId ? `/reports/${n.resourceId}` : "/reports";
     case "campaign":
       return webPathForDestination(n.destination);
     default:

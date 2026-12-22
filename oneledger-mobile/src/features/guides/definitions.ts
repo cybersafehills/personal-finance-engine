@@ -26,7 +26,12 @@ export type GuideDefinition = {
   icon: "compass" | "radio" | "list" | "inbox" | "target" | "file-text" | "send" | "users";
   missing: string;
   steps: GuideStep[];
+  /** An animated tutorial on its own page (./tutorial) instead of pointers over the app. */
+  page?: string;
 };
+/** One id per step of the Automatic Tracking tutorial, in the order of its words and pictures. */
+export const RECORDING_STEPS = ["message", "added", "circle", "first", "second", "third", "proof"] as const;
+export const tutorialRoute = (id: GuideId) => `/tutorial/${id}`;
 type StepInput = Omit<GuideStep, "section" | "sectionTitle" | "action"> & { action?: string };
 function section(id: string, title: string, steps: StepInput[]): GuideStep[] {
   return steps.map(step => ({ ...step, section: id, sectionTitle: title, action: step.action ?? getMessages().insights.guides.provider.next }));
@@ -85,10 +90,11 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
     { id: "pay-request", anchor: "pay-request", route: "/pay-sheet", ...text("pay-request") },
     { id: "pay-services", anchor: "pay-services", route: "/pay-sheet", ...text("pay-services") },
   ]);
-  const recording = section("recording", w.sections.recording, [
-    { id: "recording-entry", anchor: "setting-automatic-tracking", route: "/settings", ...text("recording-entry"), follow: true, entry: true },
-    { id: "recording-page", anchor: "recording-page", route: ios ? "/shortcuts" : "/connect", ...text("recording-page") },
-  ]);
+  // Same step ids on both phones, so a saved place always means the same moment.
+  const recordingWords = getMessages().tutorials.recording[ios ? "ios" : "android"];
+  const recording = section("recording", w.sections.recording, RECORDING_STEPS.map((id, i) => ({
+    id: `recording-${id}`, anchor: "tutorial", route: tutorialRoute("recording"), title: recordingWords[i].title, body: recordingWords[i].detail,
+  })));
   const spaces = section("spaces", w.sections.spaces, [
     { id: "spaces-entry", anchor: "space-switcher", route: "/", ...text("spaces-entry") },
     { id: "spaces-settings", anchor: "tool-/space-members", route: "/more", ...text("spaces-settings") },
@@ -105,8 +111,8 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
     { id: "security-page", anchor: "page-app-lock", route: "/security", ...text("security-page") },
     { id: "accounts-entry", anchor: "tool-/accounts", route: "/more", ...text("accounts-entry") },
   ]);
-  const short = (id: GuideId, title: string, group: GuideGroup, description: string, icon: GuideDefinition["icon"], steps: GuideStep[]): GuideDefinition => ({
-    id, title, group, description, icon, steps,
+  const short = (id: GuideId, title: string, group: GuideGroup, description: string, icon: GuideDefinition["icon"], steps: GuideStep[], page?: string): GuideDefinition => ({
+    id, title, group, description, icon, steps, ...(page ? { page } : {}),
     missing: w.missing,
   });
   return [
@@ -116,7 +122,7 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
       { ...home[1], id: "add-entry", action: w.steps["add-entry"].action },
       { id: "add-page", anchor: "page-add-a-transaction", route: "/add-transaction", ...text("add-page") },
     ])),
-    short("recording", w.list.recording.title, "Start here", ios ? w.list.recording.descriptionIos : w.list.recording.description, "radio", recording),
+    short("recording", w.list.recording.title, "Start here", ios ? w.list.recording.descriptionIos : w.list.recording.description, "radio", recording, tutorialRoute("recording")),
     short("transaction", w.list.transaction.title, "Track & understand", w.list.transaction.description, "list", transaction.slice(0, 3)),
     short("details", w.list.details.title, "Track & understand", w.list.details.description, "list", transaction.slice(3)),
     short("inbox", w.list.inbox.title, "Track & understand", w.list.inbox.description, "inbox", inbox),
@@ -164,3 +170,5 @@ export function guideStepIndex(definition: GuideDefinition, progress: { revision
   const stable = definition.steps.findIndex(step => step.id === progress.stepId);
   return stable >= 0 ? stable : 0;
 }
+/** What is kept for a guide shown up to this step. */
+export const progressFor = (steps: GuideStep[], index: number, status: "paused" | "completed") => ({ status, step: index, revision: GUIDE_REVISION, stepId: steps[index].id });
