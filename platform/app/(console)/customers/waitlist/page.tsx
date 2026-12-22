@@ -4,7 +4,7 @@ import { Card, DataTable, EmptyState, ErrorState, KpiCard, PageHeader, Pager, bu
 import { consoleRpc, requireSession } from "../../../../lib/console/access";
 import { can } from "../../../../lib/console/permissions";
 import { describeDelta, formatCount, formatDateTime } from "../../../../lib/format";
-import { daysToLaunch, HEARD_FROM, LAUNCH_AT, MAIN_GOAL, PHONE } from "../../../../lib/waitlist";
+import { HEARD_FROM, MAIN_GOAL, PHONE } from "../../../../lib/waitlist";
 import { removeSignup } from "./actions";
 import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
@@ -75,7 +75,6 @@ export default async function WaitlistPage({ searchParams }: { searchParams: Pro
     [],
   );
   const top = o.heard_from[0];
-  const days = daysToLaunch();
 
   return (
     <>
@@ -92,7 +91,7 @@ export default async function WaitlistPage({ searchParams }: { searchParams: Pro
         <KpiCard label="On the list" value={formatCount(o.total)} hint={`${formatCount(o.today)} today`} spark={running.map((p) => p.value)} />
         <KpiCard label="Joined in 7 days" value={formatCount(o.last_7)} delta={describeDelta(o.last_7, o.previous_7)} hint="vs the 7 days before" />
         <KpiCard label="Top channel" value={top ? HEARD_FROM[top.key] ?? top.key : "—"} hint={top ? `${Math.round((top.count / o.total) * 100)}% of sign-ups` : "No sign-ups yet"} />
-        <KpiCard label="Days to launch" value={days} hint={formatDateTime(LAUNCH_AT)} />
+        <KpiCard label="Launch" value="No date" hint="Opened from Platform > Launch" href="/platform/launch" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

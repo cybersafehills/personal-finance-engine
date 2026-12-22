@@ -2,8 +2,10 @@
 interface Props { compact?: boolean; }
 const { compact = false } = Astro.props;
 ---
-{/* No date and no ticking figures. */}
-<span class:list={["countdown", compact && "countdown-compact"]}>
+{/* No date and no ticking figures: OneLedger opens when a person flips the
+    launch switch in the platform console. scripts/launch.ts hides this once
+    the app reports it has launched. */}
+<span class:list={["countdown", compact && "countdown-compact"]} data-launch-hide>
   <span>Launching soon</span>
 </span>
 <script>

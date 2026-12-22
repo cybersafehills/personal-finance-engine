@@ -2,6 +2,9 @@
 // staff member can act on. Unknown errors become a generic message; the raw
 // database text is never shown.
 const MESSAGES: Record<string, string> = {
+  // Launch switch (20270414000000)
+  confirmation_mismatch: "Type the confirmation word exactly as shown.",
+  not_launched: "OneLedger has not launched yet. Launch first.",
   // OneLedger Credits (20270325000000)
   price_required: "Set a price in credits before switching this service on.",
   credits_needed_to_enable: "Set how many credits the reward gives before switching it on.",

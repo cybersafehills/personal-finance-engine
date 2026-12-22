@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { openBeforeSecondFactor, owesReenrollment, owesSecondFactor } from "./lib/auth/step-up";
-import { mustStayOnCountdown, PRELAUNCH_PATH } from "./lib/prelaunch";
+import { mustStayOnLaunchingSoon } from "./lib/launch-state";
+import { PRELAUNCH_PATH } from "./lib/prelaunch";
 import { parseAppExperience } from "./shared/app-experience";
 
 // The domain-wide HTTP Basic Auth gate that used to sit here (Layer 1)
@@ -25,7 +26,7 @@ import { parseAppExperience } from "./shared/app-experience";
 const PUBLIC_PATHS = [
   "/login",
   "/signup",
-  // Pre-launch countdown shown to newly created accounts (lib/prelaunch.ts).
+  // "Launching soon" page shown to newly created accounts (lib/prelaunch.ts).
   "/prelaunch",
   "/verify-email",
   "/auth/callback",
@@ -116,10 +117,11 @@ export async function proxy(request: NextRequest) {
   }
 
   // Pre-launch hold backstop: a signed-in held account only ever sees the
-  // countdown page (and its sign-out). API routes get a 403, not a redirect.
+  // "Launching soon" page (and its sign-out). API routes get a 403, not a
+  // redirect. Checked last so the launch switch is read only for held accounts.
   if (
-    user && mustStayOnCountdown(user.app_metadata) &&
-    !matchesAny(pathname, [PRELAUNCH_PATH, "/legal", "/advertiser"])
+    user && !matchesAny(pathname, [PRELAUNCH_PATH, "/legal", "/advertiser"]) &&
+    await mustStayOnLaunchingSoon(user.app_metadata)
   ) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "prelaunch_hold" }, { status: 403 });
@@ -281,5 +283,5 @@ export const config = {
   // Credential-free, Apple-signed installation files must be downloadable by
   // Shortcuts without a browser login. No account data lives under this prefix.
   matcher:
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/health/live|api/admin/operational-health|api/admin/phone-sms-health$|api/waitlist|api/partner-enquiries$|api/partner-links/email$|api/billing/apple/|api/phone-sms/delivery$|brand/|guides/|shortcuts/v2/|v1/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/health/live|api/admin/operational-health|api/admin/phone-sms-health$|api/waitlist|api/partner-enquiries$|api/partner-links/email$|api/launch-status$|api/console/launch-opening$|api/billing/apple/|api/phone-sms/delivery$|brand/|guides/|shortcuts/v2/|v1/).*)",
 };

@@ -2,7 +2,7 @@
 import Countdown from "./Countdown.astro";
 import WaitlistForm from "./WaitlistForm.astro";
 ---
-<div class="waitlist-teaser">
+<div class="waitlist-teaser" data-launch-hide>
   <Countdown compact />
   {/* A real link, so it still works without the dialog. */}
   <a class="waitlist-open" href="/waitlist" data-waitlist-open="waitlist-dialog">Get early access</a>

@@ -26,7 +26,9 @@ export const WAITLIST_ENABLED = import.meta.env.PUBLIC_WAITLIST_ENABLED === "tru
 export const PRICING_PUBLISHED = import.meta.env.PUBLIC_PRICING_ENABLED === "true";
 
 // Where the site's sign-up buttons go. Before launch (waitlist on) they lead to
-// early access, because new sign-ups are held until OneLedger opens.
+// early access, because new sign-ups are held until OneLedger opens. Every such
+// link carries data-start, so scripts/launch.ts can point it at SIGNUP_URL once
+// the app says someone has flipped the launch switch. There is no launch date.
 export const START_URL = WAITLIST_ENABLED ? "/waitlist" : SIGNUP_URL;
 export const START_LABEL = WAITLIST_ENABLED ? "Get early access" : "Get started";
 export const START_ACCOUNT_LABEL = WAITLIST_ENABLED ? "Get early access" : "Create your account";
