@@ -127,7 +127,18 @@ step-by-step with screenshots and a confirmation check.
    simulator with Shortcuts already open, and appeared to with it closed. It
    still needs a check on a real iPhone. The backup ("Can't find the switch?") opens the shortcut itself:
    iOS 27 can show a description page first, so the person taps **Edit**, then
-   the arrow next to **where**. The simulator would not turn the switch on.
+   the arrow after **where** (French: **Modifier**, then after **contenant**),
+   then **Automation**. **Confirm Before Run** is not on the page until
+   Automation is on; it then appears off, and stays off. On the simulator the
+   switch turned on and stayed on by both routes.
+
+   Both routes are acted out in the app (`ShortcutsWalkthrough.tsx`), redrawn
+   from iOS 27.2 in English and French. If Apple changes these screens, redraw
+   them there and update `iphone.apple` in `src/i18n/areas/connect.ts`.
+
+   Two copies break the backup link: Shortcuts says "The file doesn't exist".
+   Choosing **Replace** when adding it again left both copies on the simulator,
+   so an older copy has to be deleted by hand first.
 
 ## One-switch release (3.2.2: published)
 

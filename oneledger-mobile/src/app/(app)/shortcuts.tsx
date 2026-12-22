@@ -18,7 +18,6 @@ import {
   builtInAutomationSupported,
   CAPTURE_TEST_INPUT,
   connectPhase,
-  findSwitchSteps,
   IOS_GUIDE_STEPS,
   iosGuideStepNumber,
   OPEN_CAPTURE_SHORTCUT_URL,
@@ -38,6 +37,7 @@ import {
   savePendingCheck,
   type PendingCheck,
 } from "@/features/ios-shortcuts/store";
+import { ShortcutsWalkthrough } from "@/features/ios-shortcuts/ShortcutsWalkthrough";
 import { AccountPicker } from "@/features/pairing/AccountPicker";
 import { marked } from "@/features/pairing/marked";
 import {
@@ -505,11 +505,13 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
   const [failed, setFailed] = useState(false);
   const [showFind, setShowFind] = useState(false);
   const [showManual, setShowManual] = useState(false);
+  /** The one button always opens the place the picture shows. */
+  const toShortcut = bundled && showFind && !showManual;
 
-  // The built-in automation is one switch in the Automation list; a hand-made
-  // one is made from the Shortcuts app.
-  async function openShortcuts(url = bundled ? AUTOMATIONS_URL : SHORTCUTS_APP_URL) {
-    const ok = await open(url);
+  // The built-in automation is one switch in the Automation list, or on the
+  // shortcut's own page; a hand-made one is made from the Shortcuts app.
+  async function openShortcuts() {
+    const ok = await open(!bundled ? SHORTCUTS_APP_URL : toShortcut ? OPEN_CAPTURE_SHORTCUT_URL : AUTOMATIONS_URL);
     setFailed(!ok);
     if (ok) setOpened(true);
   }
@@ -520,32 +522,29 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
       footer={
         opened ? (
           <>
-            <Button label={words.openShortcutsAgain} variant="secondary" size="pinned" fullWidth onPress={() => void openShortcuts()} />
+            <Button label={toShortcut ? words.openShortcut : words.openShortcutsAgain} variant="secondary" size="pinned" fullWidth onPress={() => void openShortcuts()} />
             <Button label={words.turnedOn} size="pinned" fullWidth onPress={onDone} />
           </>
         ) : (
           <>
             {/* A new automation arrives switched off: don't invite a skip. */}
             {bundled ? null : <Button label={words.alreadyOn} variant="secondary" size="pinned" fullWidth onPress={onDone} />}
-            <Button label={words.openShortcuts} size="pinned" fullWidth onPress={() => void openShortcuts()} />
+            <Button label={toShortcut ? words.openShortcut : words.openShortcuts} size="pinned" fullWidth onPress={() => void openShortcuts()} />
           </>
         )
       }
     >
       {bundled ? (
         <>
-          <Text color="textSecondary">
-            {marked(words.startsOff)}
-          </Text>
-          <AutomationPreview />
-          <Button label={showFind ? words.hideSteps : words.cantFindSwitch} variant="ghost" onPress={() => { setShowFind((v) => !v); setShowManual(false); }} />
-          {showFind ? (
+          {/* One picture at a time: looking for the switch replaces the first one. */}
+          {showManual ? <ManualSteps /> : showFind ? <ShortcutsWalkthrough key="editor" walk="editor" /> : (
             <>
-              <NumberedSteps steps={findSwitchSteps()} />
-              <Button label={words.openShortcut} variant="secondary" fullWidth onPress={() => void openShortcuts(OPEN_CAPTURE_SHORTCUT_URL)} />
-              {showManual ? <ManualSteps /> : <Button label={words.noAutomation} variant="ghost" onPress={() => setShowManual(true)} />}
+              <Text color="textSecondary">{marked(words.startsOff)}</Text>
+              <ShortcutsWalkthrough key="list" walk="list" />
             </>
-          ) : null}
+          )}
+          <Button label={showFind ? words.hideSteps : words.cantFindSwitch} variant="ghost" onPress={() => { setShowFind((v) => !v); setShowManual(false); }} />
+          {showFind && !showManual ? <Button label={words.noAutomation} variant="ghost" onPress={() => setShowManual(true)} /> : null}
         </>
       ) : (
         <>

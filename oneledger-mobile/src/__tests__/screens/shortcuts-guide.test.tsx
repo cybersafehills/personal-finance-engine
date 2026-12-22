@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AppState, Linking, Platform } from "react-native";
+import { AccessibilityInfo, AppState, Linking, Platform, StyleSheet } from "react-native";
 
 import AutomaticTracking from "@/app/(app)/shortcuts";
 import { redirectSystemPath } from "@/app/+native-intent";
@@ -101,6 +101,9 @@ async function toTurnOn() {
   await tick(3_100);
   await screen.findByText("Turn on automatic tracking");
 }
+
+/** The picture is hidden from screen readers, so it is looked up as hidden. */
+const inPicture = (id: string) => screen.queryAllByTestId(id, { includeHiddenElements: true }).length;
 
 describe("step 1: add the shortcut", () => {
   it("opens the one shortcut, then asks for confirmation", async () => {
@@ -329,7 +332,7 @@ describe("step 3: turn it on", () => {
   it("is a single switch once the shortcut ships with the automation, with the steps as a fallback", async () => {
     mockSettings.bundled = true;
     await toTurnOn();
-    expect(screen.getByText(/turn on the switch shown below/)).toBeTruthy();
+    expect(screen.getByText("grey switch")).toBeTruthy();
     expect(screen.queryByText("It’s already on")).toBeNull();
     expect(screen.queryByText("1.")).toBeNull();
     await press("Open Shortcuts");
@@ -342,7 +345,7 @@ describe("step 3: turn it on", () => {
     mockSettings.bundled = true;
     iosVersion.mockReturnValue("26.4");
     await toTurnOn();
-    expect(screen.queryByText(/turn on the switch shown below/)).toBeNull();
+    expect(screen.queryByText("grey switch")).toBeNull();
     expect(screen.queryByText("Can’t find the switch?")).toBeNull();
     expect(screen.getByText("1.")).toBeTruthy();
     expect(screen.getByText("It’s already on")).toBeTruthy();
@@ -355,11 +358,68 @@ describe("step 3: turn it on", () => {
     await toTurnOn();
     await press("Can’t find the switch?");
     expect(screen.getByText("Edit")).toBeTruthy();
+    expect(screen.queryByText("grey switch")).toBeNull();
     await press("Open the shortcut");
     expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://open-shortcut?name=OneLedger%20Capture");
     expect(screen.getByText("I’ve turned it on")).toBeTruthy();
     await press("Hide steps");
-    expect(screen.queryByText("1.")).toBeNull();
+    expect(screen.queryByText("Edit")).toBeNull();
+    expect(screen.getByText("grey switch")).toBeTruthy();
+  });
+
+  it("acts out the switch: grey, pressed, then green, and round again", async () => {
+    mockSettings.bundled = true;
+    await toTurnOn();
+    expect(inPicture("switch-off")).toBe(1);
+    await tick(1_100);
+    expect(inPicture("switch-on")).toBe(1);
+    expect(screen.getByText("Step 1 of 2", { includeHiddenElements: true })).toBeTruthy();
+    await tick(3_600);
+    expect(screen.getByText("Step 2 of 2", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("Green")).toBeTruthy();
+    await tick(4_700);
+    expect(screen.getByText("Step 1 of 2", { includeHiddenElements: true })).toBeTruthy();
+    expect(inPicture("switch-off")).toBe(1);
+  });
+
+  it("can be paused and walked through by hand, showing Confirm Before Run only once Automation is on", async () => {
+    mockSettings.bundled = true;
+    await toTurnOn();
+    await press("Can’t find the switch?");
+    await press("Pause");
+    await tick(20_000);
+    expect(screen.getByText("Step 1 of 4", { includeHiddenElements: true })).toBeTruthy();
+    await press("Next step");
+    await press("Next step");
+    expect(inPicture("switch-off")).toBe(1);
+    expect(screen.queryByText("Confirm Before Run", { includeHiddenElements: true })).toBeNull();
+    await press("Next step");
+    expect(inPicture("switch-on")).toBe(1);
+    // Named in the caption and drawn in the picture, still off.
+    expect(screen.getAllByText("Confirm Before Run", { includeHiddenElements: true })).toHaveLength(2);
+    expect(inPicture("switch-off")).toBe(1);
+  });
+
+  it("never leaves the finger on Confirm Before Run when the page moves up", async () => {
+    mockSettings.bundled = true;
+    await toTurnOn();
+    await press("Can’t find the switch?");
+    await tick(4_600);
+    await tick(4_600);
+    expect(screen.getByText("Step 3 of 4", { includeHiddenElements: true })).toBeTruthy();
+    const handTop = () => StyleSheet.flatten(screen.getByTestId("finger", { includeHiddenElements: true }).props.style).top;
+    const before = handTop();
+    await tick(1_100);
+    expect(handTop()).toBe(before - 42);
+  });
+
+  it("keeps still while a screen reader is on", async () => {
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+    mockSettings.bundled = true;
+    await toTurnOn();
+    await tick(20_000);
+    expect(screen.getByText("Step 1 of 2", { includeHiddenElements: true })).toBeTruthy();
+    expect(inPicture("switch-off")).toBe(1);
   });
 
   it("keeps the manual steps behind that if the automation is missing", async () => {
@@ -367,7 +427,7 @@ describe("step 3: turn it on", () => {
     await toTurnOn();
     await press("Can’t find the switch?");
     await press("No automation there?");
-    expect(screen.getAllByText("1.")).toHaveLength(2);
+    expect(screen.getAllByText("1.")).toHaveLength(1);
     expect(screen.getByText(/Message contains RWF/)).toBeTruthy();
   });
 });

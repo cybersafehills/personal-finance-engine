@@ -83,11 +83,6 @@ export function iosGuideStepNumber(step: IosGuideStep): number {
   return IOS_GUIDE_STEPS.findIndex((s) => s.key === step) + 1;
 }
 
-/** The backup way to the built-in switch: through the shortcut's own page. */
-export function findSwitchSteps(): string[] {
-  return [...getMessages().connect.iphone.findSwitch];
-}
-
 /**
  * Building the Messages automation by hand, for a shortcut release that does
  * not ship with it. Bold marks the exact controls in Apple's screens.
