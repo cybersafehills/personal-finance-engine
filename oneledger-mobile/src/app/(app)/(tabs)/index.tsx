@@ -6,7 +6,6 @@ import { SignInGreeting } from "@/features/brand/SignInGreeting";
 import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { useDockClearance } from "@/components/shell/dockClearance";
 import { GuideScrollView } from "@/features/guides/GuideScrollView";
-import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
 import { MinimalPay } from "@/features/app-experience/MinimalPay";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { TrialHomeCard } from "@/features/plan/TrialHomeCard";
@@ -127,9 +126,8 @@ function ClassicHome() {
       {analytics.error && analytics.data ? <Text variant="caption" color="attention">{text.staleAnalytics}</Text> : null}
       {currencyOptions.length > 1 ? <View style={styles.currencies}>{currencyOptions.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setChoice({ space: activeId, currency: c })} />)}</View> : null}
       <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} hideAdd={quickOn} onWalletChange={setShownWallet} cornerCurrency={currency} corner={<BudgetRing result={budget.data} currency={currency} now={now} error={budget.error} />} />
-      {/* New here: the tour comes straight after the setup step, above today's figures. */}
+      {/* New here: the setup step, and nothing else. Each page offers its own guide when it is opened. */}
       {config.growthOnboarding ? <GrowthHomeCard /> : null}
-        <GuidesHomeCard loaded={!walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
       {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}
       {plansVisible() && session ? <TrialHomeCard userId={session.user.id} spaceId={activeId} /> : null}

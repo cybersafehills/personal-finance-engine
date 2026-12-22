@@ -15,7 +15,7 @@ SDK 58 development client. The original checkout and its unrelated changes were 
 - Confirmation email arrived in the dedicated test inbox. Invalid code is rejected.
 - Restarting pending signup resumes email verification from Create an account.
 - Resend succeeds, delivers a new email, and enforces the actual send-time cooldown.
-- The received eight-digit code verifies the account and opens profile setup.
+- The received code (eight digits then, six since 2026-12-22) verifies the account and opens profile setup.
 - Profile, RWF currency, and Kigali timezone save. Household intent carries forward
   without repeating the question after verification.
 - Optional Automatic Tracking asks for the first supported wallet; creating an

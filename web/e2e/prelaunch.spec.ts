@@ -119,7 +119,9 @@ test("signing up creates a held account and shows the countdown, not sign-in", a
   expect(mail.subject).toContain("OneLedger opens 1 January 2027");
   expect(mail.text).toMatch(/\d+ days? to go|Less than a day to go/);
   expect(mail.text).toContain("1 January 2027");
-  expect(mail.html + mail.text).not.toMatch(/token_hash|auth\/confirm|\b\d{8}\b/);
+  expect(mail.html + mail.text).not.toMatch(/token_hash|auth\/confirm/);
+  // Text only: the HTML's six-digit colours would look like a code.
+  expect(mail.text).not.toMatch(/\b\d{6}\b/);
 });
 
 test("a held account that signs in is shown the countdown and never reaches the app", async ({ page }) => {

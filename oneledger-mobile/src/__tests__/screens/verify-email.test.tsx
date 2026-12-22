@@ -24,7 +24,7 @@ describe("Verify email screen", () => {
   it("recovers from thrown verification failures without leaving the button busy", async () => {
     mockVerify.mockRejectedValueOnce(new Error("network failed")).mockResolvedValue({ ok: true });
     await render(<VerifyEmail />);
-    await fireEvent.changeText(screen.getByLabelText("Verification code"), "12345678");
+    await fireEvent.changeText(screen.getByLabelText("Verification code"), "123456");
     await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
     expect(await screen.findByText("Couldn't verify this code. Check your connection and try again.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
@@ -43,20 +43,20 @@ describe("Verify email screen", () => {
       expect(screen.getByRole("button", { name: /Send a new code in 60s/ }).props.accessibilityState.disabled).toBe(true);
     } finally { jest.useRealTimers(); }
   });
-  it("says where the 8-digit code was sent", async () => {
+  it("says where the 6-digit code was sent", async () => {
     await render(<VerifyEmail />);
-    expect(screen.getByText("We sent an 8-digit code to me@example.com.")).toBeTruthy();
+    expect(screen.getByText("We sent a 6-digit code to me@example.com.")).toBeTruthy();
   });
 
-  it("keeps Verify off until all 8 digits are in, then verifies and lifts the lock", async () => {
+  it("keeps Verify off until all 6 digits are in, then verifies and lifts the lock", async () => {
     mockVerify.mockResolvedValue({ ok: true });
     await render(<VerifyEmail />);
     const verify = screen.getByRole("button", { name: "Verify and continue" });
     await fireEvent.changeText(screen.getByLabelText("Verification code"), "1234");
     expect(verify.props.accessibilityState?.disabled).toBe(true);
-    await fireEvent.changeText(screen.getByLabelText("Verification code"), "1234 5678");
+    await fireEvent.changeText(screen.getByLabelText("Verification code"), "123 456");
     await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
-    await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "12345678"));
+    await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "123456"));
     await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
   });
 
@@ -64,7 +64,7 @@ describe("Verify email screen", () => {
     let accept = (_: { ok: true }) => {};
     mockVerify.mockReturnValue(new Promise((resolve) => { accept = resolve; }));
     const view = await render(<VerifyEmail />);
-    await fireEvent.changeText(screen.getByLabelText("Verification code"), "12345678");
+    await fireEvent.changeText(screen.getByLabelText("Verification code"), "123456");
     // The press settles only once the code is accepted, so it isn't awaited until then.
     const pressed = fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
     await waitFor(() => expect(mockVerify).toHaveBeenCalled());
@@ -77,7 +77,7 @@ describe("Verify email screen", () => {
   it("shows a wrong code under the box and does not continue", async () => {
     mockVerify.mockResolvedValue({ ok: false, message: "That code didn't match. Check the email and try again." });
     await render(<VerifyEmail />);
-    await fireEvent.changeText(screen.getByLabelText("Verification code"), "12345678");
+    await fireEvent.changeText(screen.getByLabelText("Verification code"), "123456");
     await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
     expect(await screen.findByText(/didn't match/)).toBeTruthy();
     expect(mockRelease).not.toHaveBeenCalled();
@@ -109,5 +109,5 @@ it("does not use another email's saved cooldown for the current verification", a
   mockPending = { email: "other@example.com", at: Date.now() - 90_000 };
   await render(<VerifyEmail />);
   await waitFor(() => expect(screen.getByRole("button", { name: /Send a new code in/ }).props.accessibilityState.disabled).toBe(true));
-  expect(screen.getByText("We sent an 8-digit code to me@example.com.")).toBeTruthy();
+  expect(screen.getByText("We sent a 6-digit code to me@example.com.")).toBeTruthy();
 });

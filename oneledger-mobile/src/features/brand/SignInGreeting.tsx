@@ -7,7 +7,7 @@ import { Card, Text } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { DismissButton } from "@/features/banners/DismissButton";
 import { useGuides } from "@/features/guides/context";
-import { canOfferWelcome } from "@/features/guides/model";
+import { isNewAccount } from "@/features/guides/model";
 import { useMessages } from "@/i18n/messages";
 import { space } from "@/theme/tokens";
 
@@ -28,8 +28,8 @@ export function SignInGreeting() {
   const guides = useGuides();
   const createdAt = useSession().session?.user.created_at;
   const t = useMessages().account.greeting;
-  // A brand-new account gets the first-run introduction instead, never both.
-  const firstRun = !!guides && (guides.active || (!guides.state.welcomeSeen && canOfferWelcomeNow(createdAt)));
+  // Not to a brand-new account: its first days on Home stay calm.
+  const firstRun = !!guides && (guides.active || (!guides.state.welcomeSeen && isNewAccountNow(createdAt)));
   const ready = !guides || guides.ready;
 
   useEffect(() => {
@@ -60,4 +60,4 @@ export function SignInGreeting() {
   );
 }
 
-const canOfferWelcomeNow = (createdAt: string | undefined) => canOfferWelcome(createdAt, Date.now());
+const isNewAccountNow = (createdAt: string | undefined) => isNewAccount(createdAt, Date.now());

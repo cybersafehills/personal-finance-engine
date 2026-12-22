@@ -4,7 +4,7 @@
 import { getMessages } from "@/i18n";
 
 /** Digits in the emailed sign-up code. Equals `otp_length` in supabase/config.toml and the hosted project. */
-export const SIGNUP_CODE_LENGTH = 8;
+export const SIGNUP_CODE_LENGTH = 6;
 /** Seconds before another code can be asked for: matches the server's `max_frequency` of one minute. */
 export const RESEND_COOLDOWN_SECONDS = 60;
 

@@ -11,7 +11,7 @@ jest.mock('@/features/auth/SessionProvider',()=>({useSession:()=>({session:null}
 jest.mock('@/features/capture/capture',()=>({captureSupported:false}));
 jest.mock('@/components/shell/NavigationChromeContext',()=>({useNavigationChrome:()=>({payOn:mockPay,setCompact:mockSetCompact,onTabs:false})}));
 jest.mock('@/features/spaces/ActiveSpaceProvider',()=>({useActiveSpace:()=>({spaces:[{id:'personal'}]})}));
-const context=():GuidesContextValue=>({ready:true,state:{...emptyGuides(),progress:{orientation:{status:'paused',step:1},transaction:{status:'completed',step:1}}},definitions:guideDefinitions(false),active:false,notice:null,register:()=>()=>{},start:mockStart,offerWelcome:mockWelcome,considerWelcome:()=>{},pause:()=>{},claimSuggestion:()=>false,dismissSuggestion:()=>{}});
+const context=():GuidesContextValue=>({ready:true,state:{...emptyGuides(),progress:{orientation:{status:'paused',step:1},transaction:{status:'completed',step:1}}},definitions:guideDefinitions(false),active:false,notice:null,register:()=>()=>{},start:mockStart,offerWelcome:mockWelcome,coversPage:()=>true,pause:()=>{},dismissSuggestion:()=>{}});
 afterEach(()=>jest.restoreAllMocks());
 beforeEach(()=>{jest.replaceProperty(Platform,"OS","android");mockStart.mockReset();mockWelcome.mockReset();mockPay=false;});
 it('offers a resume and a replay without resetting account setup',async()=>{

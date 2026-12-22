@@ -73,7 +73,7 @@ const en = {
     habits: { title: "How do you keep track today?", sub: "Choose up to 3. No wrong answers here.", cta: "Continue" },
     providers: { title: "Where does your money live?", sub: "We only ask for the type. No numbers or balances.", cta: "Continue" },
     account: { title: "Keep what you've told\u00a0us", sub: "Create your account so your answers stay with you.", cta: "Create my account" },
-    verify: { title: "Check your email", sub: "Enter the eight-digit code we sent you.", cta: "Confirm email" },
+    verify: { title: "Check your email", sub: "Enter the six-digit code we sent you.", cta: "Confirm email" },
     name: { title: "What should we call you?", sub: "And where are you? This sets sensible defaults.", cta: "That's me" },
     phone: { title: "Add your mobile number", sub: "It completes your profile. It does not switch on automatic recording.", cta: "Save my number", skip: "Add it later" },
     preferences: { title: "How should your money read?", sub: "Set from your country. Change anything that looks wrong.", cta: "Looks right" },
@@ -194,7 +194,7 @@ const en = {
 
   verify: {
     hint: "Enter the code from your email to continue.",
-    sentTo: (digits: number, email: string) => `We sent an ${digits}-digit code to ${email}.`,
+    sentTo: (digits: number, email: string) => `We sent a ${digits}-digit code to ${email}.`,
     fromEmail: "Enter the code from the email we sent you.",
     usedLink: "I used the link: sign in",
     codeLabel: "Verification code",

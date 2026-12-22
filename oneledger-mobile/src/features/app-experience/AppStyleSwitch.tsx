@@ -13,24 +13,28 @@ import { saveAccountExperience, saveDeviceExperience, useExperienceSnapshot } fr
 
 /**
  * Switches Classic / Minimal the way the person saved it (this phone only, or the account).
- * `toggle` flips to the other style; used by the switch and by holding the theme button.
+ * It answers whether the choice was kept; when it wasn't, the store has already put the old one back.
+ * `next` is what holding the theme button switches to, or null when that would change nothing
+ * (Minimal can't open without Pay).
  * `available` is false while App Experience is off, when there is nothing to switch to.
  */
 export function useChooseAppStyle() {
   const userId = useSessionUserId();
   const snap = useExperienceSnapshot();
   const resolved = useAppExperience();
-  async function choose(next: AppExperience) {
-    if (!userId || next === resolved.selected) return;
-    if (snap.device !== "account") await saveDeviceExperience(userId, next);
-    else await saveAccountExperience(userId, next);
+  async function choose(next: AppExperience): Promise<boolean> {
+    if (!userId) return false;
+    if (next === resolved.selected) return true;
+    return snap.device !== "account" ? saveDeviceExperience(userId, next) : saveAccountExperience(userId, next);
   }
+  const available = resolved.featureEnabled && !!userId;
+  const other: AppExperience = resolved.selected === "express" ? "classic" : "express";
   return {
-    available: resolved.featureEnabled && !!userId,
+    available,
     selected: resolved.selected,
     minimal: resolved.effective === "express",
     choose,
-    toggle: () => choose(resolved.selected === "express" ? "classic" : "express"),
+    next: available && (other === "classic" || resolved.payAvailable) ? other : null,
   };
 }
 

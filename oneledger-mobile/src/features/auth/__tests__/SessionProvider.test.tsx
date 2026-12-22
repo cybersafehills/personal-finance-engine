@@ -435,20 +435,20 @@ describe("SessionProvider: creating an account", () => {
     expect(result).toEqual({ ok: true, needsCode: false });
   });
 
-  it("confirms the address with the 8-digit code", async () => {
+  it("confirms the address with the 6-digit code", async () => {
     auth.verifyOtp.mockResolvedValue({ error: null });
     await mountSession();
     let result: unknown;
-    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "1234 5678"); });
+    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "123 456"); });
     expect(result).toEqual({ ok: true });
-    expect(auth.verifyOtp).toHaveBeenCalledWith({ type: "email", email: "a@b.co", token: "12345678" });
+    expect(auth.verifyOtp).toHaveBeenCalledWith({ type: "email", email: "a@b.co", token: "123456" });
   });
 
   it("does not ask the server about a code of the wrong length", async () => {
     await mountSession();
     let result: unknown;
     await act(async () => { result = await ctx.verifySignupCode("a@b.co", "1234"); });
-    expect(result).toEqual({ ok: false, message: "Enter the 8-digit code from the email." });
+    expect(result).toEqual({ ok: false, message: "Enter the 6-digit code from the email." });
     expect(auth.verifyOtp).not.toHaveBeenCalled();
   });
 
@@ -457,7 +457,7 @@ describe("SessionProvider: creating an account", () => {
     // The server's one answer for both a wrong code and an old one.
     auth.verifyOtp.mockResolvedValueOnce({ error: { code: "otp_expired", message: "Token has expired or is invalid" } });
     let result: any;
-    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "12345678"); });
+    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "123456"); });
     expect(result).toEqual({ ok: false, message: "That code is wrong or has expired. Check it, or ask for a new one." });
   });
 
@@ -548,7 +548,7 @@ describe("SessionProvider: after Sign out, only a new sign-in brings a session",
   it("takes the session of a confirmed sign-up code", async () => {
     await signOutThatTimesOut();
     auth.verifyOtp.mockReset().mockImplementationOnce(async () => { auth.onAuthStateChange.mock.calls[0][0]("SIGNED_IN", NEXT); return { error: null }; });
-    await act(async () => { await ctx.verifySignupCode("next@example.com", "12345678"); });
+    await act(async () => { await ctx.verifySignupCode("next@example.com", "123456"); });
     expect(ctx.session).toBe(NEXT);
   });
 
@@ -569,7 +569,7 @@ describe("SessionProvider: after Sign out, only a new sign-in brings a session",
     await announce("TOKEN_REFRESHED", SESSION);
     expect(ctx.session).toBeNull();
     auth.verifyOtp.mockReset().mockResolvedValue({ error: { code: "otp_expired", message: "x" } });
-    await act(async () => { await ctx.verifySignupCode("me@example.com", "12345678"); });
+    await act(async () => { await ctx.verifySignupCode("me@example.com", "123456"); });
     await announce("TOKEN_REFRESHED", SESSION);
     expect(ctx.session).toBeNull();
     auth.signUp.mockReset().mockResolvedValue({ data: { user: { id: "n", identities: [{}] }, session: null }, error: null });

@@ -10,7 +10,7 @@ import { JourneySignUp } from "@/features/journey/JourneySignUp";
 import { useMessages } from "@/i18n";
 import { isConfigured } from "@/lib/config";
 
-// Creating an account without leaving the app. The server emails an 8-digit code (and a
+// Creating an account without leaving the app. The server emails an 6-digit code (and a
 // link); the next screen takes the code. The account's questions follow once it is confirmed.
 export default function SignUp() {
   return journeyFlow() ? <JourneySignUp /> : <PlainSignUp />;

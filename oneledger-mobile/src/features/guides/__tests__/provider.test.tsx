@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { Platform, Text } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { resetPromptsForTests, TOUR_GAP_MS } from "@/features/prompts/prompt-queue";
+import { resetPromptsForTests } from "@/features/prompts/prompt-queue";
 import { GuidesProvider } from "../GuidesProvider";
+import { GuideSuggestion } from "../GuideSuggestion";
 import { useGuides, type GuidesContextValue } from "../context";
 import { emptyGuides, guideStorageKey } from "../model";
 import { GUIDE_REVISION, guideDefinitions } from "../definitions";
@@ -114,18 +115,27 @@ it("does not navigate behind an unavailable Pay entry", async () => {
     expect(mockNavigate.mock.calls.some(([p])=>p==='/pay-sheet')).toBe(false);
   } finally {jest.useRealTimers();}
 });
-it("offers a short introduction once to a new account, after some quiet time on Home", async () => {
+it("opens nothing by itself for a new account, however long Home stays open", async () => {
   mockCreated=new Date(Date.now()-3600000).toISOString();
   await mount(); await loaded();
   jest.useFakeTimers();
   try {
-    await act(async()=>guides.considerWelcome());
-    await act(async()=>{jest.advanceTimersByTime(TOUR_GAP_MS-200);});
-    expect(guides.active).toBe(false);
-    await act(async()=>{jest.advanceTimersByTime(400);});
-    expect(mockOverlay.title).toBe('Start with the essentials.'); expect(mockOverlay.action).toBe('Show essentials');
+    await act(async()=>{jest.advanceTimersByTime(60_000);});
+    expect(guides.active).toBe(false); expect(mockNavigate).not.toHaveBeenCalled();
   } finally {jest.useRealTimers();}
+  await act(()=>guides.offerWelcome()); expect(mockOverlay.title).toBe('Start with the essentials.');
   await act(()=>mockOverlay.onNext()); await coach(); expect(mockOverlay.total).toBe(3);
+});
+it("lets a page show itself around, from that page and without leaving or resetting it", async () => {
+  mockPath='/transactions';
+  await render(<GuidesProvider><Probe/><GuideSuggestion id="transaction"/></GuidesProvider>); await loaded();
+  await fireEvent.press(screen.getByRole('button',{name:'Show me around'})); await coach();
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockOverlay.step).toBe(0); expect(mockOverlay.total).toBe(2);
+  await act(()=>mockOverlay.onBack()); expect(mockPath).toBe('/transactions');
+  await next(); await coach(); expect(mockOverlay.step).toBe(1); await next();
+  expect(guides.active).toBe(false); expect(guides.state.progress.transaction?.status).toBe('completed');
+  expect(screen.queryByRole('button',{name:'Show me around'})).toBeNull();
 });
 it("ignores a late storage response from a different identity", async () => {
   let resolveFirst:(raw:string)=>void=()=>{};
@@ -172,9 +182,20 @@ it("explains a page that has no title of its own to point at, instead of calling
     await act(()=>mockOverlay.onNext()); expect(guides.state.progress.requests?.status).toBe('completed');
   } finally {jest.useRealTimers();}
 });
-it("keeps contextual invitations task-specific after the introduction is completed", async () => {
-  mockGet.mockResolvedValue(JSON.stringify({...emptyGuides(),progress:{orientation:{status:'completed',step:2,revision:GUIDE_REVISION,stepId:'orientation-search'}}}));
-  await mount();await loaded();expect(guides.claimSuggestion('details')).toBe(true);expect(guides.claimSuggestion('plan')).toBe(false);
-  await act(()=>guides.dismissSuggestion('details'));expect(guides.claimSuggestion('details')).toBe(false);
-  await start('transaction');await waitFor(()=>expect(mockSet).toHaveBeenCalledWith(guideStorageKey('u1'),expect.any(String)));
+it("leaves off what a page does not have yet, so a new account's tour ends properly", async () => {
+  mockPath='/plan';
+  await render(<GuidesProvider><Probe exclude={['budget-progress']}/><GuideSuggestion id="plan"/></GuidesProvider>); await loaded();
+  await fireEvent.press(screen.getByRole('button',{name:'Show me around'})); await coach();
+  expect(mockOverlay.step).toBe(0); expect(mockOverlay.total).toBe(1); expect(mockOverlay.action).toBe('Done');
+  await next(); expect(guides.active).toBe(false); expect(guides.state.progress.plan?.status).toBe('completed');
+});
+it("offers each page its own guide, and remembers the ones turned down", async () => {
+  const both=<GuidesProvider><Probe/><GuideSuggestion id="plan"/><GuideSuggestion id="statements"/></GuidesProvider>;
+  mockPath='/plan'; const ui=await render(both); await loaded();
+  expect(screen.getAllByRole('button',{name:'Show me around'})).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button',{name:'Not now'}));
+  expect(guides.state.dismissed).toEqual(['plan']); expect(screen.queryByRole('button',{name:'Show me around'})).toBeNull();
+  mockPath='/statements'; await ui.rerender(<GuidesProvider><Probe/><GuideSuggestion id="plan"/><GuideSuggestion id="statements"/></GuidesProvider>);
+  expect(screen.getAllByRole('button',{name:'Show me around'})).toHaveLength(1);
+  await waitFor(()=>expect(mockSet).toHaveBeenCalledWith(guideStorageKey('u1'),expect.stringContaining('"dismissed":["plan"]')));
 });

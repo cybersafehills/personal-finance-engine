@@ -91,6 +91,7 @@ const en = {
     on: "On",
     off: "Off",
     themes: { system: "Automatic", light: "Light", dark: "Dark" },
+    themeOn: { system: "Theme follows your phone", light: "Light theme is on", dark: "Dark theme is on" },
     themeButton: (current: string, next: string) => `Theme: ${current}. Switch to ${next}`,
     themeHint: "Cycles Automatic, Light and Dark. Saves on this device.",
     groups: {
@@ -648,6 +649,7 @@ const fr: typeof en = {
     on: "Activé",
     off: "Désactivé",
     themes: { system: "Automatique", light: "Clair", dark: "Sombre" },
+    themeOn: { system: "Le thème suit votre téléphone", light: "Thème clair activé", dark: "Thème sombre activé" },
     themeButton: (current, next) => `Thème\u00a0: ${current}. Passer à ${next}`,
     themeHint: "Alterne entre Automatique, Clair et Sombre. Enregistré sur cet appareil.",
     groups: {

@@ -101,7 +101,7 @@ async function findSignupCode(to: string): Promise<string> {
         const msgRes = await fetch(`${MAIL_BASE}/api/v1/message/${id}`);
         if (msgRes.ok) {
           const msg = (await msgRes.json()) as { Text?: string };
-          const match = (msg.Text ?? "").match(/\b(\d{8})\b/);
+          const match = (msg.Text ?? "").match(/\b(\d{6})\b/);
           if (match) return match[1];
         }
       }

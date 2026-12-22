@@ -300,19 +300,19 @@ test("the code's own field is unseen, so each digit shows once, in its box", asy
   expect(style.opacity).toBe(HIDDEN_FIELD_OPACITY);
   expect(style.opacity).toBeGreaterThan(0.01);
   expect(style.opacity).toBeLessThan(0.05);
-  await fireEvent.changeText(field, "12345678");
+  await fireEvent.changeText(field, "123456");
   expect(screen.getAllByText("1", { includeHiddenElements: true })).toHaveLength(1);
 });
 
-test("keeps Confirm off until all eight digits are in", async () => {
+test("keeps Confirm off until all six digits are in", async () => {
   await render(<VerifyEmail />);
   await header(COPY.verify.title);
   const confirm = screen.getByRole("button", { name: COPY.verify.cta });
   await fireEvent.changeText(screen.getByLabelText("Verification code"), "1234");
   expect(confirm.props.accessibilityState.disabled).toBe(true);
-  await fireEvent.changeText(screen.getByLabelText("Verification code"), "1234 5678");
+  await fireEvent.changeText(screen.getByLabelText("Verification code"), "123 456");
   await press(COPY.verify.cta);
-  await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "12345678"));
+  await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "123456"));
 });
 
 test("the code step has a back arrow to the account step", async () => {

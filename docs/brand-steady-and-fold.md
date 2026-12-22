@@ -135,9 +135,9 @@ Mobile has no custom startup overlay, and the OS splash is static.
 
 | Moment | Web | Mobile | Eligibility |
 | --- | --- | --- | --- |
-| First-run welcome (Welcome) | `/onboarding/profile` | guide welcome dialog | Web: only while the saved onboarding step is `profile`; entrance once per account per browser. Mobile: the existing per-account `welcomeSeen` offer (new accounts). "Replay the welcome" shows it again on request. |
+| First-run welcome (Welcome) | `/onboarding/profile` | guide welcome dialog | Web: only while the saved onboarding step is `profile`; entrance once per account per browser. Mobile: only on request ("Replay the welcome" in Guides & help); it no longer opens by itself. |
 | Returning sign-in (Welcome) | Home | Home | Once per explicit sign-in, dismissible (below) |
-| Setup tip (Guide) | Get started card | guide home card, guide suggestion | Follows the card's existing dismissal |
+| Setup tip (Guide) | Get started card | guide suggestion, on the page it is about | Follows the card's existing dismissal |
 | Review (Spending Review) | `/insights`, only with activity | Insights, only with a loaded result | Not beside errors or loading |
 | Empty state (Seated, still) | Notifications, Goals | Notifications, Goals | Not on error states |
 | Looking ahead (Thinking, still) | Forecast, only when no wallet may go negative | Forecast "Not enough to look ahead yet" | Never on loading, failed or warning states |

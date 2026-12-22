@@ -8,13 +8,11 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 // and show it only while usePromptTurn(...) is true. Cards that sit in a page don't need a turn.
 
 /** First to last. An earlier one that is due, or not decided yet, holds back all later ones. */
-export const PROMPT_ORDER = ["update-required", "after-setup", "choose-style", "update", "tour"] as const;
+export const PROMPT_ORDER = ["update-required", "after-setup", "choose-style", "update", "tour", "theme-tip"] as const;
 export type PromptId = (typeof PROMPT_ORDER)[number];
 
 /** Quiet time between one prompt closing and the next one opening. */
 export const PROMPT_GAP_MS = 1500;
-/** A tour waits until the person has had Home to themselves for this long. */
-export const TOUR_GAP_MS = 8000;
 /** An answer that never comes (no connection) holds the others back this long, then no more. */
 export const DECIDE_LIMIT_MS = 15_000;
 
