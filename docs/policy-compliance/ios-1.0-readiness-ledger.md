@@ -10,7 +10,7 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 **Verdict: ready to freeze once CI passes on the RC merge commit.** See "Freezing the SHA".
 
-**Source baseline, 21 December 2026: `1.0 SOURCE CONSOLIDATED`** on `origin/claude/ios-1-0-second-build` at `721f5ddd` (PR #509), not yet merged into the RC. See "Second build, 21 December". The 17 December verdict above describes the RC at that time, not this source.
+**Source baseline, 21 December 2026: `1.0 SOURCE CONSOLIDATED` and frozen** at `22286ec5` (PR #509), merged into the RC as `f81d422b` and into main as `1c364f9f`. See "Second build, 21 December". The 17 December verdict above describes the RC at that time, not this source.
 
 ## Second build, 21 December
 
@@ -18,20 +18,21 @@ This is the source to audit for the next TestFlight build. Full record: [consoli
 
 | Item | Value |
 |---|---|
-| Candidate | `721f5dddc5e4f1ff4879b680c3a478e9f3909d7c`, version 1.0.0, iOS build number 3 |
+| Build 3 source | `22286ec5`, version 1.0.0, iOS build number 3, Android version code 12. It is `721f5ddd` plus the Business 7-day trial (migration `20270402000000`), French fixes, the update prompt (#511) and saving hide-amounts for each person |
 | Contains | RC `5fb1b809` (the Thursday TestFlight build), testers branch `6ff59f5f`, all of main through `53d553be` (#502), #495, #412 |
-| RC branch | `5fb1b809`, unchanged. PR #509 is open and not merged |
-| CI | 12 of 12 pass, browser tests and Android included |
-| Local checks | Mobile Jest 3,374 of 3,374; migration harness 2,802 passed, 0 failed |
-| iOS build | Unsigned Release build for the simulator succeeded on `910982ab`; only mobile `src/` files and one Android test changed after it |
-| Commercial model | Four plans (#494). #487 dropped, its credits ledger kept. Plan enforcement off |
-| Widgets, Siri, Shortcuts, Control Center | On for iOS production builds (owner, 20 December) |
+| RC branch | `f81d422b`: PR #509 merged 21 December, 07:14 UTC |
+| main | `1c364f9f`: PR #512 merged the RC into main 21 December, 07:32 UTC. Its `oneledger-mobile/` is identical to `22286ec5` |
+| CI | PR #509 on `22286ec5`: 12 of 12 pass, browser tests and Android included |
+| Local checks | On `721f5ddd`, not repeated on `22286ec5`: mobile Jest 3,374 of 3,374; migration harness 2,802 passed, 0 failed |
+| Production database | Deploy Supabase run 50759332589 on `1c364f9f` succeeded (08:22 UTC) and applied 13 migrations, `20270320000000` to `20270402000000` |
+| iOS build 3 | EAS build `a7ba333e`, production profile, from `22286ec5`. The release audit session reports it uploaded with the owner's approval, processed by Apple and in both internal TestFlight groups; see "Final release audit, 21 December". Not submitted for review |
+| Android 1.0.0 (12) | Built on EAS from `1c364f9f` on 21 December: Play bundle `98741d96` (production profile) and tester APK `aff73afb` (preview profile). Both files checked: version 12, existing upload key, live service, no test addresses. Not run on a phone, not uploaded to Google Play |
+| Commercial model | Four plans (#494). #487 dropped, its credits ledger kept. Plan limits (`four_plan_enabled`) switched on 21 December with the owner's approval |
+| Widgets, Siri, Shortcuts, Control Center | On for iOS production builds (owner, 20 December). The App ID `me.oneledger.app.actions` and its App Store profile now exist |
 
-**Before signing (owner):** create the App ID `me.oneledger.app.actions` and its App Store provisioning profile.
+**Not tested:** a real iPhone running the widgets and shortcuts, sandbox purchases on the four-plan model, either Android 12 file on a phone.
 
-**Not tested:** a signed build, a real iPhone, the widgets and shortcuts on any device, sandbox purchases on the four-plan model.
-
-**Still open:** approval to merge #509 into the RC and then main; twelve migrations not on main, which a merge to main applies to production automatically; App Store Connect subscriptions against the four-plan model; new screenshots and copy.
+**Still open:** App Store Connect subscriptions against the four-plan model; new screenshots and copy; the Android "draw over other apps" permission, which comes from the React Native template and is unused, so it can be removed before Google Play in a build 13; uploading Android 12 to Google Play (owner).
 
 ## Source consolidation, 20 December
 

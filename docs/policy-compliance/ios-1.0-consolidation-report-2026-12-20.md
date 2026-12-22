@@ -1,8 +1,8 @@
 # OneLedger iOS 1.0: consolidation report, 20 December 2026
 
-Verdict (21 December 2026): **1.0 SOURCE CONSOLIDATED** on `origin/claude/ios-1-0-second-build` at `721f5dddc5e4f1ff4879b680c3a478e9f3909d7c` (PR #509). `release/ios-1.0-rc` itself has not been updated, and nothing has been built, signed or uploaded. See section R, which is the current state.
+Verdict (21 December 2026): **1.0 SOURCE CONSOLIDATED** and frozen at `22286ec5` (PR #509), merged into `release/ios-1.0-rc` as `f81d422b` and into main as `1c364f9f`. See section T for the final state; section R records the head before the freeze, `721f5ddd`.
 
-Sections A to Q are the record as it stood on 20 December. Where they differ from section R, section R is right.
+Sections A to Q are the record as it stood on 20 December. Where they differ from sections R to T, the later section is right.
 
 Scope: read-only git and GitHub survey plus one docs-only ledger update (PR #503). No merges into `main` or the RC, no deploys, no App Store Connect, EAS, signing, flag or database changes. Companion record: [readiness ledger](ios-1.0-readiness-ledger.md), section "Source consolidation, 20 December".
 
@@ -169,7 +169,7 @@ Checks run: no duplicate 14-digit migration versions on the candidate. Mobile ty
 - #412, #400: owners unidentified; the owner's direction is needed.
 - Full validation on the final merged SHA, after the above.
 
-## R. Second build: current state (21 December)
+## R. Second build: state before the freeze (21 December)
 
 ### Head
 
@@ -279,3 +279,20 @@ Decisions, taken on the owner's instruction to follow the recommendations:
 | Library updates (#445 and others) | After 1.0 | A React change just before release adds risk for no user benefit |
 
 Uncommitted work and the three stashes are saved as 33 local branches under `backup/uncommitted-2026-12-21/` on the owner's Mac, not pushed. Files over 2 MB were left where they are. Nothing was deleted and no pull request was closed.
+
+## T. Final state, 22 December 2026
+
+Section R describes `721f5ddd`. Build 3 was frozen later on 21 December at `22286ec5`, which adds the Business 7-day trial (migration `20270402000000`), French fixes, the update prompt (#511) and saving hide-amounts for each person. The release audit session made those changes with the owner's approval.
+
+| Item | Value |
+|---|---|
+| Release branch | PR #509 merged 21 December, 07:14 UTC, as `f81d422b` |
+| main | PR #512 merged the release branch into main, 07:32 UTC, as `1c364f9f`. Its `oneledger-mobile/` is identical to `22286ec5` |
+| CI | PR #509 on `22286ec5`: 12 of 12 pass |
+| Production database | Deploy Supabase run 50759332589 on `1c364f9f` succeeded and applied 13 migrations: the twelve listed in section R and `20270402000000` |
+| iOS build 3 | EAS build `a7ba333e` from `22286ec5`. Reported by the release audit session (PR #510): uploaded with the owner's approval, processed, in both internal TestFlight groups. Not submitted for review |
+| Android 1.0.0 (12) | EAS Play bundle `98741d96` and tester APK `aff73afb`, both from `1c364f9f`. Files checked; not run on a phone; not uploaded to Google Play |
+
+Section R's "Still open" items 1 and 2 are done. Items 3 to 5 remain. Main has moved on since `1c364f9f` with web, marketing and test changes, and four more migrations (`20270403000000`, `20270405000000`, `20270406000000`, `20270407000000`); none of them is in build 3.
+
+The local Jest and migration-harness runs in section R were on `721f5ddd` and were not repeated on `22286ec5`. CI covers that head.
