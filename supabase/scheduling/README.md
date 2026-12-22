@@ -208,6 +208,16 @@ they exist, then schedules them again.
 Rollback: run `deactivate_credit_sweeps.sql` (unschedules only; no credit
 data is touched).
 
+## Billing workers (`activate_billing_workers.sql`)
+
+Three jobs: `billing-expire` (every 15 minutes, database function),
+`billing-reprocess` (every 10 minutes) and `billing-reconcile` (daily 03:10 UTC),
+the last two through `call_report_cron_route()`. Needs migration
+`20270412000000`; the file refuses without it. Not run on the live project.
+Follow `docs/billing/billing-workers-runbook.md`.
+
+Rollback: run `deactivate_billing_workers.sql`.
+
 ## Weekly and monthly summaries (`activate_period_summaries.sql`)
 
 Daily at 06:15 UTC (08:15 Kigali), `POST /api/cron/period-summaries`. Sends each
