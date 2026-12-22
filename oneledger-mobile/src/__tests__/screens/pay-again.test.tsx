@@ -54,6 +54,25 @@ describe("Pay again screen", () => {
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay-new", params: { type: "pay_person", amount: "15000" } });
   });
 
+  it.each([[undefined], ["15000"]])("says the network failed, and tries again (amount in the link: %s)", async (amount) => {
+    setParams(amount ? { txn: "t1", amount } : { txn: "t1" });
+    mockOffer.mockRejectedValueOnce(new Error("offline"));
+    await render(<PayAgain />);
+    expect(await screen.findByText("We couldn't reach OneLedger")).toBeTruthy();
+    expect(screen.queryByText("We can't prepare this payment")).toBeNull();
+    expect(screen.queryByText("Open the pay form")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Jean")).toBeTruthy();
+    expect(screen.getByLabelText("Amount (RWF)").props.value).toBe(amount ?? "");
+  });
+
+  it("still says so plainly when the payment really can't be repeated", async () => {
+    mockOffer.mockResolvedValue(null);
+    await render(<PayAgain />);
+    expect(await screen.findByText("We can't prepare this payment")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
   it("ignores an amount in the link that isn't whole RWF", async () => {
     for (const amount of ["0", "12.5", "-5", "abc"]) {
       setParams({ txn: "t1", amount });
@@ -194,13 +213,13 @@ describe("Pay again screen", () => {
   });
 
   it.each([
-    ["a transaction that can't be found", () => mockGetTransaction.mockResolvedValue(null)],
-    ["no offer (config off, shared Space, unsupported...)", () => mockOffer.mockResolvedValue(null)],
-    ["an offer that errors", () => mockOffer.mockRejectedValue(new Error("boom"))],
-  ])("won't open for %s", async (_label, arrange) => {
+    ["a transaction that can't be found", () => mockGetTransaction.mockResolvedValue(null), undefined],
+    ["no offer (config off, shared Space, unsupported...)", () => mockOffer.mockResolvedValue(null), undefined],
+    ["an offer that errors", () => mockOffer.mockRejectedValue(new Error("boom")), "We couldn't reach OneLedger"],
+  ])("won't open for %s", async (_label, arrange, message = "We can't prepare this payment") => {
     arrange();
     await render(<PayAgain />);
-    expect(await screen.findByText("We can't prepare this payment")).toBeTruthy();
+    expect(await screen.findByText(message)).toBeTruthy();
     expect(screen.queryByText("Prepare payment")).toBeNull();
   });
 });

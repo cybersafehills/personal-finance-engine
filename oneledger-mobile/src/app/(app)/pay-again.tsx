@@ -45,7 +45,7 @@ export default function PayAgain() {
     const transaction = await getTransactionById(txn);
     return transaction ? loadPayAgainOffer(transaction) : null;
   }, [txn]);
-  const { data: offer, loading } = useQuery(load);
+  const { data: offer, loading, refreshing, error: loadError, refresh } = useQuery(load);
 
   const tracker = useRef(createKeyTracker()).current;
   const inFlight = useRef(false);
@@ -63,6 +63,13 @@ export default function PayAgain() {
           <Text variant="label" color="textMuted">
             {m.common.loading}
           </Text>
+        ) : loadError ? (
+          // Not knowing is not the same as "can't": keep the person here and let them try again.
+          <EmptyState
+            title={m.again.unreachableTitle}
+            description={m.again.unreachableBody}
+            action={<Button label={m.common.tryAgain} loading={refreshing} onPress={refresh} />}
+          />
         ) : (
           amountText ? (
             // Opened from a recurring payment's "Pay now": keep the amount and let them type who to pay.
