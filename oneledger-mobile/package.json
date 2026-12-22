@@ -31,7 +31,6 @@
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "jest": "~30.5.2",
-    "jest-expo": "~58.0.17",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -47,6 +46,7 @@
     "@testing-library/react-native": "^14.1.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
+    "jest-expo": "~58.0.17",
     "react-test-renderer": "19.3.0",
     "typescript": "~6.0.3"
   },
@@ -84,5 +84,8 @@
         "buildFromSource": ["expo-image-manipulator"]
       }
     }
+  },
+  "overrides": {
+    "plist": "^5.2.2"
   }
 }
