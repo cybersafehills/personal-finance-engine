@@ -789,7 +789,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # SMS readiness (#502, 20270401000000) adds four server-only tables: 227 + 4 = 231.
 # Shared rate limiter (20270403000000): rate_limit_buckets (RLS on, service_role only): 232.
 # Partner self-service (20270406000000): partner_enquiries and partner_invites (RLS on, service_role only): 234.
-if [ "$TABLE_COUNT" = "234" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Renewal after a lapse (20270412000000): plan_lapse_archives (RLS on, service_role read only): 235.
+if [ "$TABLE_COUNT" = "235" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -12083,6 +12084,7 @@ source "$SCRIPT_DIR/push_revocation.sh"
 source "$SCRIPT_DIR/mfa_database_enforcement.sh"
 source "$SCRIPT_DIR/app_experience.sh"
 source "$SCRIPT_DIR/four_plan_pricing.sh"
+source "$SCRIPT_DIR/plan_lapse_restore.sh"
 source "$SCRIPT_DIR/recurring_payments.sh"
 source "$SCRIPT_DIR/missing_alerts.sh"
 source "$SCRIPT_DIR/phone_numbers.sh"

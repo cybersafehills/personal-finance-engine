@@ -28,3 +28,9 @@ Verification of the combined chain: `main` + #421, #422, #423, #428 and #433's m
 | Range | Owner | State |
 | --- | --- | --- |
 | `20270401000000` through `20270401000005` | SMS readiness, draft PR #502 | Reserved for the six unpublished readiness migrations, moved forward from `20270329` after #491 and the notification migration merged. Checked against main `8a9d5016`, all refreshed remote branch references and 68 local worktrees. |
+
+## Build 4 billing fixes, 22 December 2026
+
+| Version | What it does | State |
+| --- | --- | --- |
+| `20270412000000` | Renewing a plan reopens the budgets and goals its lapse archived (014). Must be live **before** `billing-expire` is scheduled. | Not applied |
