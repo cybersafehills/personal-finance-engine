@@ -34,7 +34,7 @@ workspace. Nothing is bulk-confirmed.
 1. Console > Platform > Launch. Type `LAUNCH`, press **Launch**. Audited as
    `launch.opened`.
 2. Web servers notice within 30 seconds (`LAUNCH_STATE_CACHE_MS`); the
-   marketing site's `/api/launch-status` answer is cached up to a minute.
+   marketing site asks `/api/launch-status` on every page view (not cached).
 3. Press **Send next batch** (default 25, max 100) until "Still to email" is 0.
    Each batch is audited as `launch.opening_batch`. Then check once an hour for
    the first day.

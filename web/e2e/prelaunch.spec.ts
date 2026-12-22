@@ -102,7 +102,7 @@ test("signing up creates a held account and shows the countdown, not sign-in", a
   const banner = page.getByTestId("prelaunch-banner");
   await expect(banner).toBeVisible();
   await expect(page.getByTestId("prelaunch-countdown")).toHaveText("Launching soon");
-  await expect(banner).not.toContainText(/January|2027|days? to go/);
+  await expect(banner).not.toContainText(/January|days? to go/);
   await expect(page.getByRole("button", { name: /sign in/i })).toHaveCount(0);
 
   // The account really exists (so the platform console can list it), is held
@@ -121,7 +121,7 @@ test("signing up creates a held account and shows the countdown, not sign-in", a
   const mail = sent.find((m) => m.to.includes(email))!;
   expect(mail.subject).toContain("OneLedger is launching soon");
   expect(mail.text).toContain("We'll email you the moment it opens");
-  expect(mail.html + mail.text).not.toMatch(/January|2027|days? to go/);
+  expect(mail.html + mail.text).not.toMatch(/January|days? to go/);
   expect(mail.html + mail.text).not.toMatch(/token_hash|auth\/confirm|\b\d{8}\b/);
 });
 

@@ -789,7 +789,7 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # SMS readiness (#502, 20270401000000) adds four server-only tables: 227 + 4 = 231.
 # Shared rate limiter (20270403000000): rate_limit_buckets (RLS on, service_role only): 232.
 # Partner self-service (20270406000000): partner_enquiries and partner_invites (RLS on, service_role only): 234.
-# Launch switch (20270409000000): platform_launch_state (RLS on, service_role read only): 235.
+# Launch switch (20270409000000): platform_launch_state (RLS on, service_role only; console writes through console_launch_set): 235.
 if [ "$TABLE_COUNT" = "235" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else

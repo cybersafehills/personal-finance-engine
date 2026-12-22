@@ -10,7 +10,7 @@ const ALLOWED_ORIGINS = new Set(["https://www.oneledger.me", "https://oneledger.
 
 function headers(request: NextRequest): Record<string, string> {
   const h: Record<string, string> = {
-    "cache-control": "public, max-age=0, s-maxage=30, stale-while-revalidate=30",
+    "cache-control": "no-store",
     vary: "Origin",
   };
   const origin = request.headers.get("origin");
