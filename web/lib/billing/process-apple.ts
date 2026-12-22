@@ -273,7 +273,9 @@ export async function reprocessParked(d: { verify: AppleVerifier; store: Billing
         r = owner ? await processAppleClientTransaction(p.signedPayload, { ...d, store, userId: owner }) : { status: "rejected", reason: "owner_unknown" };
       }
     } catch (e) {
-      await d.store.noteParkedAttempt(p.id, `error:${(e as Error).message}`.slice(0, 200));
+      // An outage (Apple or the database unreachable) is not a try: it must not use up the
+      // payload's automatic tries, or a paid purchase would stop being retried after a long one.
+      console.error("billing: parked payload could not be tried", p.id, (e as Error).message.slice(0, 200));
       stillOpen++; continue;
     }
     if (r.status === "applied" || r.status === "duplicate" || r.status === "stale") { await d.store.resolveParked(p.id, r.status); resolved++; }

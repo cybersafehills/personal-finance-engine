@@ -49,7 +49,7 @@ export async function rememberDeletion(userId: string, scheduledFor: string | nu
 
 /**
  * The server ended the session, so nobody can be asked. Unsent entries are kept, encrypted, for
- * when the person signs in again; but once the account itself has been erased nobody can.
+ * when the person signs in again.
  */
 export async function removeAfterServerSignOut(userId: string): Promise<void> {
   let erased = false;
@@ -60,5 +60,8 @@ export async function removeAfterServerSignOut(userId: string): Promise<void> {
   } catch {
     // Unknown: keep unsent entries.
   }
-  await removeOfflineData(userId, erased ? Infinity : 0);
+  // Unsent entries are kept even then. The date is only what this phone last saw: a deletion
+  // cancelled on the website would otherwise cost the person entries that exist nowhere else.
+  void erased;
+  await removeOfflineData(userId, 0);
 }

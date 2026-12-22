@@ -14,8 +14,8 @@
 -- space_duplicate_review re-issued with the same signature and columns.
 -- Existing rows are not re-examined.
 --
--- Rollback: drop trigger flag_similar_transaction on public.transactions; drop
--- function public.flag_similar_transaction(); re-run space_duplicate_review
+-- Rollback: drop triggers flag_similar_transaction and release_similar_on_void
+-- on public.transactions; drop their two functions; re-run space_duplicate_review
 -- from 20260922000000.
 
 alter table public.transactions
@@ -48,8 +48,11 @@ declare
   v_flagged uuid;
   v_kept uuid;
 begin
-  -- Two similar rows saved at the same moment must see each other.
-  perform pg_advisory_xact_lock(hashtextextended('similar:' || new.workspace_id::text, 0));
+  -- Two similar rows saved at the same moment must see each other. The lock is
+  -- per amount, not per Space: it is held until commit, and a long statement
+  -- import must not make every other payment in the Space wait for it.
+  perform pg_advisory_xact_lock(hashtextextended(
+    'similar:' || new.workspace_id::text || ':' || new.direction || ':' || new.currency || ':' || new.amount_rwf::text, 0));
 
   select a.financial_source_id is not null, a.provider, w.kind = 'household'
     into v_source_linked, v_provider, v_household
@@ -164,6 +167,35 @@ create trigger flag_similar_transaction
   when (new.status = 'success' and new.dedupe_state in ('unique', 'possible_duplicate')
         and new.workspace_id is not null and new.amount_rwf > 0)
   execute function public.flag_similar_transaction();
+
+-- Removing (voiding) the row a flagged one points at answers the question: the
+-- flagged row is the only record left, so it stops waiting for a card that can
+-- no longer be shown. Needs the void columns of 20270409000000.
+create function public.release_similar_on_void()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.transactions
+  set dedupe_state = 'unique'
+  where similar_transaction_id = new.id
+    and dedupe_state = 'possible_duplicate';
+  return null;
+end;
+$$;
+
+comment on function public.release_similar_on_void is
+  'After a transaction is voided: rows flagged as possibly repeating it are ordinary entries again.';
+
+revoke all on function public.release_similar_on_void() from public, anon, authenticated;
+
+create trigger release_similar_on_void
+  after update of voided_at on public.transactions
+  for each row
+  when (old.voided_at is null and new.voided_at is not null)
+  execute function public.release_similar_on_void();
 
 -- Same signature and columns as 20260922000000. A linked pair is returned under
 -- its own key; clusters that share a fingerprint are unchanged.

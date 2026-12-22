@@ -148,7 +148,9 @@ begin
         and t.source not in ('manual', 'statement', 'import')
         and t.direction = v_direction
         and t.currency = v_currency
-        and t.status = 'success'
+        -- A payment the person removed stays removed, as it does when its
+        -- message is sent again: the statement must not bring it back.
+        and (t.status = 'success' or t.voided_at is not null)
         and (v_amount in (t.amount_rwf, t.amount_rwf + t.fee_rwf)
              or (t.fee_rwf > 0 and v_amount = t.fee_rwf))
     ) then

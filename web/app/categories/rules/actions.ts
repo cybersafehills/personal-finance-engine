@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { trackSpacesEvent } from "../../../lib/spaces/analytics";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 import { getActiveWorkspaceId } from "../../../lib/queries";
+import { readTypedAmount } from "../../../lib/typed-amount";
 
 export type PolicyActionResult =
   | { ok: true; id?: string }
@@ -27,9 +28,10 @@ function isDirection(value: string): value is Direction {
 function parseOptionalAmount(value: string): number | null | undefined {
   const trimmed = value.trim();
   if (!trimmed) return null;
-  const parsed = Number(trimmed);
-  if (!Number.isInteger(parsed) || parsed < 0) return undefined;
-  return parsed;
+  // The same reading as every other money field: "5.000" is 5,000 francs, never 5.
+  const read = readTypedAmount(trimmed, "RWF");
+  if (!read.ok || read.minor > BigInt(Number.MAX_SAFE_INTEGER)) return undefined;
+  return Number(read.minor);
 }
 
 /**

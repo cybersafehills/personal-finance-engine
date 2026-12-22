@@ -102,6 +102,15 @@ st_check "a removed entry is not matched" "$(st_cards)" "none"
 st_typed 5000 '2026-08-10T10:00:00Z' >/dev/null
 st_check "and typing it again is" "$(st_cards)" "$ST_PAIR"
 
+# The kept half of a flagged pair is removed instead of merged: the typed entry
+# is the only record left and must not stay waiting on a card nobody can see.
+st_space
+ST_M2="$(st_typed 5000 '2026-08-10T10:00:00Z')"
+ST_K2="$(st_capture 5000 '2026-08-10T09:57:00Z' 11000000014)"
+st_check "a typed entry and its message make a pair" "$(st_cards)" "$ST_PAIR"
+as_user "$ST_U" "select public.void_transaction('$ST_K2', 'entered_twice');" >/dev/null
+st_check "removing the kept half frees the flagged one" "$(psql -d pfe_rls -t -A -c "select dedupe_state from public.transactions where id = '$ST_M2';") $(st_cards) $(st_total)" "unique none 1,-5000"
+
 # Both saved at the same moment: the message's transaction is still open when
 # the typed entry arrives, so neither can see the other without the lock.
 st_space
@@ -129,6 +138,12 @@ st_check "a fee included in the amount is the same payment too" "$(st_import "[$
 st_check "the same number with another amount is saved and flagged" "$(st_import "[$(st_line 2026-08-10T00:00:00Z 4900 12000000001)]") $(st_cards)" "1,1,0 mtn_momo:unique+statement:possible_duplicate"
 st_check "money back under the same number is a separate entry" "$(st_import "[$(st_line 2026-08-10T00:00:00Z 5000 12000000001 in)]")" "1,0,0"
 st_check "a different number is a different payment" "$(st_import "[$(st_line 2026-08-10T00:00:00Z 5000 12000000009)]")" "1,0,0"
+
+# A captured payment the person removed is not brought back by its statement line.
+st_space
+ST_K3="$(st_capture 5000 '2026-08-10T09:57:00Z' 12000000020)"
+as_user "$ST_U" "select public.void_transaction('$ST_K3', 'wrong_details');" >/dev/null
+st_check "a removed payment stays removed when its statement is imported" "$(st_import "[$(st_line 2026-08-10T00:00:00Z 5000 12000000020)]") $(st_total)" "0,0,1 0,0"
 
 st_space
 st_capture 5000 '2026-08-10T09:57:00Z' 12000000003 >/dev/null

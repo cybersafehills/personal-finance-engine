@@ -4,12 +4,13 @@ import { createChunkedStorage } from "@/lib/chunked-storage";
 import { deviceStore } from "@/lib/device-store";
 
 import { detectFirstRun, finishFirstRun } from "./first-run";
+import { CLEAR_LEFTOVER_AFTER_REINSTALL } from "./reinstall-switch";
 
 // The session as this phone keeps it, read without asking the server. The auth client deletes it
 // only when the server really refuses it, so "still here" means "still signed in".
 
 /** This launch is the first since the app was installed (again). Read once, before anything is saved. */
-const isFirstRun = detectFirstRun();
+const isFirstRun = CLEAR_LEFTOVER_AFTER_REINSTALL && detectFirstRun();
 
 const keychain = createChunkedStorage(deviceStore);
 

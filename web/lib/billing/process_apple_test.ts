@@ -318,6 +318,14 @@ Deno.test("no account token: retrying it every 10 minutes does not grow the appe
   assertEquals([f.audit.length, f.parked.length, f.parked[0].attempts, f.applied.length], [rows, 1, 5, 0]);
 });
 
+Deno.test("an outage while retrying does not use up a parked payload's tries", async () => {
+  const f = fake({ intents: {} });
+  await run(f, notif("SUBSCRIBED", "n1", tx()));
+  const down = () => Promise.reject(new Error("apple unreachable"));
+  for (let i = 0; i < 3; i++) assertEquals(await reprocessParked({ verify: down as unknown as typeof verify, store: f.store, expectedBundleId: BUNDLE }), { resolved: 0, stillOpen: 1 });
+  assertEquals(f.parked[0].attempts, 0);
+});
+
 Deno.test("recovery: a parked payload that is applied in the end does write its audit row", async () => {
   const f = fake({ intents: {} });
   await run(f, notif("SUBSCRIBED", "n1", tx()));

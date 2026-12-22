@@ -660,7 +660,8 @@ describe("SessionProvider: the offline copy on this phone", () => {
     await waitFor(() => expect(mockDestroy.mock.calls).toEqual([["u1", 0]]));
   });
 
-  it.each([["passed", -1000, Infinity], ["not come", 86_400_000, 0]])(
+  // Unsent entries are kept either way: a deletion cancelled on the website leaves a stale date here.
+  it.each([["passed", -1000, 0], ["not come", 86_400_000, 0]])(
     "when the server ends the session and the deletion date has %s", async (_when, offset, losing) => {
       await rememberDeletion("u1", new Date(Date.now() + offset).toISOString());
       await signedIn();

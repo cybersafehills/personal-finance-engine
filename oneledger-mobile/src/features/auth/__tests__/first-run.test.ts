@@ -16,6 +16,8 @@ jest.mock("expo-sqlite/kv-store", () => ({ __esModule: true, default: {
   setItemSync: (k: string, v: string) => { if (mockKvBroken === "no") mockKv.set(k, v); },
   getAllKeysSync: () => [...mockKv.keys()],
 } }));
+let mockSwitch = true;
+jest.mock("../reinstall-switch", () => ({ get CLEAR_LEFTOVER_AFTER_REINSTALL() { return mockSwitch; } }));
 jest.mock("expo-sqlite", () => ({ defaultDatabaseDirectory: "/app/Documents/SQLite" }));
 jest.mock("expo-file-system", () => ({ Directory: class { exists = true; list = () => mockFiles.map((name) => ({ name })); } }));
 
@@ -40,7 +42,7 @@ function signedIn(offlineKey = true) {
 }
 function reinstall() { mockKv.clear(); mockFiles = []; }
 
-beforeEach(() => { mockKeychain.clear(); reinstall(); mockKvBroken = "no"; mockOS = "ios"; });
+beforeEach(() => { mockKeychain.clear(); reinstall(); mockKvBroken = "no"; mockOS = "ios"; mockSwitch = true; });
 
 it("clears the last person's session on the first run after a reinstall, and only then", async () => {
   signedIn();
@@ -87,5 +89,13 @@ it("finishes the job when the first run stopped half way", async () => {
 it("does nothing on Android, where secure storage goes with the app", async () => {
   mockOS = "android";
   signedIn();
+  expect(await launch()).toBe(SESSION);
+});
+
+it("is switched off in this build: a reinstall keeps the session until the update has been tried on a phone", async () => {
+  expect((jest.requireActual("../reinstall-switch") as { CLEAR_LEFTOVER_AFTER_REINSTALL: boolean }).CLEAR_LEFTOVER_AFTER_REINSTALL).toBe(false);
+  mockSwitch = false;
+  signedIn();
+  reinstall();
   expect(await launch()).toBe(SESSION);
 });
