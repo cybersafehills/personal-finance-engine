@@ -8,6 +8,7 @@ import { messages } from "../../lib/ussd/messages";
 import {
   createTrustedRecipient,
   deleteTrustedRecipient,
+  updateTrustedRecipient,
 } from "../../app/pay/assisted-actions";
 
 const t = messages().pay.assisted;
@@ -59,6 +60,17 @@ export function TrustedRecipientsManager({ initial }: { initial: Recipient[] }) 
     setRelationship("");
     setTrusted(false);
     setOpen(false);
+    router.refresh();
+  }
+
+  const [trustError, setTrustError] = useState<string | null>(null);
+  async function setTrust(id: string, trust: "saved" | "trusted_by_user") {
+    setTrustError(null);
+    const res = await updateTrustedRecipient(id, { trustStatus: trust });
+    if (!res.ok) {
+      setTrustError(res.error);
+      return;
+    }
     router.refresh();
   }
 
@@ -145,6 +157,7 @@ export function TrustedRecipientsManager({ initial }: { initial: Recipient[] }) 
         </form>
       )}
 
+      {trustError && <p role="alert" className="py-2 text-sm text-attention">{trustError}</p>}
       <ul>
         {initial.map((r) => (
           <li
@@ -162,6 +175,14 @@ export function TrustedRecipientsManager({ initial }: { initial: Recipient[] }) 
                 {r.normalized_msisdn ?? r.merchant_code ?? r.kind}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setTrust(r.id, r.trust_status === "trusted_by_user" ? "saved" : "trusted_by_user")}
+              className="min-h-11 text-xs font-medium text-accent hover:underline"
+            >
+              {r.trust_status === "trusted_by_user" ? "Remove trust" : "Mark as trusted"}
+              <span className="sr-only">{" "}{r.display_name}</span>
+            </button>
             <DestructiveConfirm
               triggerLabel="Remove"
               triggerClassName="text-xs font-medium text-attention hover:underline"
