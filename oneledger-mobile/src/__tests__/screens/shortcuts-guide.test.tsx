@@ -329,11 +329,11 @@ describe("step 3: turn it on", () => {
   it("is a single switch once the shortcut ships with the automation, with the steps as a fallback", async () => {
     mockSettings.bundled = true;
     await toTurnOn();
-    expect(screen.getByText(/tap the arrow next to/)).toBeTruthy();
+    expect(screen.getByText(/turn on the switch shown below/)).toBeTruthy();
     expect(screen.queryByText("It’s already on")).toBeNull();
     expect(screen.queryByText("1.")).toBeNull();
-    await press("Open the shortcut");
-    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://open-shortcut?name=OneLedger%20Capture");
+    await press("Open Shortcuts");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://automations");
     await press("I’ve turned it on");
     expect(await screen.findByText("You’re all set")).toBeTruthy();
   });
@@ -342,18 +342,33 @@ describe("step 3: turn it on", () => {
     mockSettings.bundled = true;
     iosVersion.mockReturnValue("26.4");
     await toTurnOn();
-    expect(screen.queryByText(/tap the arrow next to/)).toBeNull();
+    expect(screen.queryByText(/turn on the switch shown below/)).toBeNull();
+    expect(screen.queryByText("Can’t find the switch?")).toBeNull();
     expect(screen.getByText("1.")).toBeTruthy();
     expect(screen.getByText("It’s already on")).toBeTruthy();
     await press("Open Shortcuts");
     expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://");
   });
 
-  it("keeps the manual steps one tap away if the automation is missing", async () => {
+  it("offers the way through the shortcut's Edit page if the switch isn't found", async () => {
     mockSettings.bundled = true;
     await toTurnOn();
+    await press("Can’t find the switch?");
+    expect(screen.getByText("Edit")).toBeTruthy();
+    await press("Open the shortcut");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://open-shortcut?name=OneLedger%20Capture");
+    expect(screen.getByText("I’ve turned it on")).toBeTruthy();
+    await press("Hide steps");
+    expect(screen.queryByText("1.")).toBeNull();
+  });
+
+  it("keeps the manual steps behind that if the automation is missing", async () => {
+    mockSettings.bundled = true;
+    await toTurnOn();
+    await press("Can’t find the switch?");
     await press("No automation there?");
-    expect(screen.getByText("1.")).toBeTruthy();
+    expect(screen.getAllByText("1.")).toHaveLength(2);
+    expect(screen.getByText(/Message contains RWF/)).toBeTruthy();
   });
 });
 

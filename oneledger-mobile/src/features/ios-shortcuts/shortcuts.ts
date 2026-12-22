@@ -36,12 +36,21 @@ export function runShortcutUrl(input: string, returnTo?: Record<ShortcutOutcome,
 /** Explicit test input avoids treating an empty Text output as a message. */
 export const CAPTURE_TEST_INPUT = "oneledger:test";
 
-/** Opens the Shortcuts app (for turning on the Messages automation). */
+/** Opens the Shortcuts app (where an older iPhone's automation is made by hand). */
 export const SHORTCUTS_APP_URL = "shortcuts://";
 
 /**
- * Opens OneLedger Capture's own page in Shortcuts, where its built-in
- * automation switch lives (Apple's documented open-shortcut action).
+ * Opens Shortcuts at its Automation list, where the built-in automation is one
+ * plain switch. Apple does not document this link: it was seen working on the
+ * iOS 27.2 simulator, not yet on an iPhone, so step 3 keeps the route through
+ * the shortcut itself as a backup.
+ */
+export const AUTOMATIONS_URL = "shortcuts://automations";
+
+/**
+ * Opens OneLedger Capture's own page in Shortcuts (Apple's documented
+ * open-shortcut action). iOS 27 can show a description first, with the
+ * automation behind Edit.
  */
 export const OPEN_CAPTURE_SHORTCUT_URL = `shortcuts://open-shortcut?name=${encodeURIComponent(CAPTURE_SHORTCUT_NAME)}`;
 
@@ -72,6 +81,11 @@ export const IOS_GUIDE_STEPS: { key: IosGuideStep; title: string }[] = [guideSte
 
 export function iosGuideStepNumber(step: IosGuideStep): number {
   return IOS_GUIDE_STEPS.findIndex((s) => s.key === step) + 1;
+}
+
+/** The backup way to the built-in switch: through the shortcut's own page. */
+export function findSwitchSteps(): string[] {
+  return [...getMessages().connect.iphone.findSwitch];
 }
 
 /**

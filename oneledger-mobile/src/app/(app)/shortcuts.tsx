@@ -13,10 +13,12 @@ import {
 } from "@/features/ios-shortcuts/ios-health";
 import { AutomationPreview, PermissionPreview, ShortcutTile } from "@/features/ios-shortcuts/previews";
 import {
+  AUTOMATIONS_URL,
   automationSteps,
   builtInAutomationSupported,
   CAPTURE_TEST_INPUT,
   connectPhase,
+  findSwitchSteps,
   IOS_GUIDE_STEPS,
   iosGuideStepNumber,
   OPEN_CAPTURE_SHORTCUT_URL,
@@ -479,11 +481,10 @@ function CheckStep({
   );
 }
 
-function ManualSteps() {
-  const m = useMessages();
+function NumberedSteps({ steps }: { steps: string[] }) {
   return (
     <View style={{ gap: space[3] }}>
-      {automationSteps(Number.parseInt(String(Platform.Version), 10) || 0).map((value, i) => (
+      {steps.map((value, i) => (
         <View key={value} style={{ flexDirection: "row", gap: space[2] }}>
           <Text variant="bodyStrong" color="accent">{i + 1}.</Text>
           <View style={{ flex: 1 }}><Text>{marked(value)}</Text></View>
@@ -493,17 +494,22 @@ function ManualSteps() {
   );
 }
 
+function ManualSteps() {
+  return <NumberedSteps steps={automationSteps(Number.parseInt(String(Platform.Version), 10) || 0)} />;
+}
+
 function TurnOnStep({ onDone }: { onDone: () => void }) {
   const words = useMessages().connect.iphone;
   const bundled = hasBuiltInAutomation();
   const [opened, setOpened] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [showFind, setShowFind] = useState(false);
   const [showManual, setShowManual] = useState(false);
 
-  async function openShortcuts() {
-    // The built-in switch lives on the shortcut's own page; a hand-made
-    // automation is made from the Shortcuts app.
-    const ok = await open(bundled ? OPEN_CAPTURE_SHORTCUT_URL : SHORTCUTS_APP_URL);
+  // The built-in automation is one switch in the Automation list; a hand-made
+  // one is made from the Shortcuts app.
+  async function openShortcuts(url = bundled ? AUTOMATIONS_URL : SHORTCUTS_APP_URL) {
+    const ok = await open(url);
     setFailed(!ok);
     if (ok) setOpened(true);
   }
@@ -514,14 +520,14 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
       footer={
         opened ? (
           <>
-            <Button label={bundled ? words.openShortcutAgain : words.openShortcutsAgain} variant="secondary" size="pinned" fullWidth onPress={() => void openShortcuts()} />
+            <Button label={words.openShortcutsAgain} variant="secondary" size="pinned" fullWidth onPress={() => void openShortcuts()} />
             <Button label={words.turnedOn} size="pinned" fullWidth onPress={onDone} />
           </>
         ) : (
           <>
             {/* A new automation arrives switched off: don't invite a skip. */}
             {bundled ? null : <Button label={words.alreadyOn} variant="secondary" size="pinned" fullWidth onPress={onDone} />}
-            <Button label={bundled ? words.openShortcut : words.openShortcuts} size="pinned" fullWidth onPress={() => void openShortcuts()} />
+            <Button label={words.openShortcuts} size="pinned" fullWidth onPress={() => void openShortcuts()} />
           </>
         )
       }
@@ -532,8 +538,14 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
             {marked(words.startsOff)}
           </Text>
           <AutomationPreview />
-          <Button label={showManual ? words.hideSteps : words.noAutomation} variant="ghost" onPress={() => setShowManual((v) => !v)} />
-          {showManual ? <ManualSteps /> : null}
+          <Button label={showFind ? words.hideSteps : words.cantFindSwitch} variant="ghost" onPress={() => { setShowFind((v) => !v); setShowManual(false); }} />
+          {showFind ? (
+            <>
+              <NumberedSteps steps={findSwitchSteps()} />
+              <Button label={words.openShortcut} variant="secondary" fullWidth onPress={() => void openShortcuts(OPEN_CAPTURE_SHORTCUT_URL)} />
+              {showManual ? <ManualSteps /> : <Button label={words.noAutomation} variant="ghost" onPress={() => setShowManual(true)} />}
+            </>
+          ) : null}
         </>
       ) : (
         <>

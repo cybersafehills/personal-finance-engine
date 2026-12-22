@@ -121,6 +121,14 @@ step-by-step with screenshots and a confirmation check.
 3. **Turn on automatic tracking** - see below. This one is self-reported: the
    app cannot see the automation, so only a real incoming message proves it.
 
+   On iOS 27 the app opens `shortcuts://automations`, where the built-in
+   automation is one switch ("When I Get a Message Containing 'RWF'"). Apple
+   does not document that link; on 22 Dec 2026 it worked on the iOS 27.2
+   simulator with Shortcuts already open, and appeared to with it closed. It
+   still needs a check on a real iPhone. The backup ("Can't find the switch?") opens the shortcut itself:
+   iOS 27 can show a description page first, so the person taps **Edit**, then
+   the arrow next to **where**. The simulator would not turn the switch on.
+
 ## One-switch release (3.2.2: published)
 
 **Published 2 Dec 2026:** https://www.icloud.com/shortcuts/334ab9adfc084982a294bc37a1d161aa. Apple's record is approved and its
