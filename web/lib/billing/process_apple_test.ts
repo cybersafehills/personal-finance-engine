@@ -343,3 +343,53 @@ Deno.test("parked queue: least-tried first, and a hopeless payload stops being t
   assertEquals(calls, [["eq", "status", "open"], ["lt", "attempts", PARKED_MAX_ATTEMPTS], ["order", "attempts", { ascending: true }],
     ["order", "id", { ascending: true }], ["limit", 25]]);
 });
+
+// --- Volume and family purchases (audit OL-IOS-R2-007) --------------------------------------
+
+const UNSUPPORTED = [
+  ["shared_purchase_not_supported", { inAppOwnershipType: "FAMILY_SHARED" }],
+  ["shared_purchase_not_supported", { inAppOwnershipType: "ASSIGNED" }],
+  ["shared_purchase_not_supported", { inAppOwnershipType: "SOMETHING_NEW" }],
+  ["multi_seat_not_supported", { inAppOwnershipType: "PURCHASED", quantity: 5 }],
+  ["multi_seat_not_supported", { inAppOwnershipType: "PURCHASED", quantity: 1, multiSeatInfo: { invitationManagement: "APPLE" } }],
+] as const;
+
+Deno.test("volume and family purchases: refused on every path, nothing granted, kept for review", async () => {
+  for (const [detail, extra] of UNSUPPORTED) {
+    const f = fake();
+    assertEquals(await run(f, notif("SUBSCRIBED", "n1", tx(extra))), { status: "skipped", detail });
+    assertEquals(await run(f, notif("DID_RENEW", "n2", tx(extra))), { status: "skipped", detail });
+    assertEquals(await run(f, notif("DID_CHANGE_RENEWAL_STATUS", "n3", tx(extra), {}, "AUTO_RENEW_ENABLED")), { status: "skipped", detail });
+    assertEquals(await processAppleClientTransaction(JSON.stringify(tx(extra)), client(f)), { status: "skipped", detail });
+    assertEquals([f.applied.length, f.ledger.length, f.parked.length], [0, 0, 4]);
+  }
+});
+
+Deno.test("volume and family purchases: a normal single purchase is untouched, with or without the new fields", async () => {
+  for (const extra of [{}, { inAppOwnershipType: "PURCHASED" }, { inAppOwnershipType: "PURCHASED", quantity: 1 }]) {
+    assertEquals((await run(fake(), notif("SUBSCRIBED", "n1", tx(extra)))).status, "applied");
+  }
+});
+
+Deno.test("volume and family purchases: an end counts only for a subscription we hold, never through somebody else's purchase", async () => {
+  // Nothing on record: a refund must not reach the database, where it would drop the Space to Free.
+  const none = fake();
+  assertEquals(await run(none, notif("REFUND", "n1", tx({ quantity: 5 }))), { status: "skipped", detail: "multi_seat_not_supported" });
+  assertEquals([none.applied.length, none.parked.length], [0, 0]);
+  const held = fake({ subs: { o1: sub() } });
+  assertEquals((await run(held, notif("REFUND", "n2", tx({ quantity: 5 })))).status, "applied");
+  // A family member or seat holder losing access does not end the buyer's own plan.
+  for (const inAppOwnershipType of ["FAMILY_SHARED", "ASSIGNED"]) {
+    assertEquals(await run(held, notif("REVOKE", `n3${inAppOwnershipType}`, tx({ inAppOwnershipType }))), { status: "skipped", detail: "shared_purchase_not_supported" });
+  }
+  assertEquals(held.applied.map((a) => a.status), ["refunded"]);
+});
+
+Deno.test("volume and family purchases: Apple's new seat notifications are acknowledged and change nothing", async () => {
+  const f = fake({ subs: { o1: sub() } });
+  assertEquals((await run(f, notif("UNCLAIM_SEATS", "n1", null))).status, "skipped");
+  assertEquals((await run(f, notif("DID_CHANGE_RENEWAL_PREF", "n2", tx(), {}, "INCREASE_QUANTITY"))).status, "skipped");
+  assertEquals((await run(f, notif("DID_CHANGE_RENEWAL_PREF", "n3", tx(), {}, "DECREASE_QUANTITY"))).status, "skipped");
+  assertEquals((await run(f, notif("REFUND", "n4", tx({ quantity: 5 }), {}, "SEATS"))).status, "skipped");
+  assertEquals(f.applied.length, 0);
+});

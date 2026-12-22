@@ -6,7 +6,7 @@
 // What the database already guarantees (and this file does not repeat):
 // idempotency per event id, ordering by provider time, one current subscription
 // per Space, owner-only purchases, one trial per customer, and tier mapping.
-import { normalizeAppleNotification, type AppleNotification, type AppleRenewal, type AppleTransaction } from "../../shared/billing/apple.ts";
+import { normalizeAppleNotification, unsupportedPurchase, type AppleNotification, type AppleRenewal, type AppleTransaction } from "../../shared/billing/apple.ts";
 import { toVerifiedEvent, type BillingEvent, type VerifiedEventArgs, type VerifiedStatus } from "../../shared/billing/lifecycle.ts";
 import { productByKey } from "../../shared/billing/products.ts";
 import { auditAppleTrial, planHasTrial, type TrialRecord } from "../../shared/billing/trials.ts";
@@ -156,6 +156,9 @@ export async function appleAccountInUse(
   return CURRENT.includes(sub.status) && (sub.status === "past_due" || (sub.periodEnd !== null && Date.parse(sub.periodEnd) > Date.now()));
 }
 
+/** Events that only ever take access away. */
+const ENDS: ReadonlySet<BillingEvent["kind"]> = new Set(["grace_expired", "expired", "refund", "revoke"]);
+
 async function applyNormalized(
   norm: ReturnType<typeof normalizeAppleNotification>, tx: AppleTransaction | null, store: BillingStore,
   raw: { kind: ParkedEvent["kind"]; signedPayload: string },
@@ -170,6 +173,16 @@ async function applyNormalized(
     if (extra.needs_review) await store.park({ provider: "apple", eventId: event.eventId, originalTransactionId: orig, reason: detail, ...raw });
     return { status: "skipped", detail };
   };
+
+  // Family Sharing, organization seats and several seats are refused: nothing is granted, and a
+  // payment is kept for a person to sort out. An end (refund, revoke, expiry) still counts for a
+  // subscription we hold, but never one that reaches us through somebody else's purchase.
+  const unsupported = tx && event.kind !== "renewal_pref_changed" ? unsupportedPurchase(tx) : null;
+  if (unsupported) {
+    const ends = ENDS.has(event.kind);
+    if (!ends) return skip(unsupported, { needs_review: true });
+    if (unsupported === "shared_purchase_not_supported" || !(await store.subscription(orig))) return skip(unsupported);
+  }
 
   // No token: a subscription restarted from App Store settings. Use the one already on record.
   const intentId = norm.appAccountToken ?? (await store.subscription(orig))?.intentId ?? null;

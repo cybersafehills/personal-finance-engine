@@ -21,6 +21,8 @@ How often it is retried: the worker takes the least-tried payloads first, so one
 
 A purchase that arrives without OneLedger's token (for example one made from the App Store page) and matches no subscription on record is parked with the reason `no_account_token`. It grants nothing and Apple gets a normal 200 answer. In the app, Restore says the payment is recorded and asks the person to contact support.
 
+Family Sharing (`shared_purchase_not_supported`, which also covers seats given by an organization or group) and purchases of several seats (`multi_seat_not_supported`) are refused in the same way: parked, nothing granted, 200 to Apple, and the same message on Restore. A OneLedger plan is one purchase, by one person, for one Space. Turn these options off for every product in App Store Connect so that nobody can pay for something we refuse.
+
 How it runs: the escalation call is made at the end of `POST /api/cron/billing-reprocess`, which is already gated by `BILLING_REPROCESS_ENABLED` and the cron secret. **No new worker or schedule was added**, and nothing runs until the owner activates the existing reprocess worker.
 
 Open owner decisions: who performs the 90-day review and where they record it today (there is no console write action yet; the interface contract is in `console-contract.md`), and the legal retention period for paid-transaction evidence in Rwanda (not verified; counsel).
