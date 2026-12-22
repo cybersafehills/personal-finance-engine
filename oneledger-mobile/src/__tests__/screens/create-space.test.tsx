@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import CreateSpace from "@/app/(app)/create-space";
-import { resetRouterMock, router } from "@/test/router-mock";
+import { resetRouterMock, router, setParams } from "@/test/router-mock";
 
 const mockSpacesEnabled = jest.fn();
 const mockCreate = jest.fn();
@@ -36,6 +36,18 @@ describe("Create a Space", () => {
     expect(await screen.findByLabelText("Household")).toBeTruthy();
     expect(screen.getByLabelText("Organization")).toBeTruthy();
     expect(screen.getByText("Household name")).toBeTruthy();
+  });
+
+  it("opens on an organization for the Business plan, and goes back to it once created", async () => {
+    setParams({ kind: "organization", from: "plans" });
+    mockCreate.mockResolvedValue("space-1");
+    await render(<CreateSpace />);
+    expect(await screen.findByText("Organization name")).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Organization name"), "Shop");
+    await fireEvent.press(screen.getByRole("button", { name: "Create organization" }));
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(mockCreate).toHaveBeenCalledWith("organization", "Shop");
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("offers only an organization when Spaces is off", async () => {

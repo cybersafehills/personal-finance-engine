@@ -9,6 +9,8 @@ import { DeleteAccountRow, MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignO
 import { useBudgetWidget } from "@/features/budget-widget/useBudgetWidget";
 import { quickActionGuides } from "@/features/quick-action-guides/guides";
 import { useBilling } from "@/features/plan/use-billing";
+import { useHasPaidPlan } from "@/features/plan/use-paid-plan";
+import { plansVisible } from "@/features/plan/visibility";
 import { THIS_PHONE, visibleSettingsGroups, type SettingsRow } from "@/features/settings/groups";
 import { TrackingStatus } from "@/features/tracking/TrackingConsole";
 import { config } from "@/lib/config";
@@ -39,6 +41,8 @@ function TrackingRow({ divider }: { divider?: boolean }) {
 export default function Settings() {
   const { preference } = useTheme();
   useBilling();
+  const canBuyPlans = plansVisible();
+  const hasPaidPlan = useHasPaidPlan(!canBuyPlans);
   const { enabled, available, loading } = useLock();
   const experience = useAppExperience();
   const [message, setMessage] = useState<string | null>(null);
@@ -64,10 +68,10 @@ export default function Settings() {
   return (
     <MenuScreen title={t.settings.title} anchor="settings">
       <GuideAnchor id="setting-profile"><ProfileSummary subtitle="email" onPress={() => router.push("/profile")} /></GuideAnchor>
-      <PlanPreviewCard />
+      {canBuyPlans ? <PlanPreviewCard /> : null}
       <ExperienceDiscoveryCard surface="settings" />
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
-      {visibleSettingsGroups().map((group) => (
+      {visibleSettingsGroups({ hasPaidPlan }).map((group) => (
         <MenuGroup key={group.key} title={group.title}>
           {group.key === THIS_PHONE ? <TrackingRow /> : null}
           {group.rows.map((row) => (

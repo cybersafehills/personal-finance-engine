@@ -17,10 +17,10 @@ export const PAYWALL_BENEFITS = {
     { icon: "trending-up", label: "AI Insights & invoice scans" },
   ],
   business: [
-    { icon: "layers", label: "Business approvals & reconciliation" },
+    { icon: "layers", label: "Business cash-flow analysis" },
     { icon: "bar-chart-2", label: "2,500 credits a month" },
     { icon: "users", label: "Up to 3 people, including you" },
-    { icon: "briefcase", label: "Invoice scans & accountant packages" },
+    { icon: "briefcase", label: "Invoice scans" },
   ],
 } as const;
 
