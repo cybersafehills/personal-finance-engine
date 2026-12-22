@@ -13,7 +13,9 @@ import {
 } from "@/features/ios-shortcuts/ios-health";
 import { AutomationPreview, PermissionPreview, ShortcutTile } from "@/features/ios-shortcuts/previews";
 import {
+  AUTOMATIONS_URL,
   automationSteps,
+  canShowHandMade,
   builtInAutomationSupported,
   CAPTURE_TEST_INPUT,
   connectPhase,
@@ -36,6 +38,7 @@ import {
   savePendingCheck,
   type PendingCheck,
 } from "@/features/ios-shortcuts/store";
+import { ShortcutsWalkthrough } from "@/features/ios-shortcuts/ShortcutsWalkthrough";
 import { AccountPicker } from "@/features/pairing/AccountPicker";
 import { marked } from "@/features/pairing/marked";
 import {
@@ -479,11 +482,10 @@ function CheckStep({
   );
 }
 
-function ManualSteps() {
-  const m = useMessages();
+function NumberedSteps({ steps }: { steps: string[] }) {
   return (
     <View style={{ gap: space[3] }}>
-      {automationSteps(Number.parseInt(String(Platform.Version), 10) || 0).map((value, i) => (
+      {steps.map((value, i) => (
         <View key={value} style={{ flexDirection: "row", gap: space[2] }}>
           <Text variant="bodyStrong" color="accent">{i + 1}.</Text>
           <View style={{ flex: 1 }}><Text>{marked(value)}</Text></View>
@@ -493,17 +495,25 @@ function ManualSteps() {
   );
 }
 
+function ManualSteps() {
+  return <NumberedSteps steps={automationSteps(Number.parseInt(String(Platform.Version), 10) || 0)} />;
+}
+
 function TurnOnStep({ onDone }: { onDone: () => void }) {
   const words = useMessages().connect.iphone;
   const bundled = hasBuiltInAutomation();
+  const handMade = !bundled && canShowHandMade(Platform.Version);
   const [opened, setOpened] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [showFind, setShowFind] = useState(false);
   const [showManual, setShowManual] = useState(false);
+  /** The one button always opens the place the picture shows. */
+  const toShortcut = bundled && showFind && !showManual;
 
+  // The built-in automation is one switch in the Automation list, or on the
+  // shortcut's own page. On iOS 26 one is made by hand from the same list.
   async function openShortcuts() {
-    // The built-in switch lives on the shortcut's own page; a hand-made
-    // automation is made from the Shortcuts app.
-    const ok = await open(bundled ? OPEN_CAPTURE_SHORTCUT_URL : SHORTCUTS_APP_URL);
+    const ok = await open(!bundled && !handMade ? SHORTCUTS_APP_URL : toShortcut ? OPEN_CAPTURE_SHORTCUT_URL : AUTOMATIONS_URL);
     setFailed(!ok);
     if (ok) setOpened(true);
   }
@@ -514,27 +524,32 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
       footer={
         opened ? (
           <>
-            <Button label={bundled ? words.openShortcutAgain : words.openShortcutsAgain} variant="secondary" size="pinned" fullWidth onPress={() => void openShortcuts()} />
+            <Button label={toShortcut ? words.openShortcut : words.openShortcutsAgain} variant="secondary" size="pinned" fullWidth onPress={() => void openShortcuts()} />
             <Button label={words.turnedOn} size="pinned" fullWidth onPress={onDone} />
           </>
         ) : (
           <>
             {/* A new automation arrives switched off: don't invite a skip. */}
             {bundled ? null : <Button label={words.alreadyOn} variant="secondary" size="pinned" fullWidth onPress={onDone} />}
-            <Button label={bundled ? words.openShortcut : words.openShortcuts} size="pinned" fullWidth onPress={() => void openShortcuts()} />
+            <Button label={toShortcut ? words.openShortcut : words.openShortcuts} size="pinned" fullWidth onPress={() => void openShortcuts()} />
           </>
         )
       }
     >
       {bundled ? (
         <>
-          <Text color="textSecondary">
-            {marked(words.startsOff)}
-          </Text>
-          <AutomationPreview />
-          <Button label={showManual ? words.hideSteps : words.noAutomation} variant="ghost" onPress={() => setShowManual((v) => !v)} />
-          {showManual ? <ManualSteps /> : null}
+          {/* One picture at a time: looking for the switch replaces the first one. */}
+          {showManual ? <ManualSteps /> : showFind ? <ShortcutsWalkthrough key="editor" walk="editor" /> : (
+            <>
+              <Text color="textSecondary">{marked(words.startsOff)}</Text>
+              <ShortcutsWalkthrough key="list" walk="list" />
+            </>
+          )}
+          <Button label={showFind ? words.hideSteps : words.cantFindSwitch} variant="ghost" onPress={() => { setShowFind((v) => !v); setShowManual(false); }} />
+          {showFind && !showManual ? <Button label={words.noAutomation} variant="ghost" onPress={() => setShowManual(true)} /> : null}
         </>
+      ) : handMade ? (
+        <ShortcutsWalkthrough walk="make" />
       ) : (
         <>
           <ManualSteps />
