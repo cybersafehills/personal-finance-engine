@@ -37,25 +37,6 @@ export function OptionRow({ label, help, selected, onPress, disabled = false, mu
   );
 }
 
-/** A short choice that fits several to a row (currencies): a tile with a tick when chosen. */
-export function OptionTile({ label, selected, onPress, disabled = false }: { label: string; selected: boolean; onPress(): void; disabled?: boolean }) {
-  const styles = useStyles();
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected, disabled }}
-      disabled={disabled}
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, selected && styles.tileOn, pressed && styles.pressed]}
-    >
-      <Text variant="bodyStrong" color={selected ? "onSolid" : "textPrimary"}>{label}</Text>
-      {selected ? <Feather name="check" size={16} color={colors.onSolid} /> : null}
-    </Pressable>
-  );
-}
-
 /** Two or three short choices side by side, one always chosen (language). */
 export function Segmented<T extends string>({ options, value, onChange, label, disabled = false }: { options: readonly { value: T; label: string }[]; value: T; onChange(v: T): void; label: string; disabled?: boolean }) {
   const styles = useStyles();
@@ -80,8 +61,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   text: { flex: 1, gap: 2 },
   radio: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.fieldBorder },
   radioOn: { borderColor: colors.textPrimary, backgroundColor: colors.textPrimary },
-  tile: { flexGrow: 1, flexBasis: "30%", minHeight: 52, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", borderRadius: radii.card, borderWidth: 1.5, borderColor: colors.borderSubtle, backgroundColor: colors.surface },
-  tileOn: { borderColor: colors.textPrimary, backgroundColor: colors.textPrimary },
   segmented: { flexDirection: "row", padding: 4, gap: 4, borderRadius: radii.card, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderSubtle },
   seg: { flex: 1, minHeight: 46, alignItems: "center", justifyContent: "center", borderRadius: 16 },
   segOn: { backgroundColor: colors.textPrimary },

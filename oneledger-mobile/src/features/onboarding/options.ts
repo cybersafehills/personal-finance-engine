@@ -57,9 +57,8 @@ export const INTENTS = [
 
 export type Intent = (typeof INTENTS)[number]["value"];
 
-const country = (code: string) => COUNTRIES.find((c) => c.value === code) ?? COUNTRIES[0];
-export const currencyForCountry = (code: string): string => country(code).currency;
-export const timezoneForCountry = (code: string): string => country(code).timezone;
+/** Sign-up does not ask for these: OneLedger opens in Rwanda and keeps money in RWF. */
+export const HOME = { country: "RW", currency: "RWF", timezone: "Africa/Kigali" } as const;
 
 /** The lists above, labelled in the current language (from useMessages()). */
 export const countryOptions = (m: Messages) => COUNTRIES.map((c) => ({ ...c, label: lookup(m.options.countries, c.value) ?? c.label }));

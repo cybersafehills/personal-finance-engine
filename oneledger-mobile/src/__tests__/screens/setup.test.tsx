@@ -54,7 +54,7 @@ async function toTracking() {
   await render(<Setup />);
   await fireEvent.changeText(screen.getByLabelText("First name"), "Cielo");
   await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
-  await screen.findByText("How should your money read?");
+  await screen.findByText("Which time zone are you in?");
   await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
   await screen.findByText("How will you use OneLedger?");
   await fireEvent.press(screen.getByRole("radio", { name: /Household/ }));
@@ -118,7 +118,7 @@ describe("Account setup in the app", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Couldn't save this step. Please try again.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
-    expect(await screen.findByText("How should your money read?")).toBeTruthy();
+    expect(await screen.findByText("Which time zone are you in?")).toBeTruthy();
   });
 
   it("asks the questions in order, saving each one", async () => {
@@ -175,24 +175,29 @@ describe("Account setup in the app", () => {
     expect(takeAfterSetupRoute()).toBe(FIRST_BALANCE_ROUTE);
   });
 
-  it("marks the chosen country, language and intent so the choice is clear", async () => {
+  it("marks the chosen language so the choice is clear", async () => {
     await render(<Setup />);
-    expect(screen.getByRole("radio", { name: "Rwanda" }).props.accessibilityState).toMatchObject({ selected: true });
-    await fireEvent.press(screen.getByRole("radio", { name: "Kenya" }));
-    expect(screen.getByRole("radio", { name: "Kenya" }).props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByRole("radio", { name: "Rwanda" }).props.accessibilityState).toMatchObject({ selected: false });
     await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
     expect(screen.getByRole("radio", { name: "Français" }).props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it("follows the country with its currency and time zone", async () => {
-    await render(<Setup />);
-    await fireEvent.changeText(screen.getByLabelText("First name"), "Cielo");
-    await fireEvent.press(screen.getByRole("radio", { name: "Kenya" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
-    await screen.findByText("How should your money read?");
-    expect(screen.getByRole("radio", { name: "KES" }).props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByText("Nairobi (East Africa)")).toBeTruthy();
+  it("never asks for a country or a currency: it saves Rwanda and RWF, whatever was there", async () => {
+    Object.assign(mockSaved, { countryCode: "KE", currency: "KES" });
+    try {
+      await render(<Setup />);
+      expect(screen.queryByText("Country")).toBeNull();
+      expect(screen.queryByRole("radio", { name: "Rwanda" })).toBeNull();
+      await fireEvent.changeText(screen.getByLabelText("First name"), "Cielo");
+      await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+      await screen.findByText("Which time zone are you in?");
+      expect(screen.queryByText("Currency")).toBeNull();
+      expect(screen.queryByRole("radio", { name: "RWF" })).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+      await waitFor(() => expect(mockPrefs).toHaveBeenCalledWith({ currency: "RWF", timezone: "Africa/Kigali", locale: "en" }));
+      expect(mockProfile).toHaveBeenCalledWith({ firstName: "Cielo", lastName: "", countryCode: "RW", locale: "en" });
+    } finally {
+      Object.assign(mockSaved, { countryCode: "RW", currency: null });
+    }
   });
 
   it("holds a spinner, not a half-empty form, while it learns where the person is", async () => {
@@ -208,7 +213,7 @@ describe("Account setup in the app", () => {
     mockProfile.mockImplementationOnce(async () => ({ ok: false as const, message: "Could not save your profile. Try again." }) as never);
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Could not save your profile. Try again.")).toBeTruthy();
-    expect(screen.queryByText("How should your money read?")).toBeNull();
+    expect(screen.queryByText("Which time zone are you in?")).toBeNull();
   });
 });
 

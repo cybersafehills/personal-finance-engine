@@ -1,4 +1,4 @@
-// Steps 10 to 15: who the person is, how money reads, the app lock, a summary at camp, then
+// Steps 10 to 15: who the person is, their time zone, the app lock, a summary at camp, then
 // Automatic Tracking, the style and theme, the plans and their wallets, always in that order. The app opens after the last.
 // It saves with the same database functions as the plain setup screen, step by step,
 // so closing the app midway resumes where it stopped.
@@ -11,7 +11,7 @@ import { captureSupported } from "@/features/capture/capture";
 import { useLock } from "@/features/lock/LockProvider";
 import { Paywall } from "@/features/plan/Paywall";
 import { FIRST_BALANCE_ROUTE, setAfterSetupRoute } from "@/features/onboarding/after-setup";
-import { CURRENCIES, LOCALES, countryOptions, currencyForCountry, intentOptions, timezoneForCountry, timezoneOptions } from "@/features/onboarding/options";
+import { HOME, LOCALES, intentOptions, timezoneOptions } from "@/features/onboarding/options";
 import { loadPendingCheck } from "@/features/ios-shortcuts/store";
 import { loadGender, saveGender, type Gender } from "@/features/profile/gender";
 import { getMessages, setLocale, useLocale, useMessages } from "@/i18n";
@@ -34,7 +34,6 @@ type Step = "name" | "phone" | "preferences" | "intent" | "lock" | "ready" | "tr
 
 /** Where each screen stands on the path. The extra ones share their neighbour's spot. */
 const PLACE: Record<Step, JourneyStepId> = { name: "name", phone: "phone", preferences: "preferences", intent: "preferences", lock: "lock", ready: "ready", tracking: "ready", account: "ready", trackingSetup: "ready", style: "ready", plans: "plans", wallets: "plans" };
-const asOptions = (values: readonly string[]) => values.map((v) => ({ value: v, label: v }));
 
 export function JourneySetup() {
   const gate = useSetupGate();
@@ -48,7 +47,6 @@ export function JourneySetup() {
   const hasTracking = Platform.OS === "ios" || (Platform.OS === "android" && captureSupported);
   const offerLock = lock.available && !lock.enabled;
   const m = useMessages();
-  const COUNTRIES = countryOptions(m);
   const TIMEZONES = timezoneOptions(m);
   const INTENTS = intentOptions(m);
 
@@ -71,11 +69,9 @@ export function JourneySetup() {
     void loadGender(userId).then((saved) => { if (active && !genderAsked.current) setGender(saved); });
     return () => { active = false; };
   }, [userId]);
-  const [country, setCountry] = useState(saved?.countryCode ?? "RW");
   // The app's language: choosing one here applies it at once, before it is saved.
   const locale = useLocale();
-  const [currency, setCurrency] = useState(saved?.currency ?? currencyForCountry(saved?.countryCode ?? "RW"));
-  const [timezone, setTimezone] = useState(saved?.timezone ?? timezoneForCountry(saved?.countryCode ?? "RW"));
+  const [timezone, setTimezone] = useState(saved?.timezone ?? HOME.timezone);
   const [savedPhone, setSavedPhone] = useState<string | null>(null);
   const [intent, setIntent] = useState<string>(saved?.intent ?? "personal");
   const [intentKnown, setIntentKnown] = useState(!!saved?.intent);
@@ -139,13 +135,6 @@ export function JourneySetup() {
     }, () => {});
   }
 
-  function pickCountry(code: string) {
-    setCountry(code);
-    // The defaults follow the country until the person picks their own.
-    setCurrency(currencyForCountry(code));
-    setTimezone(timezoneForCountry(code));
-  }
-
   /** The last page before the style: Automatic Tracking, where this phone can do it. */
   const camp: Step = hasTracking ? "tracking" : "ready";
   const BACK: Partial<Record<Step, Step>> = {
@@ -173,7 +162,7 @@ export function JourneySetup() {
   useHardwareBack(back);
 
   // A hook, so it is called on every screen and keeps what was typed when going back.
-  const phoneScreen = usePhoneStep({ country, copy: m.steps.phone, busy, run, onSaved: setSavedPhone, onDone: () => go("preferences"), onReauth: () => void signOut() });
+  const phoneScreen = usePhoneStep({ country: HOME.country, copy: m.steps.phone, busy, run, onSaved: setSavedPhone, onDone: () => go("preferences"), onReauth: () => void signOut() });
 
   const id = PLACE[step];
   const place = JOURNEY_STEPS.indexOf(id);
@@ -187,7 +176,7 @@ export function JourneySetup() {
       title: copy.title,
       subtitle: copy.sub,
       primary: { label: copy.cta, loading: busy, disabled: !firstName.trim(), onPress: () => void run(async () => {
-        const result = await saveProfile({ firstName, lastName, countryCode: country, locale });
+        const result = await saveProfile({ firstName, lastName, countryCode: HOME.country, locale });
         // Optional, and can be set later in Profile, so it never holds anyone back.
         if (result.ok && userId && genderAsked.current) await saveGender(userId, gender).catch(() => {});
         return result.ok ? avatar.save(firstName, lastName) : result;
@@ -205,7 +194,6 @@ export function JourneySetup() {
             onChange={(next) => { genderAsked.current = true; setGender(next === gender ? null : (next as Gender)); }}
           />
           {gender ? <SetupAvatar state={avatar} gender={gender} name={[firstName, lastName].filter(Boolean).join(" ")} busy={busy} /> : null}
-          <Picked label={t.country} options={COUNTRIES} value={country} onChange={pickCountry} />
           <Chips label={m.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} />
         </>
       ),
@@ -216,13 +204,8 @@ export function JourneySetup() {
     screen = {
       title: copy.title,
       subtitle: copy.sub,
-      primary: { label: copy.cta, loading: busy, onPress: () => void run(() => savePreferences({ currency, timezone, locale }), () => (intentKnown ? afterAbout() : go("intent"))) },
-      children: (
-        <>
-          <Picked label={t.currency} options={asOptions(CURRENCIES)} value={currency} onChange={setCurrency} />
-          <Picked label={t.timeZone} options={TIMEZONES} value={timezone} onChange={setTimezone} />
-        </>
-      ),
+      primary: { label: copy.cta, loading: busy, onPress: () => void run(() => savePreferences({ currency: HOME.currency, timezone, locale }), () => (intentKnown ? afterAbout() : go("intent"))) },
+      children: <Picked label={t.timeZone} options={TIMEZONES} value={timezone} onChange={setTimezone} />,
     };
   } else if (step === "intent") {
     // Only for someone who arrives without saved answers, for example from another phone.
@@ -251,9 +234,7 @@ export function JourneySetup() {
       primary: { label: m.common.continue, loading: busy || plans.checking || style.checking, onPress: () => (hasTracking ? go("tracking") : onward()) },
       children: (
         <Paper>
-          <PaperLine name={t.country} value={COUNTRIES.find((x) => x.value === country)?.label ?? country} />
           {savedPhone ? <PaperLine name={t.mobileNumber} value={savedPhone} /> : null}
-          <PaperLine name={t.currency} value={currency} />
           <PaperLine name={t.timeZone} value={TIMEZONES.find((x) => x.value === timezone)?.label ?? timezone} />
           {intentKnown ? <PaperLine name={t.usingItFor} value={INTENTS.find((x) => x.value === intent)?.label ?? intent} /> : null}
           {lock.available ? <PaperLine name={t.appLock} value={lock.enabled ? t.on : t.off} /> : null}
