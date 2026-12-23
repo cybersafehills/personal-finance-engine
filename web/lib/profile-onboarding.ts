@@ -27,6 +27,10 @@ export type ProfileOnboardingStep = "profile" | "preferences" | "setup" | "compl
 
 const DEFAULT_COUNTRY = "RW";
 
+/** Sign-up does not ask for these: OneLedger opens in Rwanda and keeps money in RWF. */
+export const HOME_COUNTRY = "RW";
+export const HOME_CURRENCY = "RWF";
+
 function findCountry(code: string) {
   return ONBOARDING_COUNTRIES.find((c) => c.value === code.toUpperCase());
 }

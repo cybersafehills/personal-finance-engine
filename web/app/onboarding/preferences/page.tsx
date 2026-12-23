@@ -22,8 +22,8 @@ export default async function OnboardingPreferencesPage() {
   return (
     <StepWizard steps={["Your details", "Preferences"]} current={1}>
       <PageHeader
-        title="Set your financial preferences"
-        subtitle="Confirm how OneLedger should format money, dates, and scheduled activity."
+        title="Which time zone are you in?"
+        subtitle="Confirm how OneLedger should write dates and time your reports."
       />
       <FinancialPreferencesOnboardingForm
         initial={profile}

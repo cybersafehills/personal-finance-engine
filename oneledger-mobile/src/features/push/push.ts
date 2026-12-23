@@ -98,9 +98,10 @@ function projectId(): string | null {
   return typeof id === "string" && id ? id : null;
 }
 
-async function register(token: string, secret: string): Promise<boolean> {
+/** `userId` asked for alerts. Fetching the token can take a while: whoever signed in since did not. */
+async function register(token: string, secret: string, userId: string | null): Promise<boolean> {
   const client = supabase;
-  if (!client) return false;
+  if (!client || (await currentUserId()) !== userId) return false;
   // Noted first: if the answer is lost, or the app dies before remembering the token,
   // the registration is removed again instead of outliving this account's session.
   return withUnconfirmedRegistration({ token, secret }, async () => {
@@ -129,6 +130,7 @@ export async function enablePush(): Promise<ActionResult> {
   }
 
   try {
+    const userId = await currentUserId();
     if (Platform.OS === "android") {
       // Android shows nothing without a channel; this is also the name the
       // user sees in system settings.
@@ -153,7 +155,7 @@ export async function enablePush(): Promise<ActionResult> {
     }
 
     const { data: token } = await requestToken(id);
-    if (!isExpoPushToken(token) || !(await register(token, newSecret()))) {
+    if (!isExpoPushToken(token) || !(await register(token, newSecret(), userId))) {
       return { ok: false, message: getMessages().insights.push.generic };
     }
     return { ok: true };
@@ -247,7 +249,7 @@ export async function refreshPushRegistration(): Promise<void> {
     const { data: token } = await requestToken(id);
     if (!isExpoPushToken(token)) return;
     const oldSecret = await deviceStore.get(SECRET_KEY).catch(() => null);
-    if (!(await register(token, newSecret()))) return;
+    if (!(await register(token, newSecret(), userId))) return;
     // The token rotated: drop the old one so the server stops sending to it.
     if (stored !== null && stored !== token) {
       if (oldSecret) {

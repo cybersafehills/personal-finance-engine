@@ -3,17 +3,16 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveProfileOnboarding } from "../app/onboarding/actions";
-import { ONBOARDING_COUNTRIES, ONBOARDING_LOCALES } from "../lib/profile-onboarding";
+import { HOME_COUNTRY, ONBOARDING_LOCALES } from "../lib/profile-onboarding";
 
 const inputClass = "min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-base text-text-primary";
 
 export function ProfileOnboardingForm({ initial }: {
-  initial: { firstName: string; lastName: string; countryCode: string; locale: string };
+  initial: { firstName: string; lastName: string; locale: string };
 }) {
   const router = useRouter();
   const [firstName, setFirstName] = useState(initial.firstName);
   const [lastName, setLastName] = useState(initial.lastName);
-  const [countryCode, setCountryCode] = useState(initial.countryCode);
   const [locale, setLocale] = useState(initial.locale);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -23,7 +22,7 @@ export function ProfileOnboardingForm({ initial }: {
       event.preventDefault();
       setError(null);
       startTransition(async () => {
-        const result = await saveProfileOnboarding({ firstName, lastName, countryCode, locale });
+        const result = await saveProfileOnboarding({ firstName, lastName, countryCode: HOME_COUNTRY, locale });
         if (result.ok) router.push("/onboarding/preferences");
         else setError(result.error);
       });
@@ -38,13 +37,6 @@ export function ProfileOnboardingForm({ initial }: {
           <input value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" maxLength={80} className={inputClass} />
         </label>
       </div>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium text-text-secondary">Country or residence</span>
-        <select value={countryCode} onChange={(e) => setCountryCode(e.target.value)} className={inputClass}>
-          {ONBOARDING_COUNTRIES.map((country) => <option key={country.value} value={country.value}>{country.label}</option>)}
-        </select>
-        <span className="text-xs text-text-muted">Used to suggest currency, timezone, and available financial services.</span>
-      </label>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium text-text-secondary">Language</span>
         <select value={locale} onChange={(e) => setLocale(e.target.value)} className={inputClass}>

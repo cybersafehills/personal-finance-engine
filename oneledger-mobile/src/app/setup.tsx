@@ -8,8 +8,8 @@ import { JourneySetup } from "@/features/journey/JourneySetup";
 import { journeyInk, useJourneyLook } from "@/features/journey/look";
 import { JOURNEY_STEPS, skyAt } from "@/features/journey/steps";
 import { FIRST_BALANCE_ROUTE, setAfterSetupRoute } from "@/features/onboarding/after-setup";
-import { CURRENCIES, LOCALES, countryOptions, currencyForCountry, intentOptions, timezoneForCountry, timezoneOptions } from "@/features/onboarding/options";
-import { OptionRow, OptionTile, Segmented } from "@/features/onboarding/OptionRow";
+import { HOME, LOCALES, intentOptions, timezoneOptions } from "@/features/onboarding/options";
+import { OptionRow, Segmented } from "@/features/onboarding/OptionRow";
 import { ACCOUNT_PROVIDERS, completeSetup, createFirstAccount, hasAccount, saveIntent, savePreferences, saveProfile } from "@/features/onboarding/service";
 import { useSetupGate } from "@/features/onboarding/SetupGate";
 import { useSession } from "@/features/auth/SessionProvider";
@@ -21,8 +21,8 @@ import { LaunchScreen } from "@/components/brand/LaunchScreen";
 import { readLastShownOnDevice } from "@/features/app-experience/lastShown";
 import { radii, space } from "@/theme/tokens";
 
-// The account questions, in the app, on a white page like the website: name, country and
-// language; currency and time zone; how it will be used; then, on iPhone, the optional
+// The account questions, in the app, on a white page like the website: name and language;
+// time zone; how it will be used; then, on iPhone, the optional
 // Automatic Tracking step with its Skip. Choosing to set tracking up when there is no account
 // yet asks for one first (tracking needs an account to attach to). Each step is saved as it
 // goes, so closing the app midway resumes at the first unfinished question.
@@ -62,7 +62,6 @@ function SetupForm() {
   const all = useMessages();
   const m = all.growth.plain;
   const words = all.setup;
-  const COUNTRIES = countryOptions(all);
   const TIMEZONES = timezoneOptions(all);
   const INTENTS = intentOptions(all);
   const saved = gate.state;
@@ -74,11 +73,9 @@ function SetupForm() {
 
   const [firstName, setFirstName] = useState(saved?.firstName ?? "");
   const [lastName, setLastName] = useState(saved?.lastName ?? "");
-  const [country, setCountry] = useState(saved?.countryCode ?? "RW");
   // The app's language: picking one applies it at once (the account saves it with the profile).
   const locale = useLocale();
-  const [currency, setCurrency] = useState(saved?.currency ?? currencyForCountry(saved?.countryCode ?? "RW"));
-  const [timezone, setTimezone] = useState(saved?.timezone ?? timezoneForCountry(saved?.countryCode ?? "RW"));
+  const [timezone, setTimezone] = useState(saved?.timezone ?? HOME.timezone);
   const [zones, setZones] = useState(false);
   const [intent, setIntent] = useState<string>(saved?.intent ?? "personal");
   const [provider, setProvider] = useState<string>("mtn_momo");
@@ -115,13 +112,6 @@ function SetupForm() {
     return result;
   }
   const finish = (route: string | null) => run(() => complete(route), () => {});
-
-  function pickCountry(code: string) {
-    setCountry(code);
-    // The defaults follow the country until the person picks their own.
-    setCurrency(currencyForCountry(code));
-    setTimezone(timezoneForCountry(code));
-  }
 
   /** "Set up Automatic Tracking": tracking attaches to an account, so one is asked for first if there is none. */
   function startTracking() {
@@ -163,10 +153,6 @@ function SetupForm() {
               <Text color="textSecondary">{m.profileSub}</Text>
               <TextField editable={!busy} label={words.firstName} value={firstName} onChangeText={setFirstName} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" returnKeyType="next" />
               <TextField editable={!busy} label={words.lastName} value={lastName} onChangeText={setLastName} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
-              <Text variant="label" color="textSecondary" style={styles.group}>{words.country}</Text>
-              <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={words.country}>
-                {COUNTRIES.map((c) => <OptionRow disabled={busy} key={c.value} label={c.label} selected={country === c.value} onPress={() => pickCountry(c.value)} />)}
-              </View>
               <Text variant="label" color="textSecondary" style={styles.group}>{all.common.language}</Text>
               <Segmented disabled={busy} label={all.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} />
             </>
@@ -174,12 +160,8 @@ function SetupForm() {
 
           {step === "preferences" ? (
             <>
-              <Text variant="title" accessibilityRole="header">{m.moneyTitle}</Text>
-              <Text color="textSecondary">{m.moneySub}</Text>
-              <Text variant="label" color="textSecondary" style={styles.group}>{words.currency}</Text>
-              <View style={styles.tiles} accessibilityRole="radiogroup" accessibilityLabel={words.currency}>
-                {CURRENCIES.map((c) => <OptionTile disabled={busy} key={c} label={c} selected={currency === c} onPress={() => setCurrency(c)} />)}
-              </View>
+              <Text variant="title" accessibilityRole="header">{m.zoneTitle}</Text>
+              <Text color="textSecondary">{m.zoneSub}</Text>
               <Text variant="label" color="textSecondary" style={styles.group}>{words.timeZone}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={m.changeZone} disabled={busy} accessibilityState={{ expanded: zones, disabled: busy }} onPress={() => setZones((z) => !z)} style={styles.zoneRow}>
                 <Text variant="bodyStrong" style={styles.flex}>{TIMEZONES.find((z) => z.value === timezone)?.label ?? timezone}</Text>
@@ -237,8 +219,8 @@ function SetupForm() {
 
         <View style={styles.footer}>
           {problem ? <Text variant="label" color="attention" accessibilityRole="alert" accessibilityLiveRegion="polite">{problem}</Text> : null}
-          {step === "profile" ? <Button label={all.common.continue} fullWidth loading={busy} onPress={() => run(() => saveProfile({ firstName, lastName, countryCode: country, locale }), () => go("preferences"))} /> : null}
-          {step === "preferences" ? <Button label={all.common.continue} fullWidth loading={busy} onPress={() => run(async () => { const result = await savePreferences({ currency, timezone, locale }); return result.ok && saved?.intent && !hasTracking ? complete(null) : result; }, () => { if (saved?.intent) { if (hasTracking) go("tracking"); } else go("intent"); })} /> : null}
+          {step === "profile" ? <Button label={all.common.continue} fullWidth loading={busy} onPress={() => run(() => saveProfile({ firstName, lastName, countryCode: HOME.country, locale }), () => go("preferences"))} /> : null}
+          {step === "preferences" ? <Button label={all.common.continue} fullWidth loading={busy} onPress={() => run(async () => { const result = await savePreferences({ currency: HOME.currency, timezone, locale }); return result.ok && saved?.intent && !hasTracking ? complete(null) : result; }, () => { if (saved?.intent) { if (hasTracking) go("tracking"); } else go("intent"); })} /> : null}
           {step === "intent" ? <Button label={hasTracking ? all.common.continue : m.finish} fullWidth loading={busy} onPress={() => run(async () => { const result = await saveIntent(intent); return result.ok && !hasTracking ? complete(null) : result; }, () => { if (hasTracking) go("tracking"); })} /> : null}
           {step === "tracking" ? (
             <>
@@ -278,7 +260,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   content: { paddingHorizontal: space[6], paddingTop: space[3], paddingBottom: space[6], gap: space[3], maxWidth: 560, width: "100%", alignSelf: "center" },
   group: { marginTop: space[2] },
   list: { gap: space[2] },
-  tiles: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
   zoneRow: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 60, paddingHorizontal: space[4], borderRadius: radii.card, borderWidth: 1.5, borderColor: colors.borderSubtle, backgroundColor: colors.surface },
   // Dark brown on a pale orange pill: the button's own orange is too faint for small text here.
   badge: { alignSelf: "flex-start", paddingHorizontal: space[3], paddingVertical: 6, borderRadius: 999, backgroundColor: colors.moneyRequestBg },

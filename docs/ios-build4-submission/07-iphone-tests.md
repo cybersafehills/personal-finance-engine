@@ -31,6 +31,20 @@ Build 1 or 3 from TestFlight, signed in as **Test**, with one entry added.
 |---|---|---|---|---|
 | **MT-28** Upgrade over an old build | Install Build 4 over it. Open it. | Still signed in; the entry is there | Blocks | |
 
+### More update checks, from Build 3
+
+Set these up in Build 3 first, then look again after the update.
+
+| Test | Before | Expect after | Result, time, evidence |
+|---|---|---|---|
+| **U-02** Totals | Entries, wallets, a budget | The same totals | |
+| **U-03** Unsent entry | One entry added in Airplane Mode | Sent once when online | |
+| **U-04** App lock | On | Still locked | |
+| **U-05** Alerts | On | A test alert arrives once | |
+| **U-06** Settings | French, dark mode, amounts hidden | All kept | |
+| **U-07** Automatic Tracking | Paired | A real MoMo message gives one record | |
+| **U-08** Plan | A sandbox plan is active | Plan kept | |
+
 ## B. Money, as Test in Demo Personal (still Free)
 
 Write down the wallet balance, and this month's income and spending, before you start.
@@ -113,6 +127,18 @@ Delete the app, install it again. **Do not buy, add or delete anything.**
 |---|---|---|---|---|
 | **MT-03** Sign in as the reviewer | Type exactly what is in App Store Connect. | Home opens with the demo data; no launch message; both Spaces are there, on Free | Blocks | |
 
+## J. New in Build 4
+
+| Test | Do | Expect | If it fails | Result, time, evidence |
+|---|---|---|---|---|
+| **N-01** Shorter sign-up | During MT-02 | No country or currency question. Home shows RWF | Should pass | |
+| **N-02** Utilities | With no bill code live and no number saved, online: open Pay, then More | No Utilities or Electricity entry | Blocks | |
+| **N-03** Glass docks | In both styles, light and dark: scroll, open and close Pay and the keyboard, hold the theme button for 2 seconds. Repeat on iOS 26.0 to 26.2 if you have such an iPhone | The bar's background always returns | Should pass | |
+| **N-04** Removed payment, offline | On phone A, edit a payment in Airplane Mode. On phone B, remove it. Put A online and drop the edit | It is gone on A and the totals agree | Should pass | |
+| **N-05** Alerts, two people | Turn alerts on as one person, sign out, sign in as another | The second person gets nothing meant for the first | Blocks | |
+| **N-06** Face ID removed | App lock on. Remove Face ID in the iPhone's settings. Open the app | It still asks for the passcode | Blocks | |
+| **N-07** Phone alerts card | With alerts never turned on, open Home, tap Turn on and allow. On another account, close the card | It asks once only, the iPhone asks after the tap, and the card does not return | Should pass | |
+
 ## After the tests
 
 - [ ] About a day later, read the end of **MT-13** and write the result: ____________________
@@ -133,4 +159,4 @@ Delete the app, install it again. **Do not buy, add or delete anything.**
 
 | | Name | Date |
 |---|---|---|
-| All 26 mandatory tests passed on the build named above | | |
+| All 26 mandatory tests, U-02 to U-08 and N-01 to N-07 passed on the build named above | | |

@@ -3,19 +3,17 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveFinancialPreferences } from "../app/onboarding/actions";
-import { ONBOARDING_COUNTRIES, ONBOARDING_CURRENCIES, ONBOARDING_LOCALES } from "../lib/profile-onboarding";
+import { HOME_CURRENCY, ONBOARDING_LOCALES } from "../lib/profile-onboarding";
 import { REPORT_TIMEZONE_OPTIONS } from "../lib/timezones";
 
 const inputClass = "min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-base text-text-primary";
 
 export function FinancialPreferencesOnboardingForm({ initial, nextHref }: {
   nextHref: string;
-  initial: { countryCode: string; preferredCurrency: string; timezone: string; locale: string };
+  initial: { timezone: string; locale: string };
 }) {
   const router = useRouter();
-  const countryDefaults = ONBOARDING_COUNTRIES.find((country) => country.value === initial.countryCode);
-  const [currency, setCurrency] = useState(countryDefaults?.currency ?? initial.preferredCurrency);
-  const [timezone, setTimezone] = useState(countryDefaults?.timezone ?? initial.timezone);
+  const [timezone, setTimezone] = useState(initial.timezone);
   const [locale, setLocale] = useState(initial.locale);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -32,20 +30,13 @@ export function FinancialPreferencesOnboardingForm({ initial, nextHref }: {
       event.preventDefault();
       setError(null);
       startTransition(async () => {
-        const result = await saveFinancialPreferences({ preferredCurrency: currency, timezone, locale });
+        const result = await saveFinancialPreferences({ preferredCurrency: HOME_CURRENCY, timezone, locale });
         if (result.ok) {
           router.push(nextHref);
           router.refresh();
         } else setError(result.error);
       });
     }}>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium text-text-secondary">Primary currency</span>
-        <select value={currency} onChange={(e) => setCurrency(e.target.value)} className={inputClass}>
-          {ONBOARDING_CURRENCIES.map((value) => <option key={value} value={value}>{value}</option>)}
-        </select>
-        <span className="text-xs text-text-muted">Used for your personal space, budgets, and reports. You can change it later.</span>
-      </label>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium text-text-secondary">Timezone</span>
         <select value={timezone} onChange={(e) => setTimezone(e.target.value)} className={inputClass}>

@@ -362,8 +362,12 @@ test("saves name and money settings, shows camp and finishes without plans", asy
   await fireEvent.changeText(screen.getByLabelText("Mobile number"), "0788 123 456");
   await press(COPY.phone.cta);
   await header(COPY.preferences.title);
+  // Rwanda and RWF are saved without being asked for, or shown back as an answer.
+  expect(screen.queryByText("Currency")).toBeNull();
   await press(COPY.preferences.cta);
   await header("Aline, you've reached camp");
+  expect(screen.queryByText("Country")).toBeNull();
+  expect(screen.queryByText("Currency")).toBeNull();
   await fromCamp();
   await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
