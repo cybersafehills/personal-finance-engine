@@ -83,8 +83,8 @@ All user-linked rows cascade on account deletion (erasure test included).
   the operator has enabled `engagement_push`.
 - **Lock-screen text is private by default.** `claim_notification_pushes`
   returns generic text unless the row is authored, amount-free copy flagged
-  `push_safe`, or the user chose Standard/Detailed. This changes what the
-  (still dark) push drainer would show for existing producers.
+  `push_safe`, or the user chose Standard/Detailed. Standard sends a fixed topic sentence
+  for financial alerts (`notification_push_text`): add one there for each new event.
 - **Destinations are keys, not URLs.** A template can only name one of eleven
   logical destinations; each client resolves it. Unbuilt destinations
   (`subscription`) resolve to no link.

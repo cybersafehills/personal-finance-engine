@@ -8,7 +8,7 @@
     "@supabase/supabase-js": "^2.119.0",
     "@types/jest": "30.0.0",
     "eslint-config-expo": "~58.0.4",
-    "expo": "~58.1.4",
+    "expo": "~58.1.5",
     "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",
     "expo-contacts": "~58.0.12",
@@ -20,18 +20,18 @@
     "expo-haptics": "~58.0.8",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
-    "expo-linking": "~58.0.17",
+    "expo-linking": "~58.0.18",
     "expo-local-authentication": "~58.0.3",
     "expo-network": "~58.0.6",
     "expo-notifications": "~58.1.12",
-    "expo-router": "~58.1.1",
+    "expo-router": "~58.1.2",
     "expo-secure-store": "~58.0.4",
-    "expo-splash-screen": "~58.0.15",
-    "expo-sqlite": "~58.0.19",
+    "expo-splash-screen": "~58.0.16",
+    "expo-sqlite": "~58.0.20",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "jest": "~30.5.2",
-    "jest-expo": "~58.0.17",
+    "jest-expo": "~58.0.18",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -68,7 +68,9 @@
   "jest": {
     "preset": "jest-expo",
     "resolver": "react-native-reanimated/jest/resolver",
-    "setupFilesAfterEnv": ["<rootDir>/src/test/setup.ts"],
+    "setupFilesAfterEnv": [
+      "<rootDir>/src/test/setup.ts"
+    ],
     "moduleNameMapper": {
       "^@expo/vector-icons/(Feather|MaterialCommunityIcons)$": "<rootDir>/src/test/feather-mock.tsx",
       "^@/(.*)$": "<rootDir>/src/$1"
@@ -81,12 +83,15 @@
   "expo": {
     "autolinking": {
       "ios": {
-        "buildFromSource": ["expo-image-manipulator"]
+        "buildFromSource": [
+          "expo-image-manipulator"
+        ]
       }
     }
   },
   "overrides": {
     "plist": "^5.0.1",
-    "parse5": "^8.1.1"
+    "parse5": "^8.1.1",
+    "css-select": "^7.0.0"
   }
 }
