@@ -693,7 +693,7 @@ const en = {
         "Financial intelligence": "Financial intelligence",
         "Reports and statements": "Reports and statements",
         "Payments and utilities": "Payments and utilities",
-        "Bills and business management": "Bills and business management",
+        "Business management": "Business management",
         "Team collaboration": "Team collaboration",
       },
       rows: {

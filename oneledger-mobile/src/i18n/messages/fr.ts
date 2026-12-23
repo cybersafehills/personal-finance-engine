@@ -666,7 +666,7 @@ const fr: Messages = {
         "Financial intelligence": "Analyses financières",
         "Reports and statements": "Rapports et relevés",
         "Payments and utilities": "Paiements et services",
-        "Bills and business management": "Factures et gestion d'entreprise",
+        "Business management": "Gestion d'entreprise",
         "Team collaboration": "Travail en équipe",
       },
       rows: {
