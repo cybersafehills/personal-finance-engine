@@ -1,5 +1,5 @@
 # Sourced by run_migration_tests.sh. The same payment recorded from two places
-# is offered for review, never merged or dropped (20270410000000).
+# is offered for review, never merged or dropped (20270410000050).
 echo "=== Similar transactions: typed, captured and imported copies of one payment ==="
 
 ST_U="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('st-owner@example.com') returning id;" | head -1)"

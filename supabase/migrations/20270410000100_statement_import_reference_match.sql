@@ -4,9 +4,9 @@
 --    the same account, for the same direction and amount, is that payment: it
 --    is skipped and counted as skipped, like a line already imported.
 -- 2. A weaker match is still saved, and flag_similar_transaction
---    (20270410000000) offers it for review. The flagged count includes those.
+--    (20270410000050) offers it for review. The flagged count includes those.
 --
--- Everything else is unchanged from 20270221000000. Needs 20270410000000.
+-- Everything else is unchanged from 20270221000000. Needs 20270410000050.
 --
 -- Rollback: re-run the _import_statement_rows definition from 20270221000000.
 
