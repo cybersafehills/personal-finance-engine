@@ -17,13 +17,14 @@ import { openDialer } from "@/features/ussd/dial";
 import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n";
 import { formatRwf } from "@/lib/money";
+import { readWholeRwf } from "@/lib/amount-input";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
 import { providerLogo } from "../../../../web/shared/institutions";
 import { matchUtilityCode, payableNetworks, utilitySlots, type UtilityService } from "../../../../web/shared/utility-services";
 import { addUtilityId, editUtilityId, loadUtilityCodes, loadUtilityIds, makeMainMeter, removeUtilityId, setUsualAmount, type SaveResult } from "./api";
-import { buildUtilityCode, idsFor, readAmount, readId, slotTitle, usualAmountChange, type SavedId } from "./model";
+import { buildUtilityCode, idsFor, readId, slotTitle, usualAmountChange, type SavedId } from "./model";
 
 /**
  * One utility: its saved ID numbers, and paying with one of them. The published
@@ -75,7 +76,7 @@ export function PayServiceForm({ service, provider }: { service: UtilityService;
 
   const usual = selected?.usualAmount ?? null;
   const amountText = typedAmount ?? (usual !== null ? String(usual) : "");
-  const amount = readAmount(amountText);
+  const amount = readWholeRwf(amountText) ?? 0;
   const always = ticked ?? (usual !== null && amount === usual);
   const finished = found && idNumber && !editing && (!found.use.amountKey || amount > 0) ? buildUtilityCode(found.code, found.use, idNumber, amount) : null;
 
@@ -280,7 +281,7 @@ export function PayServiceForm({ service, provider }: { service: UtilityService;
                 <>
                   {found.use.amountKey ? (
                     <>
-                      <TextField label={words.amount} value={amountText} onChangeText={(v) => { setTypedAmount(v.replace(/\D/g, "").slice(0, 9)); clear(); }} keyboardType="number-pad" prominent editable={!locked} />
+                      <TextField label={words.amount} value={amountText} onChangeText={(v) => { setTypedAmount(/^\d*$/.test(v) ? v.slice(0, 9) : v.slice(0, 16)); clear(); }} keyboardType="number-pad" prominent editable={!locked} />
                       <Tick label={t.always} checked={always} disabled={locked} onPress={() => setTicked(!always)} />
                     </>
                   ) : (

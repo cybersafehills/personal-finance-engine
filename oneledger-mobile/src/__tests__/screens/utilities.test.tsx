@@ -125,6 +125,17 @@ describe("Paying from a saved number", () => {
     expect(mockApi.setUsualAmount).not.toHaveBeenCalled();
   });
 
+  it("reads a pasted 5.000 as 5,000 and never turns 12.50 into 1,250", async () => {
+    await render(<PayUtility />);
+    await screen.findByLabelText("Amount (RWF)");
+    await amount("12.50");
+    expect(screen.queryByText(/1250|1,250/)).toBeNull();
+    await fireEvent.press(payButton());
+    expect(mockCreate).not.toHaveBeenCalled();
+    await amount("5.000");
+    expect(screen.getByText("*999*1234567*5000#")).toBeTruthy();
+  });
+
   it("never dials when the server built a different code", async () => {
     mockCreate.mockResolvedValue(draft("*999*7654321*5000#"));
     await render(<PayUtility />);

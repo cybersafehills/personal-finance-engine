@@ -1,5 +1,5 @@
 import { matchUtilityCode, UTILITY_SLOTS, type UtilityCode } from "../../../../../web/shared/utility-services";
-import { buildUtilityCode, idsFor, readAmount, readId, toSavedId, usualAmountChange, type SavedIdRow } from "../model";
+import { buildUtilityCode, idsFor, readId, toSavedId, usualAmountChange, type SavedIdRow } from "../model";
 
 const code: UtilityCode = {
   id: "c1", intent: "pay_water", state: "published", effective_to: null, accepts_parameters: true, supported_networks: ["mtn"],
@@ -38,8 +38,6 @@ it("reads numbers the way they are dialled", () => {
   expect(readId(slot("pay_internet_prepaid", "mtn-rwanda"), "+250 788 123 456")).toBe("0788123456");
   expect(readId(slot("pay_internet_prepaid", "mtn-rwanda"), "123")).toBeNull();
   expect(readId(slot("buy_electricity", "reg"), "0412 345 6789")).toBe("04123456789");
-  expect(readAmount("5,000")).toBe(5000);
-  expect(readAmount("abc")).toBe(0);
 });
 
 it("changes the usual amount only on the person's own tick", () => {

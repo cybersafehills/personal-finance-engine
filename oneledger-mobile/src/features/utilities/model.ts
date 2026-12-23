@@ -69,11 +69,6 @@ export function readId(slot: UtilitySlot, input: string): string | null {
   return normalizeUtilityId(slot.service, input);
 }
 
-export function readAmount(text: string): number {
-  const digits = text.replace(/[,\s]/g, "");
-  return /^\d{1,9}$/.test(digits) ? Number(digits) : 0;
-}
-
 /** The finished code: the ID in its place, and the amount when the code takes one. */
 export function buildUtilityCode(code: UtilityCode, use: UtilityCodeUse, number: string, amount: number): FillResult {
   return fillUssdTemplate(
