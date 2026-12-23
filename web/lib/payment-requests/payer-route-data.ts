@@ -19,14 +19,17 @@ export async function getPayerServiceCode(
     const { data, error } = await supabaseServer()
       .from("service_codes")
       .select(
-        `state, ussd_template, accepts_parameters,
+        `state, ussd_template, accepts_parameters, provider:service_providers!inner(status),
          parameters:service_code_parameters(key, kind, required, format_regex, min_length, max_length)`,
       )
       .eq("intent", intent)
       .eq("state", "published")
+      .eq("provider.status", "active")
       .lte("effective_from", nowIso)
       .or(`effective_to.is.null,effective_to.gt.${nowIso}`)
       .contains("supported_networks", [network])
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
       .limit(1)
       .maybeSingle();
     if (error || !data) return null;

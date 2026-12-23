@@ -54,6 +54,8 @@ export type ServiceCodeParameter = {
 };
 
 export type ServiceCodeDetail = ServiceCodeListItem & {
+  /** The SIMs it can be dialled on ("mtn", "airtel"); empty means any. */
+  networks: string[];
   description: string | null;
   sourceLabel: string | null;
   sourceUrl: string | null;

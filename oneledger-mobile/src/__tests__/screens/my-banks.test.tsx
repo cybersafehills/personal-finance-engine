@@ -85,15 +85,23 @@ describe("My Banks", () => {
     expect(screen.getByText("No matching bank")).toBeTruthy();
   });
 
-  it("only names the pinned banks while offline", async () => {
+  it("only names the pinned banks when offline with nothing saved", async () => {
     mockStore.set("ol.my-banks.pins.v1.u1", PINNED);
-    mockSnapshot.mockResolvedValue({ codes: CODES, cachedAt: 1 });
+    mockSnapshot.mockResolvedValue({ codes: [], cachedAt: 1 });
     await render(<MyBanks />);
     expect(await screen.findByText("You're offline")).toBeTruthy();
     const row = await screen.findByRole("link", { name: "Bank of Kigali" });
     await fireEvent.press(row);
     expect(router.push).not.toHaveBeenCalled();
     expect(screen.queryByText("GT Bank Rwanda")).toBeNull();
+  });
+
+  it("keeps working offline from the saved codes and says when they were updated", async () => {
+    mockSnapshot.mockResolvedValue({ codes: CODES, cachedAt: Date.parse("2026-12-20T08:00:00Z") });
+    await render(<MyBanks />);
+    expect(await screen.findByText("You're offline. These codes were last updated Dec 20, 10:00.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("link", { name: "Bank of Kigali" }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/my-banks/[slug]", params: { slug: "bank-of-kigali" } });
   });
 
   it("offers a retry when loading fails", async () => {
@@ -148,8 +156,16 @@ describe("One bank", () => {
     share.mockRestore();
   });
 
-  it("shows no codes to dial while offline", async () => {
+  it("dials a saved code while offline", async () => {
     mockSnapshot.mockResolvedValue({ codes: CODES, cachedAt: 1 });
+    await render(<MyBank />);
+    expect(await screen.findByText(/You're offline\. These codes were last updated/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Open Bank of Kigali menu, *334#" }));
+    expect(Linking.openURL).toHaveBeenCalledWith("tel:*334%23");
+  });
+
+  it("shows no codes to dial when offline with nothing saved", async () => {
+    mockSnapshot.mockResolvedValue({ codes: [], cachedAt: 1 });
     await render(<MyBank />);
     expect(await screen.findByText("You're offline")).toBeTruthy();
     expect(screen.queryByText("*334#")).toBeNull();

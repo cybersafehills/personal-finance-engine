@@ -1,11 +1,12 @@
 import { openTestDb } from "@/offline/test-db";
 import { DIRECTORY_CACHE_TTL_MS, readDirectoryCache, writeDirectoryCache } from "../directory-cache";
 import { filterDirectory, rankUsedServices } from "../directory";
-import type { ServiceCodeListItem } from "../types";
+import type { ServiceCodeDetail } from "../types";
 
-const code = (id: string, over: Partial<ServiceCodeListItem> = {}): ServiceCodeListItem => ({
+const code = (id: string, over: Partial<ServiceCodeDetail> = {}): ServiceCodeDetail => ({
   id, slug: id, category: "banking", name: id, template: "*123#", acceptsParameters: false,
-  state: "published", verified: true, provider: "Bank", providerSlug: "bank", ...over,
+  state: "published", verified: true, provider: "Bank", providerSlug: "bank",
+  networks: [], description: null, sourceLabel: null, sourceUrl: null, riskText: null, cautionText: null, replacementSlug: null, parameters: [], steps: [], ...over,
 });
 const now = Date.parse("2026-12-04T08:00:00Z");
 
@@ -24,29 +25,30 @@ it("ranks actual service actions by frequency and recency, excluding views and b
   expect(used.recent.map(c => c.id)).toEqual(["b", "a"]);
   expect(used.frequent.map(c => c.id)).toEqual(["b", "a"]);
 });
-it("caches only published verified entries, expiring each effective window", async () => {
+it("caches every published entry, checked or not, expiring each effective window", async () => {
   const { db, close } = await openTestDb();
   try {
-    await writeDirectoryCache(db, [code("valid"), code("unverified", { verified: false }), code("disabled", { state: "temporarily_unavailable" }), code("expired", { effectiveTo: new Date(now).toISOString() })], now);
-    expect((await readDirectoryCache(db, now))?.codes.map(c => c.id)).toEqual(["valid"]);
+    await writeDirectoryCache(db, [code("valid"), code("unverified", { verified: false }), code("disabled", { state: "temporarily_unavailable" }), code("expired", { effectiveTo: new Date(now).toISOString() })], "s", now);
+    expect((await readDirectoryCache(db, now))?.codes.map(c => c.id)).toEqual(["valid", "unverified"]);
   } finally { close(); }
 });
-it("expires at the TTL boundary and rejects clock rollback", async () => {
+it("lasts seven days and and rejects clock rollback", async () => {
   const { db, close } = await openTestDb();
   try {
-    await writeDirectoryCache(db, [code("valid")], now);
+    expect(DIRECTORY_CACHE_TTL_MS).toBe(7 * 86_400_000);
+    await writeDirectoryCache(db, [code("valid")], "s", now);
     expect((await readDirectoryCache(db, now + DIRECTORY_CACHE_TTL_MS - 1))?.codes).toHaveLength(1);
     expect(await readDirectoryCache(db, now + DIRECTORY_CACHE_TTL_MS)).toBeNull();
-    await writeDirectoryCache(db, [code("valid")], now);
+    await writeDirectoryCache(db, [code("valid")], "s", now);
     expect(await readDirectoryCache(db, now - 1)).toBeNull();
   } finally { close(); }
 });
 it("replaces cached entries when the server revokes all services, and isolates user databases", async () => {
   const first = await openTestDb(); const second = await openTestDb();
   try {
-    await writeDirectoryCache(first.db, [code("valid")], now);
+    await writeDirectoryCache(first.db, [code("valid")], "s", now);
     expect(await readDirectoryCache(second.db, now)).toBeNull();
-    await writeDirectoryCache(first.db, [], now);
+    await writeDirectoryCache(first.db, [], "s", now);
     expect((await readDirectoryCache(first.db, now))?.codes).toEqual([]);
     await first.db.run("UPDATE service_directory_cache SET payload = ?", ["{bad json"]);
     expect(await readDirectoryCache(first.db, now)).toBeNull();

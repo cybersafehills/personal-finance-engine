@@ -73,3 +73,9 @@ test("in-app requests need their own permission: a ticket manager without it doe
   assert.equal(activeHref("/customers/support/requests/abc", groups), "/customers/support/requests");
   assert.equal(activeHref("/customers/support/abc", groups), "/customers/support");
 });
+
+test("USSD codes is a link only for roles holding view_ussd_codes", () => {
+  const withIt = flat({ role: "support_agent", permissions: ["view_ussd_codes"] });
+  assert.equal(withIt.find((i) => i.label === "USSD codes")?.href, "/platform/ussd");
+  assert.equal(flat(owner).find((i) => i.label === "USSD codes"), undefined);
+});

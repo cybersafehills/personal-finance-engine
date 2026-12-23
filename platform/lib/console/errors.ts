@@ -2,6 +2,30 @@
 // staff member can act on. Unknown errors become a generic message; the raw
 // database text is never shown.
 const MESSAGES: Record<string, string> = {
+  // USSD codes (20270415000000)
+  invalid_code_format: "The code must be digits and {fields} between single stars, start with * and end with #.",
+  blocked_code: "Call forwarding and barring codes are not allowed.",
+  number_in_code: "The code has a phone or account number written in it. Use a {field} instead.",
+  fields_mismatch: "The fields do not match the code. Open the code and save it again.",
+  secret_field: "OneLedger never asks for a PIN or password. Remove that field.",
+  payment_code_exists: "Another live code already does this payment on the same network. Pause that one first.",
+  network_required: "Choose the network this payment code works on.",
+  bill_fields_only: "A bill code can only ask for the customer's number and one amount, each once.",
+  biller_required: "Choose the TV company as the provider, not the mobile network.",
+  bill_number_required: "This payment needs exactly one field for the customer's number, such as {meter} or {account}.",
+  held_code: "This code is held until the network confirms it, so it cannot be published here.",
+  check_required: "Confirm that you checked the code first.",
+  live_code_locked: "This code is live, so only the Platform Owner can change it.",
+  changed_elsewhere: "Someone else changed this code while you had it open. Reload the page to see the latest.",
+  code_exists: "A code with that reference already exists. Change that one, or use a different name.",
+  code_removed: "This code was removed and cannot be changed.",
+  provider_exists: "That provider is already in the list.",
+  unknown_provider: "That provider is not in the list yet.",
+  invalid_reference_name: "The reference may only have small letters, numbers and dashes.",
+  missing_field: "Something needed is missing. Check the name, provider and code.",
+  nothing_selected: "Select between 1 and 500 codes.",
+  import_size: "Add between 1 and 500 codes at a time.",
+  duplicate_rows: "Two rows are for the same code.",
   // OneLedger Credits (20270325000000)
   price_required: "Set a price in credits before switching this service on.",
   credits_needed_to_enable: "Set how many credits the reward gives before switching it on.",

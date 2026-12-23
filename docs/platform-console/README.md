@@ -138,6 +138,9 @@ Source of truth: `console_role_permissions` (seeded in the migration). ✔ = hel
 | manage_support_tickets | ✔ | ✔ | | | ✔ | |
 | configure_integrations | ✔ | ✔ | | | | |
 | view_pricing | ✔ | ✔ | ✔ | | | ✔ |
+| view_ussd_codes | ✔ | ✔ | | | ✔ | |
+| manage_ussd_codes | ✔ | ✔ | | | | |
+| publish_ussd_codes | ✔ | | | | | |
 | approve_refunds | | | ✔ | | | |
 | export_sensitive_reports | | | | | | |
 
@@ -259,6 +262,13 @@ Pre-launch sign-ups from the marketing site (migration `20270205000000_launch_wa
 - Go-live order: database migration, then the web app (`POST /api/waitlist`),
   then the console, then the marketing site last, built with
   `PUBLIC_WAITLIST_ENABLED=true` (off by default).
+
+## USSD codes (`/platform/ussd`)
+
+Adds, edits, publishes, pauses and removes the USSD codes the apps show
+(migration `20270415000000_console_ussd_codes.sql`). Only the Platform Owner can
+publish or change a live code. See `docs/pay-and-services.md` for the rules and
+for how codes reach phones. Go-live order: migration, then the console.
 
 ## Advertiser enquiries and private links
 

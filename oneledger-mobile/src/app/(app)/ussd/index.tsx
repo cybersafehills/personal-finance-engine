@@ -11,9 +11,8 @@ import { UssdRow } from "@/features/ussd/UssdRow";
 import { getFavouriteIds, getFavourites, getDirectorySnapshot, getUsedServices, toggleFavourite } from "@/features/ussd/queries";
 import { categoryLabel, DIRECTORY_CATEGORIES, type DirectoryCategory, type ServiceCodeListItem } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
-import { INTL_TAG } from "@/i18n/locales";
 import { useMessages } from "@/i18n/messages";
-import { getLocale } from "@/i18n/store";
+import { formatDateTime } from "@/lib/kigali-time";
 import { space } from "@/theme/tokens";
 
 // The USSD directory, as on the web's /pay/ussd: codes for Mobile
@@ -34,8 +33,8 @@ export default function UssdDirectory() {
 
   const load = useCallback(async () => {
     const snapshot = await getDirectorySnapshot();
-    // The offline snapshot contains public entries only. No private history or
-    // favourites are fetched while browsing it, and no offline writes are queued.
+    // The offline copy holds the public directory only: no history or favourites
+    // are read while using it, and stars wait for a connection.
     if (snapshot.cachedAt !== null) return { ...snapshot, favourites: [] as ServiceCodeListItem[], favouriteIds: new Set<string>(), recent: [] as ServiceCodeListItem[], frequent: [] as ServiceCodeListItem[] };
     const [favourites, favouriteIds, used] = await Promise.all([
       getFavourites(), getFavouriteIds(), getUsedServices(),
@@ -93,7 +92,7 @@ export default function UssdDirectory() {
         ? <ChosenProvider provider={chosen} count={codes.length} onClear={() => setProviderSlug(null)} />
         : <ProviderPicker providers={providers} onPick={setProviderSlug} />}
 
-      {offline ? <Card><Text accessibilityRole="alert">{data?.codes.length ? words.offlineSaved(new Date(data.cachedAt!).toLocaleTimeString(INTL_TAG[getLocale()])) : words.offlineEmpty}</Text><Button label={words.reconnect} variant="secondary" onPress={refresh} /></Card> : null}
+      {offline ? <Card><Text accessibilityRole="alert">{data?.codes.length ? words.offlineSaved(formatDateTime(new Date(data.cachedAt!).toISOString())) : words.offlineEmpty}</Text><Button label={words.reconnect} variant="secondary" onPress={refresh} /></Card> : null}
       {!offline && !filtered ? <DirectoryPreferences part="arrange" favourites={data?.favourites ?? []} refresh={refresh} /> : null}
 
       {loading && !data ? (
@@ -130,6 +129,9 @@ const styles = StyleSheet.create({
   resetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 });
 
+/** Rows drawn at once, so a long directory still opens quickly. */
+const ROWS = 60;
+
 function Section({
   title,
   codes,
@@ -143,6 +145,8 @@ function Section({
   readOnly?: boolean;
   onStar: (code: ServiceCodeListItem, isFavourite: boolean) => void;
 }) {
+  const more = useMessages().connect.ussd.showMore;
+  const [shown, setShown] = useState(ROWS);
   return (
     <View style={{ gap: space[2] }}>
       {title ? (
@@ -151,10 +155,11 @@ function Section({
         </Text>
       ) : null}
       <Card style={{ paddingVertical: 0 }}>
-        {codes.map((code, index) => (
+        {codes.slice(0, shown).map((code, index) => (
           <UssdRow key={code.id} code={code} first={index === 0} favourite={favouriteIds.has(code.id)} readOnly={readOnly} onStar={onStar} />
         ))}
       </Card>
+      {codes.length > shown ? <Button label={more} variant="secondary" onPress={() => setShown(shown + ROWS)} /> : null}
     </View>
   );
 }
