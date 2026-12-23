@@ -10,6 +10,9 @@ CPX_U1="dddddddd-1325-4000-8000-0000000000c1"
 CPX_U2="dddddddd-1325-4000-8000-0000000000c2"
 cpx_q "insert into auth.users (id, email, email_confirmed_at) values ('$CPX_U1','cpx-one@example.test', now()), ('$CPX_U2','cpx-two@example.test', now());" >/dev/null
 CPX_WS="$(cpx_q "select workspace_id from public.workspace_memberships where user_id = '$CPX_U1' and role = 'owner' limit 1;")"
+# A real Space (not on the sandbox list), made before the plan limits are switched on below.
+CPX_REAL="$(as_user "$CPX_U2" "select public.create_household_workspace('CPX real household');" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+cpx_q "update public.workspace_plans set plan = 'household' where workspace_id = '$CPX_REAL';" >/dev/null
 grant1() { cpx_svc "select public.credit_purchase_grant('apple','${2:-$CPX_U1}','${3:-cpx.pack.50}','$1','${4:-production}', ${5:-false}) ->> 'status';"; }
 bal1() { as_user "$CPX_U1" "select coalesce(public.my_credit_summary() -> 'by_origin' ->> 'purchased', '0');" 2>&1 || true; }
 
@@ -55,7 +58,13 @@ cpx_expect "another person cannot claim the same transaction" "$(grant1 cpx-t-1 
 cpx_expect "a replay is still a duplicate after the pack is switched off" \
   "$(cpx_svc "update public.credit_packs set active = false where product_id = 'cpx.pack.50';" >/dev/null; grant1 cpx-t-1; cpx_svc "update public.credit_packs set active = true where product_id = 'cpx.pack.50';" >/dev/null)" "^duplicate$"
 cpx_q "update public.credit_purchase_controls set allow_sandbox = true where provider = 'apple';" >/dev/null
-cpx_expect "sandbox is granted once explicitly allowed (App Review)" "$(grant1 cpx-t-sbx "$CPX_U1" cpx.pack.50 sandbox)" "^granted$"
+cpx_expect "with sandbox on, a buyer who is not a test account still gets nothing" "$(grant1 cpx-t-sbx "$CPX_U1" cpx.pack.50 sandbox)" "sandbox_disabled"
+cpx_expect "that refusal adds no credits and no record" "$(bal1)/$(cpx_q "select count(*) from public.credit_purchases where transaction_ref = 'cpx-t-sbx';")" "^50/0$"
+cpx_q "insert into public.billing_sandbox_spaces (workspace_id, note) values ('$CPX_WS', 'credit pack test');" >/dev/null
+cpx_q "insert into public.workspace_memberships (workspace_id, user_id, role, status, joined_at) values ('$CPX_REAL', '$CPX_U1', 'member', 'active', now());" >/dev/null
+cpx_expect "a test account that is also in a real Space gets nothing" "$(grant1 cpx-t-sbx "$CPX_U1" cpx.pack.50 sandbox)" "sandbox_disabled"
+cpx_q "delete from public.workspace_memberships where workspace_id = '$CPX_REAL' and user_id = '$CPX_U1';" >/dev/null
+cpx_expect "sandbox is granted to a test account once explicitly allowed (App Review)" "$(grant1 cpx-t-sbx "$CPX_U1" cpx.pack.50 sandbox)" "^granted$"
 cpx_q "update public.credit_purchase_controls set allow_sandbox = false where provider = 'apple';" >/dev/null
 cpx_expect "an already-revoked transaction is never granted" "$(grant1 cpx-t-rev "$CPX_U1" cpx.pack.50 production true)" "^refunded$"
 cpx_expect "and submitting it again still grants nothing" "$(grant1 cpx-t-rev)" "^refunded$"
@@ -112,6 +121,7 @@ cpx_q "update public.credit_reward_rules set enabled = false where event = 'onbo
 
 # Leave shared state as found.
 psql -d pfe_rls >/dev/null <<SQL
+delete from public.billing_sandbox_spaces where workspace_id = '$CPX_WS';
 update public.credit_controls set enabled = false;
 update public.credit_purchase_controls set enabled = false, allow_sandbox = false;
 update public.plan_enforcement_controls set four_plan_enabled = false;

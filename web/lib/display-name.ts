@@ -12,7 +12,9 @@ import type { TransactionRow } from "./queries";
  * for anyone who needs it (e.g. a future debug view) - this function only
  * decides what the UI shows by default.
  */
-export function displayName(transaction: TransactionRow): string {
+export function displayName(
+  transaction: Pick<TransactionRow, "counterparty_name" | "transaction_type">,
+): string {
   const raw = transaction.counterparty_name;
 
   if (!raw) {

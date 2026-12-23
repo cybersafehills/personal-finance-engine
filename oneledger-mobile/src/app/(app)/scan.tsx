@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Image, Platform, Share, StyleSheet, View } from "react-native";
+import { Image, Share, StyleSheet, View } from "react-native";
 
 import { classifyScan, prepareScan, recordPayHandoff } from "@/api/mobile-api";
 import { FoldFigure } from "@/components/brand/FoldFigure";
@@ -22,6 +22,7 @@ import { preparePosterPhoto, type PosterPhoto } from "@/features/scan/poster-pho
 import { readMerchantPoster, type MerchantPoster } from "@/features/scan/poster";
 import { parseRecipient } from "@/features/pay/new-form";
 import { requestTokenFromLink } from "@/features/transfer-photos/link";
+import { amountReading } from "@/lib/amount-input";
 import { config } from "@/lib/config";
 import type { ClassifyResult, ScanModel } from "@/features/scan/types";
 import { radii, space } from "@/theme/tokens";
@@ -369,25 +370,19 @@ function ReviewStep({
             }
           }}
         />
-        {Platform.OS === "android" ? (
-          <Button
-            label={review.isMenu ? m.scan.openMenu : m.scan.openDialer}
-            fullWidth
-            onPress={async () => {
-              try {
-                await Linking.openURL(phase.telHref);
-                await record(phase.intentId, "dialer", "dialer_opened");
-                setPhase({ step: "awaiting", intentId: phase.intentId });
-              } catch {
-                setNote(m.notices.dialerFailed);
-              }
-            }}
-          />
-        ) : (
-          <Text variant="caption" color="textMuted">
-            {m.scan.iphone}
-          </Text>
-        )}
+        <Button
+          label={review.isMenu ? m.scan.openMenu : m.scan.openDialer}
+          fullWidth
+          onPress={async () => {
+            try {
+              await Linking.openURL(phase.telHref);
+              await record(phase.intentId, "dialer", "dialer_opened");
+              setPhase({ step: "awaiting", intentId: phase.intentId });
+            } catch {
+              setNote(m.notices.dialerFailed);
+            }
+          }}
+        />
         {note ? (
           <Text variant="caption" color="textSecondary" accessibilityRole="alert">
             {note}
@@ -407,7 +402,7 @@ function ReviewStep({
       {review.needsAmount ? (
         <TextField
           label={m.scan.amountToPay}
-          help={m.scan.amountHelp}
+          help={amountReading(amountText, "RWF") ?? m.scan.amountHelp}
           value={amountText}
           onChangeText={(t) => {
             setAmountText(t);

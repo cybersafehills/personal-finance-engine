@@ -31,7 +31,9 @@ background job does anything.
    `BILLS_AUTO_APPROVAL_ENABLED` unset for a first pass (upload +
    preservation + lifecycle + audit only).
 6. **Extraction enable.** Add `BILLS_EXTRACTION_ENABLED=true`, then run
-   the manual scheduler activation (§3).
+   the manual scheduler activation (§3). With a real provider this alone
+   reads nothing: a bill is only sent when its uploader has agreed
+   (`web/lib/bills/reading-consent.ts`), and no screen asks for that yet.
 7. **Notifications.** Add `BILLS_NOTIFICATIONS_ENABLED=true` once
    `RESEND_API_KEY` + `RESEND_FROM_EMAIL` are verified.
 8. **Beta → GA.** Widen / clear `BILLS_WORKSPACE_ALLOWLIST`. Consider

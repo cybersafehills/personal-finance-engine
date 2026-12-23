@@ -16,6 +16,7 @@ import { formatLocalMsisdn, normalizeRwandaMsisdn } from "@/features/pay/target"
 import { fetchPhones } from "@/features/phone/api";
 import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n";
+import { readWholeRwf } from "@/lib/amount-input";
 import { formatRwf } from "@/lib/money";
 import { space } from "@/theme/tokens";
 
@@ -92,9 +93,8 @@ function UtilityForm({ kind }: { kind: "buy_airtime" | "buy_electricity" }) {
     } else if (!METER.test(meter)) {
       return setMessage(words.badMeter);
     }
-    const digits = amountText.replace(/[,\s]/g, "");
-    const amount = /^\d{1,9}$/.test(digits) ? Number(digits) : 0;
-    if (amount <= 0) return setMessage(words.badAmount);
+    const amount = readWholeRwf(amountText);
+    if (amount === null) return setMessage(words.badAmount);
     if (!chosenId) return setMessage(words.chooseAccount);
 
     inFlight.current = true;
@@ -135,7 +135,7 @@ function UtilityForm({ kind }: { kind: "buy_airtime" | "buy_electricity" }) {
     }
   }
 
-  const amount = Number(amountText.replace(/[,\s]/g, ""));
+  const amount = readWholeRwf(amountText) ?? 0;
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
       <ScreenHeader title={airtime ? words.airtimeTitle : words.electricityTitle} />
@@ -193,7 +193,7 @@ function UtilityForm({ kind }: { kind: "buy_airtime" | "buy_electricity" }) {
             </>
           )}
 
-          <TextField label={words.amount} value={amountText} onChangeText={(t) => { setAmountText(t.replace(/\D/g, "").slice(0, 9)); setMessage(null); }} keyboardType="number-pad" prominent editable={!submitting} />
+          <TextField label={words.amount} value={amountText} onChangeText={(t) => { setAmountText(/^\d*$/.test(t) ? t.slice(0, 9) : t.slice(0, 16)); setMessage(null); }} keyboardType="number-pad" prominent editable={!submitting} />
 
           {!accounts && !error ? <Text variant="caption" color="textMuted">{words.loadingAccounts}</Text> : null}
           {error ? <Text color="attention" accessibilityRole="alert">{words.accountsFailed}</Text> : null}

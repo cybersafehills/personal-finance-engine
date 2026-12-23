@@ -6,7 +6,7 @@ import { resetRouterMock, router, setParams } from "@/test/router-mock";
 // A connected store; plans-hidden.test.tsx covers having none.
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/lib/config", () => ({config:{growthOnboarding:true}}));
-jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({useActiveSpace:()=>({activeId:"space",active:{name:"Personal",kind:"personal",role:"owner"}})}));
+jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({useActiveSpace:()=>({spaces:[],activeId:"space",active:{name:"Personal",kind:"personal",role:"owner"}})}));
 jest.mock("@/features/plan/queries", () => ({loadPlan:async()=>({plan:"free",trialEndsAt:null,onTrial:false}),loadCredits:async()=>null}));
 let mockSource="explicit";
 const mockMark=jest.fn(async()=>{});

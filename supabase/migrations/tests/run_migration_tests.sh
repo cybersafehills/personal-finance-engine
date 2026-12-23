@@ -311,7 +311,8 @@ create table if not exists auth.mfa_factors (
 -- reset or email change was last asked for.
 alter table auth.users
   add column if not exists recovery_sent_at timestamptz,
-  add column if not exists email_change_sent_at timestamptz;
+  add column if not exists email_change_sent_at timestamptz,
+  add column if not exists raw_app_meta_data jsonb;
 create table if not exists auth.sessions (
   id uuid primary key default extensions.gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -789,7 +790,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # SMS readiness (#502, 20270401000000) adds four server-only tables: 227 + 4 = 231.
 # Shared rate limiter (20270403000000): rate_limit_buckets (RLS on, service_role only): 232.
 # Partner self-service (20270406000000): partner_enquiries and partner_invites (RLS on, service_role only): 234.
-if [ "$TABLE_COUNT" = "234" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Launch switch (20270414000000): platform_launch_state (RLS on, service_role only; console writes through console_launch_set): 235.
+# Renewal after a lapse (20270412000000): plan_lapse_archives (RLS on, service_role read only): 236.
+if [ "$TABLE_COUNT" = "236" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1248,12 +1251,16 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Partner self-service (20270406000000): six console_partner_enquiry_* / _invite_* RPCs, console_assert-gated;
 # the partner_portal_* functions are service_role only. 320 + 6 = 326.
 # 20270407000000 adds console_partner_link_email_begin/_sent. 326 + 2 = 328.
+# Void (20270409000000): void_transaction and restore_transaction (transaction writers only). 328 + 2 = 330.
+# Launch switch (20270414000000): console_launch_overview, _set, _opening_begin. 330 + 3 = 333.
+# 20270412000200 takes credit_release away from authenticated (credit_release_for is service_role only): 333 - 1 = 332.
+# 20270413000000 takes EXECUTE away from authenticated on should_notify: 332 - 1 = 331.
 # USSD codes in the console (20270415000000): six console_ussd_* RPCs, console_assert-gated;
-# the shared write path and the publish checks stay revoked. 328 + 6 = 334.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "334" ]; then
-  pass "authenticated holds EXECUTE on exactly the 334 functions expected, no more"
+# the shared write path and the publish checks stay revoked. 331 + 6 = 337.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "337" ]; then
+  pass "authenticated holds EXECUTE on exactly the 337 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 334 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 337 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -4258,11 +4265,14 @@ rm -f $ARTIFACT_DIR/pfe_d_lastowner.log
 # ===========================================================================
 echo "=== Phase T PR1: notification-preference resolution ==="
 
+# should_notify is server-only since 20270413000000 (auth_session.sh checks the refusal).
+as_server() { psql -d pfe_rls -t -A -q -c "set role service_role; $1" | tail -1; }
+
 # A non-member is never notified.
-T_NONMEMBER="$(as_user "$USER_B" "select public.should_notify('$Q_HH', '$USER_B', 'budget.exceeded', 'in_app');")"
+T_NONMEMBER="$(as_server "select public.should_notify('$Q_HH', '$USER_B', 'budget.exceeded', 'in_app');")"
 # A member with no stored preference gets the event/channel default.
-T_DEFAULT_ON="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app');")"
-T_DEFAULT_OFF="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'budget.threshold_75', 'in_app');")"
+T_DEFAULT_ON="$(as_server "select public.should_notify('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app');")"
+T_DEFAULT_OFF="$(as_server "select public.should_notify('$Q_HH', '$USER_E', 'budget.threshold_75', 'in_app');")"
 if [ "$T_NONMEMBER" = "f" ] && [ "$T_DEFAULT_ON" = "t" ] && [ "$T_DEFAULT_OFF" = "f" ]; then
   pass "Phase T PR1: should_notify is false for a non-member, and follows the event/channel default for a member with no stored preference"
 else
@@ -4271,7 +4281,7 @@ fi
 
 # A stored preference overrides the default.
 as_user "$USER_E" "insert into public.space_member_notification_prefs (workspace_id, user_id, event_key, channel, enabled) values ('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app', false);" >/dev/null
-T_OVERRIDE="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app');")"
+T_OVERRIDE="$(as_server "select public.should_notify('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app');")"
 if [ "$T_OVERRIDE" = "f" ]; then
   pass "Phase T PR1: a member's stored preference overrides the default"
 else
@@ -4279,9 +4289,9 @@ else
 fi
 
 # A security-notable event cannot be suppressed - even with a disabling row.
-T_SEC_DEFAULT="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'owner.transferred', 'email');")"
+T_SEC_DEFAULT="$(as_server "select public.should_notify('$Q_HH', '$USER_E', 'owner.transferred', 'email');")"
 as_user "$USER_E" "insert into public.space_member_notification_prefs (workspace_id, user_id, event_key, channel, enabled) values ('$Q_HH', '$USER_E', 'owner.transferred', 'email', false);" >/dev/null
-T_SEC_FORCED="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'owner.transferred', 'email');")"
+T_SEC_FORCED="$(as_server "select public.should_notify('$Q_HH', '$USER_E', 'owner.transferred', 'email');")"
 if [ "$T_SEC_DEFAULT" = "t" ] && [ "$T_SEC_FORCED" = "t" ]; then
   pass "Phase T PR1: a security-notable event stays on regardless of a disabling preference row"
 else
@@ -4584,6 +4594,10 @@ rm -f $ARTIFACT_DIR/pfe_u_merge.log
 # check.
 # ===========================================================================
 echo "=== Phase U PR3: duplicate review + dismiss ==="
+# Earlier fixtures typed and captured the same amount on one account, which
+# 20270410000050 rightly offers for review; settle that card so the counts
+# below see only this section's cluster.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.transactions set dedupe_state = 'unique' where similar_transaction_id is not null and dedupe_state = 'possible_duplicate';" >/dev/null
 
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
   set role service_role;
@@ -5021,6 +5035,36 @@ else
   pass "Phase V PR2: sweep_budget_thresholds refuses a non-member of the Space"
 fi
 rm -f $ARTIFACT_DIR/pfe_v_pr2.log
+
+# OL-IOS-028 (20270411000000): a linked move of EUR 50.00 with a fee of EUR 8.00
+# against a EUR 10.00 budget. Only the fee is spending, so 80%: "watch",
+# not "over" (the money counted) and not "ok" (the fee dropped). The 75% alert is
+# off by default, so the recorded state is checked, not a notification.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+  insert into public.budgets (id, workspace_id, name, currency, period_start, period_end, income_amount_minor, normalized_monthly_income_minor, normalized_annual_income_minor, income_frequency, income_mode, status)
+  values ('00000000-0000-0000-0000-0000000028b0', '$WORKSPACE_A', 'Move fee budget', 'EUR', current_date - 5, current_date + 25, 1000, 1000, 12000, 'monthly', 'fixed', 'draft');
+  insert into public.budget_allocations (budget_id, workspace_id, allocation_type, percentage, target_amount_minor) values ('00000000-0000-0000-0000-0000000028b0', '$WORKSPACE_A', 'ESSENTIALS', 100.00, 1000);
+  update public.budgets set status = 'active', activated_at = now() where id = '00000000-0000-0000-0000-0000000028b0';
+  insert into public.transactions (id, source, account_id, workspace_id, transaction_type, direction, status, currency, amount_rwf, fee_rwf, occurred_at, parser_version, principal_effect_rwf, fee_effect_rwf, settlement_state, affects_balance, effect_reason)
+  values ('00000000-0000-0000-0000-0000000028a1', 'manual', '$U_ACCT', '$WORKSPACE_A', 'send_money', 'out', 'success', 'EUR', 5000, 800, now(), 'test', -5000, -800, 'settled', true, 'test'),
+         ('00000000-0000-0000-0000-0000000028a2', 'manual', '$U_ACCT', '$WORKSPACE_A', 'money_received', 'in', 'success', 'EUR', 5000, 0, now(), 'test', 5000, 0, 'settled', true, 'test');
+  insert into public.transfer_links (workspace_id, out_transaction_id, in_transaction_id, status)
+  values ('$WORKSPACE_A', '00000000-0000-0000-0000-0000000028a1', '00000000-0000-0000-0000-0000000028a2', 'linked');
+" >/dev/null
+MF_SWEEP="$(as_user "$USER_A" "select public.sweep_budget_thresholds('$WORKSPACE_A');")"
+MF_BUCKET="$(psql -d pfe_rls -t -A -c "select last_bucket from public.budget_threshold_state where budget_id = '00000000-0000-0000-0000-0000000028b0' and scope = '__total__';")"
+if [ "$MF_SWEEP" = "1" ] && [ "$MF_BUCKET" = "watch" ]; then
+  pass "OL-IOS-028: a linked move adds only its fee to the budget alert"
+else
+  fail "OL-IOS-028: budget alert for a linked move wrong (sweep=$MF_SWEEP bucket=$MF_BUCKET)"
+fi
+# Leave no trace for the counts checked further down.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+  delete from public.notifications where resource_id = '00000000-0000-0000-0000-0000000028b0';
+  delete from public.transfer_links where out_transaction_id = '00000000-0000-0000-0000-0000000028a1';
+  delete from public.transactions where id in ('00000000-0000-0000-0000-0000000028a1', '00000000-0000-0000-0000-0000000028a2');
+  delete from public.budgets where id = '00000000-0000-0000-0000-0000000028b0';
+" >/dev/null
 
 # ===========================================================================
 # Phase V PR3 + Phase 0 hardening: atomically claim and ack the outbox.
@@ -6482,6 +6526,35 @@ else
   fail "Device pairing: re-pairing an already-enrolled account was rejected ($(cat $ARTIFACT_DIR/pfe_pair_repair.log))"
 fi
 rm -f $ARTIFACT_DIR/pfe_pair_repair.log
+
+# "Disconnect this iPhone" in the mobile app (disconnectIphone in
+# features/pairing/pairing.ts): the owner rotates the phone's key to a hash
+# nobody holds a secret for. The old key must stop working at once, someone
+# else must not be able to do it, and pairing the phone again must work.
+DC_OWNER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('disconnect-owner@example.com') returning id;" | head -1)"
+DC_WS="$(psql -d pfe_rls -t -A -c "select w.id from public.workspaces w join public.workspace_memberships m on m.workspace_id = w.id where m.user_id = '$DC_OWNER' and w.kind = 'personal';" | head -1)"
+DC_ACCOUNT="$(psql -d pfe_rls -t -A -c "set role service_role; insert into public.accounts (workspace_id, financial_source_id, name, provider, currency) values ('$DC_WS', null, 'Disconnect account', 'mtn_momo', 'RWF') returning id;" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+dc_pair() { # $1 = number for the token, $2 = number for the key; prints the credential id
+  as_user "$DC_OWNER" "select public.create_device_pairing_session('mtn_momo_sms_v1', 'mtn_momo', '$DC_WS', 'My iPhone', '$(printf '%064d' "$1")', 'olp_dc01', '$DC_ACCOUNT', null);" >/dev/null
+  psql -d pfe_rls -t -A -c "set role service_role; select device_credential_id from public.consume_device_pairing_session('$(printf '%064d' "$1")', '$(printf '%064d' "$2")', 'pfe_dc01', '1.0.0', 'ios', 'My iPhone');" | grep -Eo '[0-9a-f-]{36}' | head -1
+}
+dc_works() { # how many live routes the key opens: 1 or 0
+  psql -d pfe_rls -t -A -c "set role service_role; select count(*) from public.resolve_canonical_ingestion_credential('$(printf '%064d' "$1")');" | grep -E '^[0-9]+$' | head -1
+}
+DC_CRED="$(dc_pair 7201 7301)"
+DC_BEFORE="$(dc_works 7301)"
+DC_ROTATE="select public.rotate_device_credential('$DC_CRED', '$(printf '%064d' 7302)', 'pfe_none');"
+as_user "$PAIR_OTHER" "$DC_ROTATE" >/dev/null 2>&1 || true
+DC_OTHER="$(dc_works 7301)"
+as_user "$DC_OWNER" "$DC_ROTATE" >/dev/null
+DC_AFTER="$(dc_works 7301)|$(psql -d pfe_rls -t -A -c "select status from public.device_credentials where id = '$DC_CRED';")"
+dc_pair 7202 7303 >/dev/null
+DC_AGAIN="$(dc_works 7303)|$(dc_works 7302)|$(dc_works 7301)"
+if [ "$DC_BEFORE/$DC_OTHER/$DC_AFTER/$DC_AGAIN" = "1/1/0|revoked/1|0|0" ]; then
+  pass "Device pairing: disconnecting an iPhone turns its key off, only for its owner, and the phone can be paired again"
+else
+  fail "Device pairing: iPhone disconnect is wrong (before=$DC_BEFORE other=$DC_OTHER after=$DC_AFTER again=$DC_AGAIN)"
+fi
 
 # Manual "Connect a device" on an already-connected account (20270101000000).
 # Before: create_ingestion_connection_dual_write always re-ran first-time
@@ -12072,6 +12145,27 @@ else
 fi
 rm -f $ARTIFACT_DIR/pfe_dw.log
 
+# Launch switch (20270414000000).
+LS_ROW="$(psql -d pfe_rls -t -A -c "select count(*) || '/' || bool_or(launched)::text from public.platform_launch_state;")"
+if [ "$LS_ROW" = "1/false" ]; then pass "Launch switch: one row, not launched"; else fail "Launch switch: expected 1/false, got $LS_ROW"; fi
+check_console "a customer cannot read the launch switch" "$(console_call "$USER_A" aal1 "select launched from public.platform_launch_state;")" "permission denied"
+check_console "support cannot see the launch switch" "$(console_call "$CON_SUPPORT" aal2 "select public.console_launch_overview();")" "not_authorized"
+check_console "an administrator sees the launch switch" "$(console_call "$CON_ADMIN" aal2 "select public.console_launch_overview();")" '"launched": false'
+check_console "an administrator cannot launch" "$(console_call "$CON_ADMIN" aal2 "select public.console_launch_set(true, 'LAUNCH');")" "not_authorized"
+check_console "launching needs the second step" "$(console_call "$CON_OWNER" aal1 "select public.console_launch_set(true, 'LAUNCH');")" "mfa_required"
+check_console "launching needs the typed word" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_set(true, 'launch');")" "confirmation_mismatch"
+check_console "held accounts cannot be emailed before launch" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_opening_begin(false);")" "not_launched"
+check_console "a count is allowed before launch" "$(console_call "$CON_ADMIN" aal2 "select public.console_launch_opening_begin(true);")" '"launched": false'
+check_console "the owner launches" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_set(true, 'LAUNCH');")" '"launched": true'
+check_console "an administrator cannot email held accounts" "$(console_call "$CON_ADMIN" aal2 "select public.console_launch_opening_begin(false);")" "not_authorized"
+check_console "the owner may email held accounts after launch" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_opening_begin(false);")" '"launched": true'
+LS_AUDIT="$(psql -d pfe_rls -t -A -c "select string_agg(action, ',' order by action collate \"C\") from public.console_audit_events where target_type = 'platform_launch';")"
+if [ "$LS_AUDIT" = "launch.opened,launch.opening_batch" ]; then pass "Launch switch: launching and emailing are audited"; else fail "Launch switch: audit rows '$LS_AUDIT'"; fi
+check_console "going back on hold needs HOLD" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_set(false, 'LAUNCH');")" "confirmation_mismatch"
+check_console "the owner puts the hold back" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_set(false, 'HOLD');")" '"launched": false'
+LS_ROW="$(psql -d pfe_rls -t -A -c "select launched::text || '/' || (launched_at is null)::text from public.platform_launch_state;")"
+if [ "$LS_ROW" = "false/true" ]; then pass "Launch switch: back on hold clears the launch time"; else fail "Launch switch: expected false/true, got $LS_ROW"; fi
+
 source "$SCRIPT_DIR/growth_v2.sh"
 source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
@@ -12085,9 +12179,16 @@ source "$SCRIPT_DIR/push_revocation.sh"
 source "$SCRIPT_DIR/mfa_database_enforcement.sh"
 source "$SCRIPT_DIR/app_experience.sh"
 source "$SCRIPT_DIR/four_plan_pricing.sh"
+source "$SCRIPT_DIR/plan_lapse_restore.sh"
 source "$SCRIPT_DIR/recurring_payments.sh"
 source "$SCRIPT_DIR/missing_alerts.sh"
 source "$SCRIPT_DIR/phone_numbers.sh"
+source "$SCRIPT_DIR/void_transactions.sh"
+source "$SCRIPT_DIR/account_erasure_email.sh"
+source "$SCRIPT_DIR/account_deletion_rehearsal.sh"
+source "$SCRIPT_DIR/billing_workers_schedule.sh"
+source "$SCRIPT_DIR/similar_transactions.sh"
+source "$SCRIPT_DIR/auth_session.sh"
 source "$SCRIPT_DIR/ussd_console.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="

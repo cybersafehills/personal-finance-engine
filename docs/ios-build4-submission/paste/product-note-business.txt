@@ -1,0 +1,4 @@
+This plan covers one organization Space: no limit on wallets, budgets and savings goals, and up to 3 people. It cannot be bought for a personal Space.
+To find it: sign in with the review account and switch to the Demo Business Space. Open More > Settings > Plan & billing, choose Business, choose monthly or yearly, then Subscribe. The screen shows the price, the period, automatic renewal, Restore purchases, Terms and Privacy. A 7-day free trial shows if the Apple Account is eligible.
+One Apple Account holds one OneLedger plan at a time. If this account already bought a plan in Demo Personal, please use another sandbox account, or let that plan end first.
+Our server applies the plan after it checks Apple's transaction. To see the result, create a goal in More > Goals.

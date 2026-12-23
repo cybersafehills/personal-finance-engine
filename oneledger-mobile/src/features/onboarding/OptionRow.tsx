@@ -78,7 +78,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   rowOn: { borderColor: colors.textPrimary, backgroundColor: colors.surface },
   pressed: { opacity: 0.75 },
   text: { flex: 1, gap: 2 },
-  radio: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.borderStrong },
+  radio: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.fieldBorder },
   radioOn: { borderColor: colors.textPrimary, backgroundColor: colors.textPrimary },
   tile: { flexGrow: 1, flexBasis: "30%", minHeight: 52, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", borderRadius: radii.card, borderWidth: 1.5, borderColor: colors.borderSubtle, backgroundColor: colors.surface },
   tileOn: { borderColor: colors.textPrimary, backgroundColor: colors.textPrimary },

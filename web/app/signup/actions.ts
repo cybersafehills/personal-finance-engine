@@ -16,14 +16,8 @@ import {
   VERIFICATION_RESEND_COOLDOWN_SECONDS,
 } from "../../lib/pending-verification";
 import { sendPrelaunchWelcomeEmail } from "../../lib/emails";
-import {
-  countdownPhrase,
-  countdownTo,
-  isPrelaunchHoldActive,
-  launchAt,
-  launchDateLabel,
-  PRELAUNCH_HOLD_KEY,
-} from "../../lib/prelaunch";
+import { prelaunchHoldActive } from "../../lib/launch-state";
+import { PRELAUNCH_HOLD_KEY } from "../../lib/prelaunch";
 import { supabaseServer } from "../../lib/supabase-server";
 import {
   registrationErrorMessage,
@@ -56,7 +50,7 @@ export async function signUp(
     return { ok: false, error: TOO_MANY };
   }
 
-  if (isPrelaunchHoldActive()) {
+  if (await prelaunchHoldActive()) {
     return holdSignUp(validation.email, password);
   }
 
@@ -125,7 +119,7 @@ export async function signUp(
  *    can claim someone else's address by typing it in;
  *  - app_metadata carries the hold flag (writable only with the service role);
  *  - Supabase's confirmation email is NOT sent (admin createUser never sends
- *    one); our own countdown email goes out instead.
+ *    one); our own "launching soon" email goes out instead.
  */
 async function holdSignUp(email: string, password: string): Promise<SignUpResult> {
   const admin = supabaseServer();
@@ -144,11 +138,7 @@ async function holdSignUp(email: string, password: string): Promise<SignUpResult
       return { ok: false, error: registrationErrorMessage(error.message) };
     }
   } else {
-    const launch = launchAt();
-    await sendPrelaunchWelcomeEmail(email, {
-      phrase: countdownPhrase(countdownTo(launch)),
-      dateLabel: launchDateLabel(launch),
-    });
+    await sendPrelaunchWelcomeEmail(email);
   }
   return { ok: true, prelaunch: true };
 }

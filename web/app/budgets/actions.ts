@@ -15,7 +15,8 @@ import {
   normalizeIncome,
   validatePercentages,
 } from "../../lib/budget-math";
-import { isSupportedCurrency, SupportedCurrency, toMinorUnits } from "../../lib/money";
+import { isSupportedCurrency, SupportedCurrency } from "../../lib/money";
+import { typedAmount } from "../../lib/typed-amount";
 import { budgetPeriodState, monthPeriodFor, nameForMonth } from "../../lib/budget-period";
 import { kigaliDateKey } from "../../lib/kigali-time";
 
@@ -91,15 +92,9 @@ function parseDraftInput(input: BudgetDraftInput):
     return { ok: false, error: percentageValidation.error };
   }
 
-  let incomeAmountMinor: bigint;
-  try {
-    incomeAmountMinor = toMinorUnits(input.incomeAmountText, input.currency);
-  } catch {
-    return { ok: false, error: "Enter a valid income amount." };
-  }
-  if (incomeAmountMinor < 0n) {
-    return { ok: false, error: "Income cannot be negative." };
-  }
+  const income = typedAmount(input.incomeAmountText, input.currency, "Enter a valid income amount.");
+  if (!income.ok) return income;
+  const incomeAmountMinor = income.minor;
 
   const { monthlyMinor, annualMinor } = normalizeIncome(
     incomeAmountMinor,
@@ -269,15 +264,9 @@ export async function updateBudgetIncome(
     return { ok: false, error: "Unsupported currency." };
   }
 
-  let incomeAmountMinor: bigint;
-  try {
-    incomeAmountMinor = toMinorUnits(incomeAmountText, budget.currency);
-  } catch {
-    return { ok: false, error: "Enter a valid income amount." };
-  }
-  if (incomeAmountMinor < 0n) {
-    return { ok: false, error: "Income cannot be negative." };
-  }
+  const income = typedAmount(incomeAmountText, budget.currency, "Enter a valid income amount.");
+  if (!income.ok) return income;
+  const incomeAmountMinor = income.minor;
 
   const { monthlyMinor, annualMinor } = normalizeIncome(
     incomeAmountMinor,

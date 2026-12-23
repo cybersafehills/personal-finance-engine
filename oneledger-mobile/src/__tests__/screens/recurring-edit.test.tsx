@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import RecurringEdit from "@/app/(app)/recurring-edit";
 import { router, setParams } from "@/test/router-mock";
@@ -49,6 +49,19 @@ describe("Add a recurring payment", () => {
     expect(mockCreate.mock.calls[0][0]).toMatchObject({ name: "Landlord", amount_minor: 150000, next_due_date: "2027-01-05", account_id: "a1" });
     expect(mockCreate.mock.calls[0][2]).toEqual(prefill);
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it("adds one payment when Save is tapped twice before the screen redraws", async () => {
+    setParams({ txn: "t1" });
+    await render(<RecurringEdit />);
+    await screen.findByDisplayValue("Landlord");
+    const button = screen.getByRole("button", { name: "Save" });
+    await act(async () => { void fireEvent.press(button); void fireEvent.press(button); });
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    // A slower second tap lands while the screen is still closing.
+    await fireEvent.press(button);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(router.back).toHaveBeenCalledTimes(1);
   });
 
   it("says what is missing instead of saving", async () => {

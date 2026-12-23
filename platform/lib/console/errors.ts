@@ -26,6 +26,9 @@ const MESSAGES: Record<string, string> = {
   nothing_selected: "Select between 1 and 500 codes.",
   import_size: "Add between 1 and 500 codes at a time.",
   duplicate_rows: "Two rows are for the same code.",
+  // Launch switch (20270414000000)
+  confirmation_mismatch: "Type the confirmation word exactly as shown.",
+  not_launched: "OneLedger has not launched yet. Launch first.",
   // OneLedger Credits (20270325000000)
   price_required: "Set a price in credits before switching this service on.",
   credits_needed_to_enable: "Set how many credits the reward gives before switching it on.",

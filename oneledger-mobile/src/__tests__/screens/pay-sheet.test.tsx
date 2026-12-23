@@ -27,11 +27,13 @@ describe("Pay launcher", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("disables the prepare-here actions where assisted pay is off, never faking one", async () => {
+  it("leaves out the prepare-here actions where assisted pay is off, with no placeholder in their place", async () => {
     await render(<PayLauncher onClose={onClose} config={{ pay: true, assistedPay: false }} />);
-    await fireEvent.press(screen.getByRole("button", { name: "Pay a merchant" }));
-    expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getAllByText("Coming later").length).toBe(2);
+    expect(screen.queryByRole("button", { name: "Pay a person" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pay a merchant" })).toBeNull();
+    expect(screen.queryByText(/coming later/i)).toBeNull();
+    // Everything still offered can be pressed.
+    for (const name of ["Buy electricity", "Buy airtime or data", "Government services"]) expect(screen.getByRole("button", { name })).toBeEnabled();
   });
 
   it.each([

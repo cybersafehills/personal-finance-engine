@@ -37,6 +37,9 @@ describe("the recurring payment form", () => {
     expect(parseRecurringDraft({ ...base, name: "  " }, TODAY)).toEqual({ error: expect.stringMatching(/name/) });
     expect(parseRecurringDraft({ ...base, amount: "0" }, TODAY)).toEqual({ error: expect.stringMatching(/amount/) });
     expect(parseRecurringDraft({ ...base, amount: "12.5" }, TODAY)).toEqual({ error: expect.stringMatching(/amount/) });
+    expect(parseRecurringDraft({ ...base, amount: "12,50" }, TODAY)).toEqual({ error: expect.stringMatching(/whole numbers/) });
+    expect(parseRecurringDraft({ ...base, amount: "5,000", currency: "EUR" }, TODAY)).toEqual({ error: expect.stringMatching(/two ways/) });
+    expect(parseRecurringDraft({ ...base, amount: "12,50", currency: "EUR" }, TODAY)).toMatchObject({ values: { amount_minor: 1250 } });
     expect(parseRecurringDraft({ ...base, firstDate: "5/12/2026" }, TODAY)).toEqual({ error: expect.stringMatching(/YYYY-MM-DD/) });
     expect(parseRecurringDraft({ ...base, endsOn: "2026-11-01" }, TODAY)).toEqual({ error: expect.stringMatching(/before the first/) });
     expect(parseRecurringDraft({ ...base, endsOn: "2026-12-20" }, TODAY)).toEqual({ error: expect.stringMatching(/already passed/) });

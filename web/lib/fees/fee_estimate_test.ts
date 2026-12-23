@@ -211,10 +211,11 @@ Deno.test("history: ties on the usual fee go to the larger one (never understate
 
 Deno.test("amount parsing: exact, never rounds, refuses nonsense", () => {
   assertEquals(parseFeeAmount("25,000", "RWF"), { ok: true, minor: 25000n });
-  assertEquals(parseFeeAmount(" 25 000.00 ", "RWF"), { ok: true, minor: 25000n });
+  assertEquals(parseFeeAmount(" 25 000 ", "RWF"), { ok: true, minor: 25000n });
   assertEquals(parseFeeAmount("12.34", "USD"), { ok: true, minor: 1234n });
   assertEquals(parseFeeAmount("12.5", "EUR"), { ok: true, minor: 1250n });
-  for (const [t, c] of [["12.345", "USD"], ["100.5", "RWF"], ["0", "RWF"], ["0.00", "USD"], ["-5", "RWF"], ["", "RWF"], ["abc", "RWF"], ["1e3", "RWF"]]) {
+  assertEquals(parseFeeAmount("12,50", "EUR"), { ok: true, minor: 1250n });
+  for (const [t, c] of [["12.345", "USD"], ["5,000", "USD"], ["25 000.00", "RWF"], ["12,50", "RWF"], ["100.5", "RWF"], ["0", "RWF"], ["0.00", "USD"], ["-5", "RWF"], ["", "RWF"], ["abc", "RWF"], ["1e3", "RWF"]]) {
     assertEquals(parseFeeAmount(t, c).ok, false, `${t} ${c}`);
   }
   assertEquals(parseFeeAmount("100", "KES"), { ok: false, error: "Fees in KES can't be estimated yet." });
@@ -226,7 +227,7 @@ Deno.test("amount parsing: exact, never rounds, refuses nonsense", () => {
 
 Deno.test("query: hostile input degrades to safe defaults", () => {
   const q = parseFeeQuery(
-    { amount: "5,000", currency: "usd", type: "send_money", network: "ekash", workspace_id: "not-a-uuid" },
+    { amount: "5,000.00", currency: "usd", type: "send_money", network: "ekash", workspace_id: "not-a-uuid" },
     "RWF",
   );
   assertEquals([q.currency, q.amountMinor, q.type, q.network, q.workspaceId], ["USD", 500000n, "send_money", "ekash", null]);

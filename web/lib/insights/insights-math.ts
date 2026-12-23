@@ -66,6 +66,13 @@ export function counterpartyKey(f: InsightFact): string | null {
   return n ? `name:${n}` : null;
 }
 
+/** The fee paid to move money between own wallets: spent, unlike the money. */
+function moveFee(f: InsightFact, c: TxClass): bigint {
+  return c === "transfer" && f.direction === "out"
+    ? abs(minor(f.feeEffectRwf))
+    : 0n;
+}
+
 /** The single classification used by BOTH aggregation and drill-down (I5). */
 export function classify(
   f: InsightFact,
@@ -138,14 +145,15 @@ export function applyDrilldown(
         return c === "income";
       case "money_out":
         return c === "spend" || c === "cash_out" || c === "refund" ||
-          (c === "income" && f.feeEffectRwf !== 0);
+          (c === "income" && f.feeEffectRwf !== 0) || moveFee(f, c) > 0n;
       case "category": {
         const cat = f.category?.trim() || UNCATEGORIZED;
         if (filter.value === FEES_CATEGORY) {
           return c === "income" && f.feeEffectRwf !== 0;
         }
         if (filter.value === CASH_OUT_CATEGORY) return c === "cash_out";
-        return (c === "spend" || c === "refund") && cat === filter.value;
+        return (c === "spend" || c === "refund" || moveFee(f, c) > 0n) &&
+          cat === filter.value;
       }
       case "counterparty_sent":
         return (c === "spend" || c === "cash_out") &&
@@ -155,7 +163,7 @@ export function applyDrilldown(
       case "account":
         return f.accountId === filter.value &&
           (c === "income" || c === "spend" || c === "cash_out" ||
-            c === "refund");
+            c === "refund" || moveFee(f, c) > 0n);
       case "transfers":
         return c === "transfer";
       case "pending":
@@ -195,7 +203,7 @@ export type AccountInsight = {
 export type CurrencyOverview = {
   currency: string;
   moneyInMinor: bigint; // external income (excl. refunds, transfers)
-  moneyOutMinor: bigint; // spend + cash-out + inbound fees, net of refunds
+  moneyOutMinor: bigint; // spend (own-transfer fees included) + cash-out + inbound fees, net of refunds
   netMinor: bigint; // === moneyIn - moneyOut (I1)
   refundsMinor: bigint;
   cashOutMinor: bigint;
@@ -297,10 +305,18 @@ function computeCurrency(
         pdAmt += total;
         pdCount++;
         break;
-      case "transfer":
-        trAmt += f.direction === "out" ? total : 0n;
+      case "transfer": {
+        trAmt += f.direction === "out" ? abs(minor(f.principalEffectRwf)) : 0n;
         trCount++;
+        const fee = moveFee(f, c);
+        if (fee > 0n) {
+          spend += fee;
+          countOut++;
+          bump(cat, label, fee);
+          acc(f.accountId, 0n, fee);
+        }
         break;
+      }
       case "neutral":
         break;
       case "income": {
@@ -508,6 +524,7 @@ export function computeTrend(
       o = abs(minor(f.feeEffectRwf));
     } else if (c === "spend" || c === "cash_out") o = abs(effect(f));
     else if (c === "refund") o = -effect(f);
+    else if (moveFee(f, c) > 0n) o = moveFee(f, c);
     else continue;
     const k = bucketKey(localDate(f.occurredAt, tz), granularity);
     const e = m.get(k) ?? { i: 0n, o: 0n };

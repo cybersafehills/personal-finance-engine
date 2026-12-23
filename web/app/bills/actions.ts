@@ -24,6 +24,8 @@ import { logBillError, trackBillEvent } from "../../lib/bills/analytics";
 import { normalizeSupplierName } from "../../lib/bills/normalize";
 import { searchSuppliers, type SupplierSearchRow } from "../../lib/bills/queries";
 import { revalidateBillDocument } from "../../lib/bills/revalidate";
+import { allowBillReading } from "../../lib/bills/reading-consent";
+import { resolveExtractionProvider } from "../../lib/bills/extraction/provider";
 
 // Authoritative server-side handling for Bills & Expenses Phase 1: secure
 // upload + original preservation + lifecycle transitions. Everything that
@@ -175,12 +177,13 @@ export async function uploadBillDocument(
 
   trackBillEvent("bill_uploaded", { mime: mimeType });
 
-  // When extraction is enabled for this workspace, hand the document to
+  // When extraction is enabled for this workspace and the person has agreed
+  // to it (lib/bills/reading-consent.ts), hand the document to
   // the Phase 2 worker by moving it into the queue. Otherwise it stays
   // at 'stored' until the Phase 7 review workflow picks it up. A failure
   // here is non-fatal - the document is safely stored and can be
   // re-queued.
-  if (isBillsExtractionEnabled(workspaceId)) {
+  if (isBillsExtractionEnabled(workspaceId) && (await uploaderAllowsReading(session))) {
     const { error: queueError } = await session.rpc("transition_bill_document", {
       p_id: result.id,
       p_to_state: "queued",
@@ -192,6 +195,11 @@ export async function uploadBillDocument(
 
   revalidatePath("/bills");
   return { ok: true, id: result.id };
+}
+
+async function uploaderAllowsReading(session: Awaited<ReturnType<typeof supabaseSession>>): Promise<boolean> {
+  const { data } = await session.auth.getUser();
+  return allowBillReading(resolveExtractionProvider(), data.user?.user_metadata) !== null;
 }
 
 export type TransitionBillResult =

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { WHERE_PLANS_ARE_SOLD } from "../../lib/billing/plan-page";
 import { COMPANY_NAME, CONTACT_EMAIL } from "../../shared/company";
 import { LegalPage, LegalSection, legalBody, legalLink, legalList } from "./LegalPage";
 
@@ -10,7 +11,7 @@ import { LegalPage, LegalSection, legalBody, legalLink, legalList } from "./Lega
 // docs/policy-compliance/drafts/legal-review-brief.md and added only once approved.
 // Subscription wording must stay true to what billing does (docs/billing/subscription-group.md).
 
-export const TERMS_LAST_UPDATED = "21 December 2026";
+export const TERMS_LAST_UPDATED = "22 December 2026";
 
 export function TermsOfUse() {
   return (
@@ -54,6 +55,10 @@ export function TermsOfUse() {
         <ul className={legalList}>
           <li>
             OneLedger has Free, Personal, Personal Plus and Business plans. A paid plan belongs to one Space. New paid plans are offered monthly or yearly.
+            Business is for an Organization Space. Personal Plus is for a Personal or Household Space.
+          </li>
+          <li>
+            <strong>Where to buy.</strong> {WHERE_PLANS_ARE_SOLD}
           </li>
           <li>
             <strong>On iPhone and iPad</strong> you subscribe with an In-App Purchase. The price, in your local
@@ -93,10 +98,6 @@ export function TermsOfUse() {
             Apple first.
           </li>
           <li>When a plan ends, you keep your records and can still export them. Some plan limits then apply to new items.</li>
-          <li>
-            Subscriptions bought on the web are paid through our payment provider and are not covered by this section
-            about Apple.
-          </li>
         </ul>
       </LegalSection>
 

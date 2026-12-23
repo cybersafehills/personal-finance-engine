@@ -1,0 +1,4 @@
+This plan covers one personal or household Space: no limit on wallets, budgets and savings goals, and up to 5 people.
+To find it: sign in with the review account and stay in Demo Personal. Open More > Settings > Plan & billing, choose Personal Plus, choose monthly or yearly, then Subscribe. The screen shows the price, the period, automatic renewal, Restore purchases, Terms and Privacy. A 7-day free trial shows if the Apple Account is eligible.
+If Personal was bought first in the same Space, this is an upgrade in the same group. Our server applies the plan after it checks Apple's transaction. To see the result, create a budget in Plan.
+The product ID contains "vip", an earlier internal name. It cannot be changed.

@@ -15,6 +15,8 @@ export type AccountFailure = {
   /** `not_ready`: this server does not have the endpoint yet, or it is off. */
   reason: "not_ready" | "mfa_required" | "unauthorized" | "rejected" | "network";
   message: string;
+  /** What stands in the way of deletion, when the person can clear it themselves. */
+  blocker?: "only_owner" | "sharing";
 };
 
 export type DeletionResult = { ok: true; state: DeletionState } | ({ ok: false } & AccountFailure);
@@ -36,6 +38,11 @@ function failure(outcome: BearerResponse): { ok: false } & AccountFailure {
   if (outcome.status === 401) return { ok: false, reason: "unauthorized", message: words().signIn };
   if (body.error === "mfa_required") return { ok: false, reason: "mfa_required", message: words().mfa };
   if (outcome.status === 429) return { ok: false, reason: "rejected", message: words().tooMany };
+  // One server code covers both; its wording tells them apart.
+  if (body.error === "shared_space_owner") {
+    const sharing = /stop sharing/i.test(message ?? "");
+    return { ok: false, reason: "rejected", blocker: sharing ? "sharing" : "only_owner", message: sharing ? words().sharingSteps : words().onlyOwnerSteps };
+  }
   if (message) return { ok: false, reason: "rejected", message };
   return { ok: false, reason: "network", message: words().network };
 }

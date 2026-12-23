@@ -257,8 +257,8 @@ Pre-launch sign-ups from the marketing site (migration `20270205000000_launch_wa
 - Permissions `view_waitlist` (page) and `manage_waitlist` (CSV export, removal):
   Platform Owner and Platform Administrator only.
 - List views, exports and removals are written to the audit log by the database.
-- Launch instant: `LAUNCH_AT` in `marketing/src/config.ts` and
-  `platform/lib/waitlist.ts`. Change both together.
+- There is no launch date: OneLedger opens from Platform > Launch
+  (`docs/prelaunch-opening-runbook.md`).
 - Go-live order: database migration, then the web app (`POST /api/waitlist`),
   then the console, then the marketing site last, built with
   `PUBLIC_WAITLIST_ENABLED=true` (off by default).

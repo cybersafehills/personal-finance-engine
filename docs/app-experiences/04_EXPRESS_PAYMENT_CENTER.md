@@ -15,7 +15,7 @@
 
 Availability is computed from the same server gates as the Pay sheet
 (`actionAvailableHere`, `opensInApp`; web `lib/pay/gate.ts`). Unavailable
-actions show "Coming later", never a dead button. No USSD code, provider or
+actions are left out in the app and show "Coming later" on the web, never a dead button. No USSD code, provider or
 institution was added.
 
 ## Favourite services (mobile)
@@ -26,7 +26,8 @@ institution was added.
 - Re-checked against the live config every time they are drawn or tapped
   (`launchPayAction` refuses anything unavailable). A favourite stores no
   route, number, amount or code.
-- Edit screen: add, remove, Move up / Move down, clear all.
+- Edit screen: add, remove, Move up / Move down, clear all. Opened from
+  Settings → Appearance → App Experience, while Minimal is chosen.
 
 ## People you pay / repeat
 

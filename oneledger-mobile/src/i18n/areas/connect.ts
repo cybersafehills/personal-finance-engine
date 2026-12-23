@@ -375,6 +375,12 @@ const en = {
     },
   },
   iphone: {
+    // Before any setup step. supabase/functions/capture/handler.ts keeps recognised messages and drops the rest.
+    consent: {
+      title: "Before you start",
+      sent: "When a message containing “RWF” arrives, your Shortcut sends its text to OneLedger, to read the amount, who it was with and the date.",
+      kept: "We keep the text of the money messages we recognise in your account. We don’t keep the others.",
+    },
     steps: { add: "Add the shortcut", check: "Check your shortcut", turnOn: "Turn on automatic tracking" },
     justNow: "just now",
     minutesAgo: (n: number) => `${n} minute${n === 1 ? "" : "s"} ago`,
@@ -554,6 +560,15 @@ const en = {
     hideHelp: "Hide help",
     notWorking: "Not working?",
     reviewLast: "Review the last step",
+    disconnect: {
+      action: "Disconnect this iPhone",
+      question: "Disconnect this iPhone?",
+      body: "OneLedger will stop accepting messages from this iPhone. Your transactions stay.",
+      confirm: "Disconnect",
+      failed: "Couldn’t disconnect this iPhone. Check your internet and try again.",
+      done: "This iPhone is disconnected. OneLedger no longer accepts its messages.",
+      removeShortcut: "The shortcut is still on your iPhone and may still try to send. To remove it, open Apple’s Shortcuts app and delete **OneLedger Capture**, and its automation if you made one.",
+    },
   },
   sync: {
     title: "Sync",
@@ -1013,6 +1028,11 @@ const fr: typeof en = {
     },
   },
   iphone: {
+    consent: {
+      title: "Avant de commencer",
+      sent: "Quand un message contenant «\u00a0RWF\u00a0» arrive, votre raccourci envoie son texte à OneLedger, pour lire le montant, la personne ou l’entreprise, et la date.",
+      kept: "Nous gardons dans votre compte le texte des messages d’argent que nous reconnaissons. Nous ne gardons pas les autres.",
+    },
     steps: { add: "Ajouter le raccourci", check: "Vérifier le raccourci", turnOn: "Activer le suivi automatique" },
     justNow: "à l’instant",
     minutesAgo: (n) => `il y a ${n} ${n < 2 ? "minute" : "minutes"}`,
@@ -1191,6 +1211,15 @@ const fr: typeof en = {
     hideHelp: "Masquer l’aide",
     notWorking: "Un problème\u00a0?",
     reviewLast: "Revoir la dernière étape",
+    disconnect: {
+      action: "Déconnecter cet iPhone",
+      question: "Déconnecter cet iPhone\u00a0?",
+      body: "OneLedger n’acceptera plus les messages de cet iPhone. Vos transactions restent.",
+      confirm: "Déconnecter",
+      failed: "Impossible de déconnecter cet iPhone. Vérifiez votre connexion Internet et réessayez.",
+      done: "Cet iPhone est déconnecté. OneLedger n’accepte plus ses messages.",
+      removeShortcut: "Le raccourci est encore sur votre iPhone et peut encore essayer d’envoyer. Pour l’enlever, ouvrez l’app Raccourcis d’Apple et supprimez **OneLedger Capture**, ainsi que son automatisation si vous en avez créé une.",
+    },
   },
   sync: {
     title: "Synchronisation",

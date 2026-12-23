@@ -18,7 +18,9 @@ import { FeatureDisabledError } from "../pay/gate";
 //   BILLS_WORKSPACE_ALLOWLIST - if non-empty, ONLY these workspace ids
 //                               see the surface. Empty/unset = everyone.
 //   BILLS_EXTRACTION_ENABLED  - Phase 2 AI classification + extraction.
-//                               OPT-IN. Requires AI_PROVIDER + a key.
+//                               OPT-IN. Requires AI_PROVIDER + a key, and
+//                               the uploader's own consent: this switch
+//                               alone sends nothing (reading-consent.ts).
 //   BILLS_AUTO_APPROVAL_ENABLED - DARK. Architected-for (master prompt
 //                               §2); never honoured in the first release.
 

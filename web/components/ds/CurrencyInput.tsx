@@ -1,18 +1,15 @@
 "use client";
 
 import { useId, useState } from "react";
-import {
-  minorUnitsPerMajor,
-  type SupportedCurrency,
-  toMinorUnits,
-} from "../../lib/money";
+import { minorUnitsPerMajor, type SupportedCurrency } from "../../lib/money";
+import { readTypedAmount } from "../../lib/typed-amount";
 
 // The money-entry primitive. OneLedger's canonical amount is **integer
 // minor units + currency**; this control never does floating-point
 // arithmetic on a ledger value. It keeps the user's raw text locally and
 // reports `onValueChange(minorUnits | null)` - null while the text is
 // empty or not yet a valid amount - by parsing the digits exactly via
-// lib/money.ts `toMinorUnits`. The parent stores the minor-unit integer.
+// lib/typed-amount.ts. The parent stores the minor-unit integer.
 //
 // Mobile: `inputMode` is "numeric" for zero-decimal currencies (RWF) and
 // "decimal" otherwise, so the phone shows the right keypad. The 16px
@@ -79,11 +76,8 @@ export function CurrencyInput({
       onValueChange(null);
       return;
     }
-    try {
-      onValueChange(Number(toMinorUnits(trimmed, currency)));
-    } catch {
-      onValueChange(null);
-    }
+    const read = readTypedAmount(trimmed, currency);
+    onValueChange(read.ok ? Number(read.minor) : null);
   }
 
   return (

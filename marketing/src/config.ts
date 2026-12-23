@@ -21,21 +21,18 @@ export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 export const WAITLIST_ENABLED = import.meta.env.PUBLIC_WAITLIST_ENABLED === "true";
 
 // Off unless set at build time. While off, plan names, prices and limits are
-// kept off the site (nav, home, /pricing, help answers) so a plan or price
-// under review is never published. /pricing shows a short "coming soon" page.
+// kept off the site (nav, home, /pricing, help answers). /pricing then says
+// where a price is shown and answers subscription questions, with no figures.
 export const PRICING_PUBLISHED = import.meta.env.PUBLIC_PRICING_ENABLED === "true";
 
 // Where the site's sign-up buttons go. Before launch (waitlist on) they lead to
-// early access, because new sign-ups are held until OneLedger opens.
+// early access, because new sign-ups are held until OneLedger opens. Every such
+// link carries data-start, so scripts/launch.ts can point it at SIGNUP_URL once
+// the app says someone has flipped the launch switch. There is no launch date.
 export const START_URL = WAITLIST_ENABLED ? "/waitlist" : SIGNUP_URL;
 export const START_LABEL = WAITLIST_ENABLED ? "Get early access" : "Get started";
 export const START_ACCOUNT_LABEL = WAITLIST_ENABLED ? "Get early access" : "Create your account";
 
-// Pre-launch countdown. One fixed instant (Kigali time), never "N days from
-// now", so every visitor and every rebuild counts to the same moment.
-export const LAUNCH_AT = "2027-01-01T00:00:00+02:00";
-// The day the mobile apps reach the App Store and Google Play.
-export const LAUNCH_DATE_LABEL = "1 January";
 // Posted straight to the app (not through the /api rewrite), so the app sees the
 // visitor's own address for rate limiting.
 export const WAITLIST_URL = import.meta.env.PUBLIC_WAITLIST_URL || `${APP_URL}/api/waitlist`;

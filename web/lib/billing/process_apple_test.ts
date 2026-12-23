@@ -2,6 +2,7 @@ import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { TrialRecord } from "../../shared/billing/trials.ts";
 import type { VerifiedEventArgs } from "../../shared/billing/lifecycle.ts";
 import type { AppleVerifier } from "./apple-types.ts";
+import { nextParked, PARKED_MAX_ATTEMPTS, type ParkedQuery } from "./parked-queue.ts";
 import { appleAccountInUse, processAppleClientTransaction, processAppleNotification, reprocessParked, type BillingStore, type LedgerRow, type ParkedEvent, type StoredSubscription } from "./process-apple.ts";
 
 const BUNDLE = "me.oneledger.app";
@@ -9,14 +10,14 @@ const BUNDLE = "me.oneledger.app";
 const one = async (jws: string) => jws.startsWith("{") ? { ok: true as const, payload: JSON.parse(jws) as unknown } : { ok: false as const, reason: "bad_signature" };
 const verify: AppleVerifier = { notification: one, transaction: one, renewal: one };
 
-type Opts = { subs?: Record<string, StoredSubscription>; intents?: Record<string, { userId: string; workspaceId: string }>; trials?: TrialRecord[]; refuse?: (a: VerifiedEventArgs, n: number) => string | null };
+type Opts = { subs?: Record<string, StoredSubscription>; intents?: Record<string, { userId: string; workspaceId: string }>; trials?: TrialRecord[]; refuse?: (a: VerifiedEventArgs, n: number) => string | { message: string; code: string } | null };
 function fake(opts: Opts = {}) {
   const intents = opts.intents ?? { tok1: { userId: "u1", workspaceId: "w1" } };
   const seen = new Set<string>();
   const applied: VerifiedEventArgs[] = [];
   const ledger: LedgerRow[] = [];
   const audit: { action: string; detail: Record<string, unknown> }[] = [];
-  const parked: (ParkedEvent & { id: number; status: string })[] = [];
+  const parked: (ParkedEvent & { id: number; status: string; attempts: number })[] = [];
   let calls = 0;
   const envs: string[] = [];
   const store: BillingStore = {
@@ -24,7 +25,7 @@ function fake(opts: Opts = {}) {
       calls++;
       envs.push(environment);
       const why = opts.refuse?.(args, calls);
-      if (why) throw { message: why };
+      if (why) throw typeof why === "string" ? { message: why } : why;
       if (!intents[intentId]) throw { message: "unknown_purchase_intent" };
       if (seen.has(args.eventId)) return "duplicate";
       seen.add(args.eventId); applied.push(args);
@@ -37,10 +38,10 @@ function fake(opts: Opts = {}) {
     trialHistory: async () => opts.trials ?? [],
     recordLedger: async (r) => { ledger.push(r); },
     audit: async (e) => { audit.push(e); },
-    park: async (p) => { if (!parked.some((x) => x.eventId === p.eventId)) parked.push({ ...p, id: parked.length + 1, status: "open" }); },
+    park: async (p) => { if (!parked.some((x) => x.eventId === p.eventId)) parked.push({ ...p, id: parked.length + 1, status: "open", attempts: 0 }); },
     openParked: async () => parked.filter((p) => p.status === "open"),
     resolveParked: async (id) => { parked.find((p) => p.id === id)!.status = "resolved"; },
-    noteParkedAttempt: async () => {},
+    noteParkedAttempt: async (id) => { parked.find((p) => p.id === id)!.attempts++; },
   };
   return { store, applied, ledger, audit, parked, intents, envs };
 }
@@ -296,4 +297,107 @@ Deno.test("before purchase: an Apple Account paying for another Space or user is
   assertEquals(await ask({ o1: sub({ userId: "u2", status: "expired" }) }), false);
   assertEquals(await ask({ o1: sub({ userId: "u2", periodEnd: "2020-01-01T00:00:00Z" }) }), false, "ended but not swept yet");
   assertEquals(await ask({ o1: sub({ userId: "u2" }) }, "forged"), false);
+});
+
+// --- A purchase that arrives without OneLedger's token (audit 012) --------------------------
+
+Deno.test("no account token: the purchase is kept, grants nothing, and restoring it gives a settled answer", async () => {
+  const f = fake();
+  const bare = tx({ appAccountToken: undefined });
+  assertEquals(await run(f, notif("SUBSCRIBED", "n1", bare)), { status: "skipped", detail: "no_account_token" });
+  // "skipped" on a 200 is what the app shows as "recorded, contact support" on Restore.
+  assertEquals(await processAppleClientTransaction(JSON.stringify(bare), client(f)), { status: "skipped", detail: "no_account_token" });
+  assertEquals([f.applied.length, f.ledger.length, f.parked.length], [0, 0, 2]);
+});
+
+Deno.test("no account token: retrying it every 10 minutes does not grow the append-only audit log", async () => {
+  const f = fake();
+  await run(f, notif("SUBSCRIBED", "n1", tx({ appAccountToken: undefined })));
+  const rows = f.audit.length;
+  for (let i = 0; i < 5; i++) assertEquals(await reprocessParked({ verify, store: f.store, expectedBundleId: BUNDLE }), { resolved: 0, stillOpen: 1 });
+  assertEquals([f.audit.length, f.parked.length, f.parked[0].attempts, f.applied.length], [rows, 1, 5, 0]);
+});
+
+Deno.test("an outage while retrying does not use up a parked payload's tries", async () => {
+  const f = fake({ intents: {} });
+  await run(f, notif("SUBSCRIBED", "n1", tx()));
+  const down = () => Promise.reject(new Error("apple unreachable"));
+  for (let i = 0; i < 3; i++) assertEquals(await reprocessParked({ verify: down as unknown as typeof verify, store: f.store, expectedBundleId: BUNDLE }), { resolved: 0, stillOpen: 1 });
+  assertEquals(f.parked[0].attempts, 0);
+});
+
+Deno.test("recovery: a parked payload that is applied in the end does write its audit row", async () => {
+  const f = fake({ intents: {} });
+  await run(f, notif("SUBSCRIBED", "n1", tx()));
+  f.intents.tok1 = { userId: "u1", workspaceId: "w1" };
+  await reprocessParked({ verify, store: f.store, expectedBundleId: BUNDLE });
+  assertEquals(f.audit.map((a) => a.action), ["skipped:unknown_purchase_intent", "event:purchase"]);
+});
+
+Deno.test("account token that is not ours: a non-uuid token is kept for review, not failed back to Apple", async () => {
+  const f = fake({ refuse: () => ({ message: 'invalid input syntax for type uuid: "someone-else"', code: "22P02" }) });
+  assertEquals(await run(f, notif("SUBSCRIBED", "n1", tx({ appAccountToken: "someone-else" }))), { status: "skipped", detail: "unknown_purchase_intent" });
+  assertEquals([f.parked.length, f.applied.length], [1, 0]);
+});
+
+Deno.test("parked queue: least-tried first, and a hopeless payload stops being tried", () => {
+  const calls: unknown[][] = [];
+  const q: ParkedQuery = {
+    eq: (...a) => { calls.push(["eq", ...a]); return q; }, lt: (...a) => { calls.push(["lt", ...a]); return q; },
+    order: (...a) => { calls.push(["order", ...a]); return q; },
+    limit: (...a) => { calls.push(["limit", ...a]); return Promise.resolve({ data: [], error: null }); },
+  };
+  nextParked(q, 25);
+  assertEquals(calls, [["eq", "status", "open"], ["lt", "attempts", PARKED_MAX_ATTEMPTS], ["order", "attempts", { ascending: true }],
+    ["order", "id", { ascending: true }], ["limit", 25]]);
+});
+
+// --- Volume and family purchases (audit OL-IOS-R2-007) --------------------------------------
+
+const UNSUPPORTED = [
+  ["shared_purchase_not_supported", { inAppOwnershipType: "FAMILY_SHARED" }],
+  ["shared_purchase_not_supported", { inAppOwnershipType: "ASSIGNED" }],
+  ["shared_purchase_not_supported", { inAppOwnershipType: "SOMETHING_NEW" }],
+  ["multi_seat_not_supported", { inAppOwnershipType: "PURCHASED", quantity: 5 }],
+  ["multi_seat_not_supported", { inAppOwnershipType: "PURCHASED", quantity: 1, multiSeatInfo: { invitationManagement: "APPLE" } }],
+] as const;
+
+Deno.test("volume and family purchases: refused on every path, nothing granted, kept for review", async () => {
+  for (const [detail, extra] of UNSUPPORTED) {
+    const f = fake();
+    assertEquals(await run(f, notif("SUBSCRIBED", "n1", tx(extra))), { status: "skipped", detail });
+    assertEquals(await run(f, notif("DID_RENEW", "n2", tx(extra))), { status: "skipped", detail });
+    assertEquals(await run(f, notif("DID_CHANGE_RENEWAL_STATUS", "n3", tx(extra), {}, "AUTO_RENEW_ENABLED")), { status: "skipped", detail });
+    assertEquals(await processAppleClientTransaction(JSON.stringify(tx(extra)), client(f)), { status: "skipped", detail });
+    assertEquals([f.applied.length, f.ledger.length, f.parked.length], [0, 0, 4]);
+  }
+});
+
+Deno.test("volume and family purchases: a normal single purchase is untouched, with or without the new fields", async () => {
+  for (const extra of [{}, { inAppOwnershipType: "PURCHASED" }, { inAppOwnershipType: "PURCHASED", quantity: 1 }]) {
+    assertEquals((await run(fake(), notif("SUBSCRIBED", "n1", tx(extra)))).status, "applied");
+  }
+});
+
+Deno.test("volume and family purchases: an end counts only for a subscription we hold, never through somebody else's purchase", async () => {
+  // Nothing on record: a refund must not reach the database, where it would drop the Space to Free.
+  const none = fake();
+  assertEquals(await run(none, notif("REFUND", "n1", tx({ quantity: 5 }))), { status: "skipped", detail: "multi_seat_not_supported" });
+  assertEquals([none.applied.length, none.parked.length], [0, 0]);
+  const held = fake({ subs: { o1: sub() } });
+  assertEquals((await run(held, notif("REFUND", "n2", tx({ quantity: 5 })))).status, "applied");
+  // A family member or seat holder losing access does not end the buyer's own plan.
+  for (const inAppOwnershipType of ["FAMILY_SHARED", "ASSIGNED"]) {
+    assertEquals(await run(held, notif("REVOKE", `n3${inAppOwnershipType}`, tx({ inAppOwnershipType }))), { status: "skipped", detail: "shared_purchase_not_supported" });
+  }
+  assertEquals(held.applied.map((a) => a.status), ["refunded"]);
+});
+
+Deno.test("volume and family purchases: Apple's new seat notifications are acknowledged and change nothing", async () => {
+  const f = fake({ subs: { o1: sub() } });
+  assertEquals((await run(f, notif("UNCLAIM_SEATS", "n1", null))).status, "skipped");
+  assertEquals((await run(f, notif("DID_CHANGE_RENEWAL_PREF", "n2", tx(), {}, "INCREASE_QUANTITY"))).status, "skipped");
+  assertEquals((await run(f, notif("DID_CHANGE_RENEWAL_PREF", "n3", tx(), {}, "DECREASE_QUANTITY"))).status, "skipped");
+  assertEquals((await run(f, notif("REFUND", "n4", tx({ quantity: 5 }), {}, "SEATS"))).status, "skipped");
+  assertEquals(f.applied.length, 0);
 });

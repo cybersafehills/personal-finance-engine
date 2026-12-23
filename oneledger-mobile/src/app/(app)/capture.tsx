@@ -1,6 +1,6 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Platform, View } from "react-native";
 
 import {
   Badge,
@@ -90,6 +90,8 @@ export default function Capture() {
     />
   );
 
+  // iPhone has its own page for Automatic Tracking; a link here must reach it.
+  if (!captureSupported && Platform.OS === "ios") return <Redirect href="/shortcuts" />;
   if (!captureSupported) {
     return (
       <Screen>

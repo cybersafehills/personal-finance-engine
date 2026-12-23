@@ -7,7 +7,8 @@ English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but no
   growth, recurring), each holding its English and French side by side. French must have every English
   key, or `tsc` fails. Kinyarwanda may leave keys out; they show in English.
 - **Numbers and dates** go through `lib/money.ts` and `lib/kigali-time.ts`, which follow the
-  language ("12 500 RWF", "20 août"). Typed amounts read "12,50" as a decimal in French.
+  language ("12 500 RWF", "20 août"). Typed amounts go through
+  `lib/amount-input.ts`, which reads "12,50" and "12.50" the same way in every language.
 - **Screens** call `useMessages()` and redraw when the language changes. Plain functions
   (services, validation) call `getMessages()` when they build a message.
 - **Which language**: the phone's language at first (as `Intl` reports it; on iOS this may
@@ -41,7 +42,8 @@ Still English, on purpose or because the server writes it:
   headlines, support replies, sharing safety sentences.
 - Labels iOS writes itself (the back button, busy and switch states) follow the phone's language
   for the languages in `ios.infoPlist.CFBundleLocalizations` (en, fr), from the next native build.
-- Native permission prompts and Shortcuts: need Expo `locales` and a native build. The French
+- Native permission prompts: `locales/fr.json` (Expo `locales`), from the next native build.
+- Shortcuts: need a native build. The French
   names of Apple Shortcuts and Android settings controls in the connect guides are best guesses.
 - Development-only screens (motion lab).
 

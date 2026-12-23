@@ -14,7 +14,7 @@ jest.mock("expo-linking", () => ({ openURL: jest.fn() }));
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://www.example.test" } }));
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ loading: false, available: true, enabled: false }) }));
 jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: { user: { id: "u1", email: "me@example.com" } }, signOut: jest.fn() }) }));
-const mockSpace = { activeId: "s1", active: { id: "s1", name: "Personal", kind: "personal" } };
+const mockSpace = { spaces: [], activeId: "s1", active: { id: "s1", name: "Personal", kind: "personal" } };
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => mockSpace }));
 const mockLoad = jest.fn();
 jest.mock("@/features/integrations/queries", () => ({ loadIntegrations: (id: string) => mockLoad(id) }));
@@ -44,5 +44,5 @@ it("shows Integrations in French, counting one account in the singular", async (
 });
 
 it("explains a manual entry failure in French", async () => {
-  await expect(createManualTransaction({} as never)).rejects.toThrow("Cette version n'est pas encore connectée à OneLedger.");
+  await expect(createManualTransaction({} as never, { opId: "op", transactionId: "tx" })).rejects.toThrow("Cette version n'est pas encore connectée à OneLedger.");
 });

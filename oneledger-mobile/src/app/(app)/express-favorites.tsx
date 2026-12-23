@@ -35,7 +35,8 @@ export default function ExpressFavorites() {
   }
 
   const label = (id: FavoriteId) => LAUNCHER_ACTIONS.find((a) => a.id === id)?.label ?? id;
-  const available = LAUNCHER_ACTIONS.filter((a) => !list.includes(a.id) && (!payConfig || actionAvailableHere(a, payConfig)));
+  // Paying a person has its own row on the start screen, so it is never one of the tiles.
+  const available = LAUNCHER_ACTIONS.filter((a) => a.id !== "pay_person" && !list.includes(a.id) && (!payConfig || actionAvailableHere(a, payConfig)));
   const full = list.length >= MAX_FAVORITES;
 
   return (

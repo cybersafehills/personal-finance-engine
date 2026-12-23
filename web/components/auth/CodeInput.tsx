@@ -7,27 +7,32 @@ export function CodeInput({
   id,
   label,
   length,
+  maxLength = length,
   value,
   onChange,
   autoFocus = false,
 }: {
   id: string;
   label: string;
-  /** Digits in the code: 6 for both the sign-up and the authenticator code. */
-  length: 6 | 8;
+  /** Boxes drawn: 6 for both the sign-up and the authenticator code. */
+  length: number;
+  /** The longest code accepted; more boxes appear only once a longer one is typed. */
+  maxLength?: number;
   value: string;
   onChange: (digits: string) => void;
   autoFocus?: boolean;
 }) {
-  const active = Math.min(value.length, length - 1);
+  const boxes = Math.max(length, value.length);
+  const active = Math.min(value.length, boxes - 1);
   return (
     <div className="group relative">
       <label htmlFor={id} className="sr-only">{label}</label>
       <div
         aria-hidden
-        className={`grid ${length === 8 ? "grid-cols-8 gap-1.5" : "grid-cols-6 gap-2.5"}`}
+        className={`grid ${boxes > 6 ? "gap-1.5" : "gap-2.5"}`}
+        style={{ gridTemplateColumns: `repeat(${boxes}, minmax(0, 1fr))` }}
       >
-        {Array.from({ length }, (_, i) => (
+        {Array.from({ length: boxes }, (_, i) => (
           <span
             key={i}
             className={`flex h-14 items-center justify-center rounded-xl border bg-surface text-xl font-semibold tabular-nums text-text-primary ${
@@ -47,7 +52,7 @@ export function CodeInput({
         autoComplete="one-time-code"
         pattern="[0-9]*"
         value={value}
-        onChange={(event) => onChange(event.target.value.replace(/\D/g, "").slice(0, length))}
+        onChange={(event) => onChange(event.target.value.replace(/\D/g, "").slice(0, maxLength))}
         className="absolute inset-0 h-full w-full cursor-text text-base opacity-0"
       />
     </div>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import AddTransaction from "@/app/(app)/add-transaction";
 import { ManualEntryError } from "@/features/manual/actions";
@@ -6,16 +6,25 @@ import { resetRouterMock, router } from "@/test/router-mock";
 
 const mockListAccounts = jest.fn();
 const mockCreate = jest.fn();
+const mockIds = jest.fn();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
+let mockUuid = 0;
+jest.mock("expo-crypto", () => ({ randomUUID: () => `id-${++mockUuid}` }));
 jest.mock("@/features/manual/actions", () => {
   const actual = jest.requireActual("@/features/manual/actions");
   return {
     ...actual,
     listManualAccounts: () => mockListAccounts(),
-    createManualTransaction: (args: unknown) => mockCreate(args),
+    createManualTransaction: (args: unknown, ids: unknown) => {
+      mockIds(ids);
+      return mockCreate(args);
+    },
   };
 });
+
+const mockSimilar = jest.fn();
+jest.mock("@/features/manual/similar", () => ({ findSimilarEntries: (...args: unknown[]) => mockSimilar(...args) }));
 
 const momo = { id: "acct-1", name: "MTN MoMo", workspaceId: "w1", currency: "RWF" };
 const euro = { id: "acct-2", name: "Euro savings", workspaceId: "w1", currency: "EUR" };
@@ -24,6 +33,9 @@ beforeEach(() => {
   resetRouterMock();
   mockListAccounts.mockReset();
   mockCreate.mockReset();
+  mockIds.mockReset();
+  mockSimilar.mockReset();
+  mockSimilar.mockResolvedValue([]);
 });
 
 describe("Add transaction screen", () => {
@@ -54,6 +66,54 @@ describe("Add transaction screen", () => {
         params: { id: "new-txn-id" },
       }),
     );
+  });
+
+  it("shows francs typed with a dot as thousands before saving, on a whole-number keypad", async () => {
+    mockListAccounts.mockResolvedValue([momo]);
+    mockCreate.mockResolvedValue("new-txn-id");
+    await render(<AddTransaction />);
+
+    const field = await screen.findByLabelText("Amount (RWF)");
+    expect(field.props.keyboardType).toBe("number-pad");
+    await fireEvent.changeText(field, "5.000");
+    expect(screen.getByText("Amount: RWF 5,000")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Add transaction"));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ p_amount_minor: 5000 })));
+  });
+
+  it("saves once when Save is tapped twice before the screen redraws", async () => {
+    mockListAccounts.mockResolvedValue([momo]);
+    mockCreate.mockResolvedValue("new-txn-id");
+    await render(<AddTransaction />);
+    await fireEvent.changeText(await screen.findByLabelText("Amount (RWF)"), "4200");
+    const button = screen.getByRole("button", { name: "Add transaction" });
+    await act(async () => { void fireEvent.press(button); void fireEvent.press(button); });
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    // A slower second tap lands while the screen is still closing.
+    await fireEvent.press(button);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("OL-IOS-030: trying the same entry again keeps its ids; changing it makes a new one", async () => {
+    mockListAccounts.mockResolvedValue([momo]);
+    mockCreate.mockRejectedValue(new ManualEntryError("Lost connection."));
+    await render(<AddTransaction />);
+    const tryToSave = async (times: number) => {
+      await fireEvent.press(screen.getByText("Add transaction"));
+      await waitFor(() => expect(mockIds).toHaveBeenCalledTimes(times));
+      await screen.findByText("Lost connection.");
+    };
+
+    await fireEvent.changeText(await screen.findByLabelText("Amount (RWF)"), "4200");
+    await tryToSave(1);
+    await tryToSave(2);
+    await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "4300");
+    await tryToSave(3);
+
+    const [first, second, third] = mockIds.mock.calls.map(([ids]) => ids);
+    expect(second).toEqual(first);
+    expect(third.opId).not.toBe(first.opId);
+    expect(third.transactionId).not.toBe(first.transactionId);
   });
 
   it("explains a missing amount and does not call the server", async () => {
@@ -156,5 +216,45 @@ describe("Add transaction screen", () => {
     mockListAccounts.mockRejectedValue(new Error("network"));
     await render(<AddTransaction />);
     expect(await screen.findByText("Try again")).toBeTruthy();
+  });
+
+  describe("when the payment may already be recorded", () => {
+    const captured = { id: "sms-1", counterparty: "KIGALI FRESH", source: "mtn_momo", occurredAt: "2026-12-01T10:00:00.000Z" };
+
+    async function submitWithMatch() {
+      mockListAccounts.mockResolvedValue([momo]);
+      mockCreate.mockResolvedValue("new-txn-id");
+      mockSimilar.mockResolvedValue([captured]);
+      await render(<AddTransaction />);
+      await fireEvent.changeText(await screen.findByLabelText("Amount (RWF)"), "5000");
+      await fireEvent.press(screen.getByText("Add transaction"));
+      expect(await screen.findByText("This may already be recorded")).toBeTruthy();
+    }
+
+    it("asks before saving and can open the recorded one", async () => {
+      await submitWithMatch();
+      expect(mockCreate).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole("button", { name: /^Open KIGALI FRESH/ }));
+      expect(router.push).toHaveBeenCalledWith({ pathname: "/transaction/[id]", params: { id: "sms-1" } });
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
+    it("saves once when the person says it is a different one", async () => {
+      await submitWithMatch();
+      await fireEvent.press(screen.getByText("It's a different one, add it"));
+      await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+      expect(mockCreate.mock.calls[0][0]).toMatchObject({ p_amount_minor: 5000 });
+      expect(mockSimilar).toHaveBeenCalledTimes(1);
+    });
+
+    it("drops the warning when the amount changes, and checks again", async () => {
+      await submitWithMatch();
+      mockSimilar.mockResolvedValue([]);
+      await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "6000");
+      expect(screen.queryByText("This may already be recorded")).toBeNull();
+      await fireEvent.press(screen.getByText("Add transaction"));
+      await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+      expect(mockSimilar).toHaveBeenCalledTimes(2);
+    });
   });
 });

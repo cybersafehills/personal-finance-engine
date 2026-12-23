@@ -3,7 +3,7 @@ import { getMessages } from "@/i18n/messages";
 // Local balance honesty. Three different things, never blended silently:
 //
 //   confirmedRwf   the provider's own figure: balance_after on the newest
-//                  SYNCED transaction that carries one.
+//                  transaction the server has that carries one.
 //   pendingEffect  the effect of changes recorded on this device that the
 //                  server has not acknowledged yet (each counted exactly once).
 //   estimatedRwf   confirmed + pending: a local ESTIMATE, labelled as such. It
@@ -20,6 +20,8 @@ export type BalanceTx = {
   fee_effect_rwf: number | null;
   settlement_state: string | null;
   sync_state: string;
+  /** Set once the server has this record, even while an edit to it still waits. */
+  server_updated_at?: string | null;
   dedupe_state?: string;
 };
 
@@ -35,6 +37,15 @@ export type LocalBalance = {
 
 const UNSYNCED = new Set(["local_only", "pending", "syncing", "conflict", "failed"]);
 
+/**
+ * Whether the server already counts this record's money. A category edit marks
+ * a downloaded record as waiting again, but its amount is already in the
+ * provider's figure: counting it as pending would add it a second time.
+ */
+export function serverHasRecord(row: Pick<BalanceTx, "sync_state" | "server_updated_at">): boolean {
+  return row.sync_state === "synced" || (UNSYNCED.has(row.sync_state) && !!row.server_updated_at);
+}
+
 export function computeLocalBalance(rows: BalanceTx[], nowMs: number = Date.now()): LocalBalance {
   let confirmed: BalanceTx | null = null;
   let pendingEffect = 0n;
@@ -45,7 +56,8 @@ export function computeLocalBalance(rows: BalanceTx[], nowMs: number = Date.now(
   for (const row of rows) {
     if (seen.has(row.id) || row.dedupe_state === "merged") continue; // a row is never counted twice
     seen.add(row.id);
-    if (UNSYNCED.has(row.sync_state)) {
+    const known = serverHasRecord(row);
+    if (UNSYNCED.has(row.sync_state) && !known) {
       // Refused (failed) entries are shown but are NOT part of the estimate.
       if (row.sync_state !== "failed" && row.settlement_state === "settled") {
         const occurred = Date.parse(row.occurred_at);
@@ -55,7 +67,7 @@ export function computeLocalBalance(rows: BalanceTx[], nowMs: number = Date.now(
         } else unresolved = true;
         pendingCount += 1;
       }
-    } else if (row.sync_state === "synced" && row.settlement_state === "settled" &&
+    } else if (known && row.settlement_state === "settled" &&
       row.balance_after_rwf !== null && Number.isSafeInteger(row.balance_after_rwf) &&
       Number.isFinite(Date.parse(row.occurred_at)) && Date.parse(row.occurred_at) <= nowMs) {
       if (!confirmed || Date.parse(row.occurred_at) > Date.parse(confirmed.occurred_at)) confirmed = row;
@@ -67,7 +79,7 @@ export function computeLocalBalance(rows: BalanceTx[], nowMs: number = Date.now(
   if (confirmed) {
     const time = Date.parse(confirmed.occurred_at);
     if (rows.some(row => row.id !== confirmed!.id && row.dedupe_state !== "merged" &&
-      row.sync_state === "synced" && row.settlement_state === "settled" &&
+      serverHasRecord(row) && row.settlement_state === "settled" &&
       Date.parse(row.occurred_at) === time && row.balance_after_rwf !== null &&
       Number.isSafeInteger(row.balance_after_rwf) && row.balance_after_rwf !== confirmed!.balance_after_rwf)) {
       confirmed = null;
@@ -82,7 +94,7 @@ export function computeLocalBalance(rows: BalanceTx[], nowMs: number = Date.now(
   if (confirmed) for (const row of rows) {
     if (laterSeen.has(row.id) || row.dedupe_state === "merged") continue;
     laterSeen.add(row.id);
-    if (row.sync_state !== "synced") continue;
+    if (!serverHasRecord(row)) continue;
     const occurred = Date.parse(row.occurred_at);
     if (!Number.isFinite(occurred) || occurred > nowMs) { unresolved = true; continue; }
     const baselineTime = Date.parse(confirmed.occurred_at);

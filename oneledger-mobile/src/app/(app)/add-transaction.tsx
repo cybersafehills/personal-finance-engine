@@ -1,6 +1,6 @@
 import { lookup, useMessages } from "@/i18n/messages";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, SegmentedControl, SelectField, SkeletonRows, Text, TextField } from "@/components/ds";
@@ -8,6 +8,7 @@ import {
   createManualTransaction,
   listManualAccounts,
   ManualEntryError,
+  type ManualEntryIds,
 } from "@/features/manual/actions";
 import {
   buildManualTransaction,
@@ -15,10 +16,14 @@ import {
   type ManualTransactionType,
   type When,
 } from "@/features/manual/input";
+import { getCorrectionDraft } from "@/features/transactions/void";
+import { findSimilarEntries, type SimilarEntry } from "@/features/manual/similar";
+import { SimilarNotice } from "@/features/manual/SimilarNotice";
 import { useQuery } from "@/hooks/useQuery";
-import { listLocalAccounts, recordManualTransaction } from "@/offline/local-store";
+import { getLocalTransaction, listLocalAccounts, recordManualTransaction } from "@/offline/local-store";
 import { useOffline } from "@/offline/offline-context";
 import { readableDb } from "@/offline/runtime";
+import { amountKeyboard, amountReading } from "@/lib/amount-input";
 import { kigaliDateKey } from "@/lib/kigali-time";
 import { space } from "@/theme/tokens";
 
@@ -41,7 +46,7 @@ export default function AddTransaction() {
   const t = msg.activity.manual;
   const { data: accounts, loading, error, refresh } = useQuery(loadAccounts);
 
-  const params = useLocalSearchParams<{accountId?:string;entry?:string}>();
+  const params = useLocalSearchParams<{accountId?:string;entry?:string;correct?:string}>();
   const [accountId, setAccountId] = useState<string | null>(typeof params.accountId === "string" ? params.accountId : null);
   const [type, setType] = useState<ManualTransactionType>(params.entry === "income" ? "money_received" : "merchant_payment");
   const [direction, setDirection] = useState<"in" | "out">(params.entry === "income" ? "in" : "out");
@@ -53,13 +58,37 @@ export default function AddTransaction() {
   const [counterparty, setCounterparty] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  // Set at once, before the button can redraw as busy: a fast double tap saves one entry.
+  const inFlight = useRef(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // "Add it again, corrected": the form starts from the voided entry, once.
+  const correctId = typeof params.correct === "string" ? params.correct : null;
+  const loadDraft = useCallback(async () => (correctId ? getCorrectionDraft(correctId) : null), [correctId]);
+  const { data: draft, loading: draftLoading } = useQuery(loadDraft);
+  const [draftUsed, setDraftUsed] = useState(false);
+  if (draft && !draftUsed) {
+    setDraftUsed(true);
+    setAccountId(draft.accountId);
+    setDirection(draft.direction);
+    setType(draft.transactionType);
+    setAmountText(draft.amountText);
+    setFeeText(draft.feeText);
+    setWhenKind("custom");
+    setDateText(draft.dateText);
+    setTimeText(draft.timeText);
+    setCounterparty(draft.counterpartyName);
+    setNotes(draft.notes);
+  }
+  // Trying the same entry again must not record it twice, so it keeps its ids until something in it changes.
+  const attempt = useRef<{ entry: string; ids: ManualEntryIds } | null>(null);
+  // Entries that may already be this one, and the form they were found for.
+  const [similar, setSimilar] = useState<{ form: string; entries: SimilarEntry[] } | null>(null);
 
-  if (!accounts) {
+  if (!accounts || (correctId && draftLoading && !draft)) {
     return (
       <Screen>
-        {loading ? (
+        {loading || accounts ? (
           <SkeletonRows count={4} label={t.loadingAccounts} />
         ) : (
           <EmptyState
@@ -94,7 +123,12 @@ export default function AddTransaction() {
     if (!typesFor(next).some((kind) => kind.key === type)) setType(typesFor(next)[0].key);
   }
 
-  async function save() {
+  // Editing any of these makes an earlier warning out of date.
+  const similarForm = [account.id, direction, amountText, whenKind, dateText, timeText].join("|");
+  const warning = similar?.form === similarForm ? similar : null;
+
+  async function save(checked = false) {
+    if (inFlight.current) return;
     const when: When =
       whenKind === "custom"
         ? { kind: "custom", dateKey: dateText || kigaliDateKey(new Date().toISOString()), timeText }
@@ -116,29 +150,47 @@ export default function AddTransaction() {
       setFormError(built.error);
       return;
     }
+    inFlight.current = true;
+    const entry = JSON.stringify([account.id, type, direction, amountText, feeText, whenKind, dateText, timeText, counterparty, notes]);
+    if (attempt.current?.entry !== entry) {
+      attempt.current = { entry, ids: { opId: offline.newId(), transactionId: offline.newId() } };
+    }
+    const { ids } = attempt.current;
     setSaving(true);
     setFormError(null);
     try {
+      if (!checked) {
+        const entries = await findSimilarEntries(built.args, readableDb());
+        if (entries.length > 0) {
+          setSimilar({ form: similarForm, entries });
+          // Nothing was saved, so "add it" and a changed entry must be able to save.
+          inFlight.current = false;
+          setSaving(false);
+          return;
+        }
+      }
       // Only once the first download is done, so the saved entry is visible in the lists.
       const local = readableDb();
       if (local && offline.available) {
         // Saved on the device first, atomically with its upload entry. Never waits
         // on the network and never claims the server has it.
-        const id = await recordManualTransaction(local, {
+        // An earlier try may already have reached the server and come back with a sync.
+        const known = await getLocalTransaction(local, ids.transactionId);
+        const id = known ? known.id : await recordManualTransaction(local, {
           args: built.args,
           account,
-          transactionId: offline.newId(),
-          opId: offline.newId(),
+          ...ids,
           nowIso: new Date().toISOString(),
         });
         offline.notifyLocalWrite();
         router.replace({ pathname: "/transaction/[id]", params: { id } });
         return;
       }
-      const id = await createManualTransaction(built.args);
+      const id = await createManualTransaction(built.args, ids);
       router.replace({ pathname: "/transaction/[id]", params: { id } });
     } catch (e) {
       setFormError(e instanceof ManualEntryError ? e.message : t.saveFailed);
+      inFlight.current = false;
       setSaving(false);
     }
   }
@@ -161,13 +213,14 @@ export default function AddTransaction() {
               label={t.amount(account.currency)}
               value={amountText}
               onChangeText={setAmountText}
-              keyboardType="decimal-pad"
+              keyboardType={amountKeyboard(account.currency)}
               placeholder="0"
+              help={amountReading(amountText, account.currency)}
             />
           </View>
           {direction === "out" ? (
             <View style={{ flex: 1, minWidth: 0 }}>
-              <TextField label={t.fee} value={feeText} onChangeText={setFeeText} keyboardType="decimal-pad" placeholder="0" />
+              <TextField label={t.fee} value={feeText} onChangeText={setFeeText} keyboardType={amountKeyboard(account.currency)} placeholder="0" help={amountReading(feeText, account.currency)} />
             </View>
           ) : null}
         </View>
@@ -244,7 +297,16 @@ export default function AddTransaction() {
           {formError}
         </Text>
       ) : null}
-      <Button label={t.submit} fullWidth loading={saving} onPress={save} />
+      {warning ? (
+        <SimilarNotice
+          entries={warning.entries}
+          saving={saving}
+          onOpen={(id) => router.push({ pathname: "/transaction/[id]", params: { id } })}
+          onSaveAnyway={() => void save(true)}
+        />
+      ) : (
+        <Button label={t.submit} fullWidth loading={saving} onPress={() => void save()} />
+      )}
     </Screen>
   );
 }
