@@ -91,6 +91,7 @@ A signed-out phone must not show the previous person's alerts, online or not.
 | Sign-out or alerts off, online | iOS stops accepting pushes, shown alerts are cleared, token and secret forgotten | Row removed at once |
 | Sign-out with no connection | Same, at once | Removal is kept in the secure store and retried at launch, on return to the app and when the connection returns. No sign-in needed |
 | Server ended the session | Same, when the app notices | Sender skips the phone as soon as the session is gone |
+| Same person signs in again | Alerts come back on by themselves if they were on and the permission still stands. Turning the switch off is remembered too | New row |
 | Someone else signs in | New secret | The row moves to them. A late removal from the previous person does nothing |
 | Token rotated | New token and secret | The old token is removed with its own secret |
 | App deleted and reinstalled | iOS keeps the secure store, so the session and the list survive | The old token is reported dead and disabled |
