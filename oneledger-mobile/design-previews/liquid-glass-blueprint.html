@@ -130,6 +130,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 :root[data-solid] .head[data-look=glass]{background:var(--c-bg)}:root[data-solid] .head[data-look=glass]::before{display:none}
 :root[data-solid] .head[data-look=glass] .hb{background:var(--c-surface);box-shadow:none}:root[data-solid] .pay button[data-look=glass]{background:var(--c-pay)}
 @media (prefers-contrast:more){:root[data-theme=dark]{--glass-alpha:.94}}
+/* Minimal's own tint and edge: MINIMAL_GLASS_TINT in MinimalDock.tsx */
+.minimal{--glass-alpha:.6}
+:root:not([data-theme=dark]):not([data-solid]) .minimal .bar.glass{outline:1px solid var(--c-line2)}
+@media (prefers-contrast:more){.minimal{--glass-alpha:.94}}
 
 /* Minimal in dark: the page fades out under the bar, as it does today */
 [data-theme=dark] .minimal::after{content:"";position:absolute;z-index:4;left:0;right:0;bottom:0;height:142px;background:linear-gradient(transparent,color-mix(in srgb,var(--c-bg) 85%,transparent) 55%,var(--c-bg));pointer-events:none}
@@ -339,12 +343,12 @@ const BLUEPRINT=[
   states:[['Transactions',()=>{}],['Home',()=>classic.pick(0)],['Plan',()=>classic.pick(2)],['More',()=>classic.pick(3)],['Compact',()=>classic.scroll(230)],['Pressed',()=>force(['#cdock .tab:nth-of-type(3)'],'press')],['Focus',()=>force(['#cdock .tab:nth-of-type(3)'],'focus')],['Reduce Transparency',()=>solid(true)]],
   a11y:['Glass sits behind the tabs as its own layer. Labels, icons and the pill are drawn on top at full strength.','Reduce Transparency, older iPhones and Android get the solid bar the app has today.','Reduce Motion places the pill without the slide.','Selection is said by the tab itself, and shown by pill, color and a 1 pt lift.','The app shrinks to 0.98 when pressed. That stays.'],
   walk:[['tap','#cdock .tab:nth-of-type(1)'],['hold',300],['tap','#cdock .tab:nth-of-type(4)'],['hold',300],['tap','#cdock .tab:nth-of-type(2)'],['do',()=>classic.scroll(260,true)],['hold',1500],['do',()=>classic.scroll(0,true)],['hold',900]]},
- {name:'Minimal dock',status:'Proposal, not built',motion:'compact',stage:'#s-minimal',cam:'#s-minimal',
-  why:'MinimalDock floats over the same lists. Today it is a raised grey strip with a visible edge. Glass would give it that edge without the border.',
+ {name:'Minimal dock',status:'Built',motion:'compact',stage:'#s-minimal',cam:'#s-minimal',
+  why:'MinimalDock floats over the same lists. It uses the same glass as Classic with its own tint, 60% of the surface colour in light and dark, checked on the iPhone simulator (MINIMAL_GLASS_TINT).',
   how:['The bar shrinks and Pay moves beside it on the same 180 ms timing.','Minimal has no sliding pill, so no spring is involved.'],
   parts:[['#mdock','Dock, glass'],['#mpay button','Pay, solid']],reset(){solid(false);minimal.reset()},
   states:[['Activity',()=>{}],['Home',()=>minimal.pick(0)],['More',()=>minimal.pick(2)],['Compact',()=>minimal.scroll(230)],['Pressed',()=>force(['#mdock .mtab:nth-of-type(3)'],'press')],['Focus',()=>force(['#mdock .mtab:nth-of-type(3)'],'focus')],['Reduce Transparency',()=>solid(true)]],
-  a11y:['Uses the same shared surface as the Classic dock.','Unselected labels are grey, so they need more tint than Classic. Measure before shipping.','Reduce Transparency shows the raised grey strip from today.'],
+  a11y:['Uses the same shared surface as the Classic dock.','Unselected labels are grey, so light needs twice the tint of Classic. Worst case 4.66:1 in light, 5.13:1 in dark.','In light a thin ring gives the bar its edge, because white glass on a white page has none.','Reduce Transparency shows the solid raised grey strip.'],
   walk:[['tap','#mdock .mtab:nth-of-type(1)'],['hold',300],['tap','#mdock .mtab:nth-of-type(3)'],['hold',300],['tap','#mdock .mtab:nth-of-type(2)'],['do',()=>minimal.scroll(260,true)],['hold',1500],['do',()=>minimal.scroll(0,true)],['hold',900]]},
  {name:'Pay and launcher',status:'Recommendation: keep solid',motion:'tap',tag:'press 0.98 · 90 ms in, 160 ms out',stage:'#s-pay',cam:'#s-pay',
   why:'PayTabButton and PayLauncher. Pay is the one orange action, so it stays solid and unmissable. The launcher is a list of choices to read, so it stays solid too.',

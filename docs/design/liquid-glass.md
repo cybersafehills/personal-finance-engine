@@ -12,7 +12,8 @@ Glass is only for controls and navigation that float over moving content. Cards,
 | --- | --- |
 | Shared surface, tint, availability check | `src/components/ds/GlassSurface.tsx` (`GlassSurface`, `useGlass`, `GLASS_TINT`) |
 | Reduce Transparency, live | `src/components/ds/useReduceTransparency.ts` |
-| First use: the Classic dock | `src/components/shell/MotionTabBar.tsx` |
+| The Classic dock | `src/components/shell/MotionTabBar.tsx` |
+| The Minimal bar, with its own tint and edge | `src/components/shell/MinimalDock.tsx` (`MINIMAL_GLASS_TINT`) |
 | Native module | `expo-glass-effect`. It already shipped with the app through `expo-router`; it is now a direct dependency too |
 
 The surface sits behind the labels as a sibling, never around them. It takes no touches, so labels, targets, accessibility and motion belong to the control in front.
@@ -46,6 +47,22 @@ Measured on the iPhone 17e simulator (iOS 27.2) with bands of black, white, hero
 In dark, 0.55 already passes on contrast, but the names and amounts of a row behind could still be read between the labels. At 0.70 that clutter is mostly gone and the glass still shows. The contrast at 0.70 was not measured separately; more tint only moves the background further from the labels, so it is higher than at 0.55.
 
 At 0.6 in light the glass can no longer be seen. Apple can change the material in any iOS release, so measure again after a major update and before using the surface under different label colours.
+
+## Minimal
+
+`MINIMAL_GLASS_TINT` is **0.60 in light and in dark**. Minimal's unselected labels are grey, so light needs twice Classic's tint. In dark the bar already sits on a fade to the page colour, which does part of the work. Same bands and phone as above; each cell is the worst contrast of an unselected label.
+
+| Tint | Light | Dark |
+| --- | --- | --- |
+| 0.3 | 2.98 | 3.90 |
+| 0.4 | 3.47 | not measured |
+| 0.5 | 4.02 | 4.76 |
+| 0.6 | **4.66** | **5.13** |
+| 0.7 | 5.31 | 5.57 |
+
+- **Tint with `surface`, not the bar's old grey.** The grey (`navSelectedBg`) kept more of the glass look, but in light it reached only 3.22 at 0.8.
+- **Light has a 1 pt ring, drawn as a shadow.** White glass on a white page has no edge, and iOS hides a normal border on glass. Dark glass draws its own rim.
+- Over a plain white list the light bar therefore looks white. The glass shows when colour or dark content passes behind it.
 
 ## Limits
 
