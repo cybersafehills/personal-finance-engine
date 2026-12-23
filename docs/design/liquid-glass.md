@@ -30,7 +30,7 @@ The minimum iOS version did not change.
 
 ## Tint
 
-`GLASS_TINT` is how much of the theme's `surface` colour is laid into the glass: **0.30 in light, 0.55 in dark**.
+`GLASS_TINT` is how much of the theme's `surface` colour is laid into the glass: **0.30 in light, 0.70 in dark**.
 
 Measured on the iPhone 17e simulator (iOS 27.2) with bands of black, white, hero green, Pay orange and pink behind the dock. Each cell is the worst contrast of a normal label / the selected label. The target is 4.5.
 
@@ -41,13 +41,15 @@ Measured on the iPhone 17e simulator (iOS 27.2) with bands of black, white, hero
 | 0.3 | **8.26 / 4.70** | 3.23 / 2.70 |
 | 0.4 | 9.74 / 5.54 | 3.96 / 3.32 |
 | 0.5 | 11.14 / 6.35 | 5.06 / 4.24 |
-| 0.55 | not measured | **5.63 / 4.72** |
+| 0.55 | not measured | 5.63 / 4.72 |
+
+In dark, 0.55 already passes on contrast, but the names and amounts of a row behind could still be read between the labels. At 0.70 that clutter is mostly gone and the glass still shows. The contrast at 0.70 was not measured separately; more tint only moves the background further from the labels, so it is higher than at 0.55.
 
 At 0.6 in light the glass can no longer be seen. Apple can change the material in any iOS release, so measure again after a major update and before using the surface under different label colours.
 
 ## Limits
 
-- Do not rest the surface or a parent at an opacity below 1: iOS can stop drawing the glass. Fading a parent out and back in is fine; it was checked with detail screens, the keyboard, Pay and the Classic/Minimal switch.
+- Do not rest the surface or a parent at an opacity below 1: iOS can stop drawing the glass. Fading a parent out and back in is fine; it was checked with detail screens, the keyboard, Pay, and switching between Classic and Minimal with the dock on screen.
 - Do not stack glass on glass.
 - New springs go in `src/motion/tokens.ts`. The glass itself has no animation.
 - Tests run without glass (`src/test/setup.ts`); `glass-surface.test.tsx` switches it on.

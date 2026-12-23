@@ -9,10 +9,10 @@ import { useReduceTransparency } from "./useReduceTransparency";
 /**
  * How much of the surface colour is laid into the glass (0..1), per theme. Enough that the dock's 11pt
  * labels stay at 4.5:1 or more over anything that can scroll behind, from black to white. Dark needs more:
- * something white behind pale labels is its worst case. Measured on a simulator; see
+ * something white behind pale labels is its worst case, and list text ghosts through at less. Measured on a simulator; see
  * docs/design/liquid-glass.md before lowering either.
  */
-export const GLASS_TINT = { light: 0.3, dark: 0.55 } as const;
+export const GLASS_TINT = { light: 0.3, dark: 0.7 } as const;
 
 /** Old iOS, some iOS 26 betas and builds without the module have no glass; asking must never crash. */
 function supported(): boolean {
