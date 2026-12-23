@@ -1,0 +1,53 @@
+# Liquid Glass on iPhone
+
+Scope: `oneledger-mobile`. Design board: `oneledger-mobile/design-previews/liquid-glass-blueprint.html` (open it in a browser). The board is a web approximation for agreeing on look and motion; it is not proof of how iOS draws glass.
+
+## Rule
+
+Glass is only for controls and navigation that float over moving content. Cards, transaction lists, amounts, forms, confirmations and sheet content stay solid. Before making something glass, name what is visible behind it. If the answer is "the plain page", keep it solid.
+
+## Where it lives
+
+| Piece | Location |
+| --- | --- |
+| Shared surface, tint, availability check | `src/components/ds/GlassSurface.tsx` (`GlassSurface`, `useGlass`, `GLASS_TINT`) |
+| Reduce Transparency, live | `src/components/ds/useReduceTransparency.ts` |
+| First use: the Classic dock | `src/components/shell/MotionTabBar.tsx` |
+| Native module | `expo-glass-effect`. It already shipped with the app through `expo-router`; it is now a direct dependency too |
+
+The surface sits behind the labels as a sibling, never around them. It takes no touches, so labels, targets, accessibility and motion belong to the control in front.
+
+## Which surface you get
+
+| Phone | Surface |
+| --- | --- |
+| iOS 26 or later with the glass API | Glass |
+| Same, with Reduce Transparency on (also when switched while the app is open) | Solid |
+| Until the phone has answered the Reduce Transparency question | Solid |
+| Older iOS, Android, or a build without the module | Solid, as before |
+
+The minimum iOS version did not change.
+
+## Tint
+
+`GLASS_TINT` is how much of the theme's `surface` colour is laid into the glass: **0.30 in light, 0.55 in dark**.
+
+Measured on the iPhone 17e simulator (iOS 27.2) with bands of black, white, hero green, Pay orange and pink behind the dock. Each cell is the worst contrast of a normal label / the selected label. The target is 4.5.
+
+| Tint | Light (worst: black behind) | Dark (worst: white behind) |
+| --- | --- | --- |
+| 0 | 4.87 / 2.77 | 1.82 / 1.53 |
+| 0.2 | 6.94 / 3.95 | 2.65 / 2.22 |
+| 0.3 | **8.26 / 4.70** | 3.23 / 2.70 |
+| 0.4 | 9.74 / 5.54 | 3.96 / 3.32 |
+| 0.5 | 11.14 / 6.35 | 5.06 / 4.24 |
+| 0.55 | not measured | **5.63 / 4.72** |
+
+At 0.6 in light the glass can no longer be seen. Apple can change the material in any iOS release, so measure again after a major update and before using the surface under different label colours.
+
+## Limits
+
+- Do not rest the surface or a parent at an opacity below 1: iOS can stop drawing the glass. Fading a parent out and back in is fine; it was checked with detail screens, the keyboard, Pay and the Classic/Minimal switch.
+- Do not stack glass on glass.
+- New springs go in `src/motion/tokens.ts`. The glass itself has no animation.
+- Tests run without glass (`src/test/setup.ts`); `glass-surface.test.tsx` switches it on.
