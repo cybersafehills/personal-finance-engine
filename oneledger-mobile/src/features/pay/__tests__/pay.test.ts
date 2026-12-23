@@ -96,6 +96,7 @@ describe("parseConfigResponse", () => {
       paySplits: false,
       appExperience: false,
       utilityPayments: false,
+      servicePayments: false,
       phoneVerification: false,
     });
     expect(parseConfigResponse(200, { ok: true, config: { pay: true, paySplits: true } })).toMatchObject({ paySplits: true });

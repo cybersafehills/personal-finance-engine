@@ -117,6 +117,7 @@ const en = {
     failedBody: "No money was sent. You can try again.",
   },
   tiles: {
+    utilities: "Utilities",
     allCodes: "All service codes",
   },
   success: {
@@ -233,6 +234,8 @@ const en = {
     code: (code: string) => `code ${code}`,
     merchantName: (code: string) => `merchant ${code}`,
     meterName: (meter: string) => `meter ${meter}`,
+    customerNumber: (id: string) => `customer number ${id}`,
+    bill: "Bill",
     airtime: "Airtime",
     electricity: "Electricity",
     merchant: "Merchant",
@@ -690,6 +693,10 @@ const FR_HOLD: Record<string, string> = {
 };
 
 const FR_SERVER: Record<string, string> = {
+  "The code for this payment has changed. Go back and try again.": "Le code de ce paiement a changé. Revenez en arrière et réessayez.",
+  "That customer number isn't valid.": "Ce numéro client n’est pas valide.",
+  "That service isn't valid.": "Ce service n’est pas valide.",
+  "A customer number is needed for this payment.": "Il faut un numéro client pour ce paiement.",
   "Couldn't load this. Check your connection and try again.": "Impossible de charger. Vérifiez votre connexion et réessayez.",
   "Unknown payment type.": "Type de paiement inconnu.",
   "Enter an amount greater than zero.": "Saisissez un montant supérieur à zéro.",
@@ -846,6 +853,7 @@ const fr: typeof en = {
     failedBody: "Aucun argent n’a été envoyé. Vous pouvez réessayer.",
   },
   tiles: {
+    utilities: "Eau, électricité, TV",
     allCodes: "Tous les codes de service",
   },
   success: {
@@ -962,6 +970,8 @@ const fr: typeof en = {
     code: (code: string) => `code ${code}`,
     merchantName: (code: string) => `marchand ${code}`,
     meterName: (meter: string) => `compteur ${meter}`,
+    customerNumber: (id: string) => `numéro client ${id}`,
+    bill: "Facture",
     airtime: "Crédit",
     electricity: "Électricité",
     merchant: "Marchand",

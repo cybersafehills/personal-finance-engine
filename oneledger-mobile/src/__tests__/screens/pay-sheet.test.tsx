@@ -35,7 +35,6 @@ describe("Pay launcher", () => {
   });
 
   it.each([
-    ["Buy electricity", "utilities"],
     ["Buy airtime or data", "airtime_data"],
     ["Government services", "government"],
   ])("%s opens the in-app directory on %s, not the web", async (label, category) => {
@@ -65,6 +64,17 @@ describe("Pay launcher", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Buy electricity" }));
     expect(Linking.openURL).toHaveBeenCalledWith("https://www.example.test/pay/new/buy_electricity");
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("opens Utilities and the electricity form in the app, only where the directory is on", async () => {
+    const view = await render(<PayLauncher onClose={onClose} config={ON} />);
+    await fireEvent.press(screen.getByRole("button", { name: "Utilities" }));
+    expect(router.push).toHaveBeenCalledWith("/utilities");
+    await fireEvent.press(screen.getByRole("button", { name: "Buy electricity" }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/pay-utility", params: { type: "buy_electricity" } });
+    await view.unmount();
+    await render(<PayLauncher onClose={onClose} config={{ pay: true }} />);
+    expect(screen.queryByRole("button", { name: "Utilities" })).toBeNull();
   });
 
   it("opens the directory in the app where it is on", async () => {

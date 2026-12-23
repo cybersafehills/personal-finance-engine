@@ -36,6 +36,7 @@ export function parseIntent(raw: unknown): PayIntent | null {
     recipientMsisdn: strOrNull(raw.recipientMsisdn),
     merchantCode: strOrNull(raw.merchantCode),
     meterNumber: strOrNull(raw.meterNumber),
+    billingReference: strOrNull(raw.billingReference),
     expiresAt: strOrNull(raw.expiresAt),
     updatedAt: str(raw.updatedAt) ? raw.updatedAt : new Date().toISOString(),
     verified: raw.verified === true,
@@ -65,6 +66,7 @@ export function parseConfigResponse(status: number, body: unknown): PayConfigRes
       appExperience: body.config.appExperience === true,
       // An older server has neither: airtime and electricity stay on the directory.
       utilityPayments: body.config.utilityPayments === true,
+      servicePayments: body.config.servicePayments === true,
       phoneVerification: body.config.phoneVerification === true,
     };
   }

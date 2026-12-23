@@ -160,24 +160,26 @@ export function PayLauncher({
         ) : null}
 
         {opensInApp(config) ? (
-          <Animated.View entering={rise(step++)}>
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={t.myBanks}
-              onPress={() => {
-                onClose();
-                router.push("/my-banks");
-              }}
-              style={(pressed) => [styles.myBanks, pressed && { borderColor: colors.accent }]}
-            >
-              <View style={styles.mono}><Feather name="credit-card" size={24} color={colors.textPrimary} /></View>
-              <View style={styles.flex}>
-                <Text variant="bodyStrong">{t.myBanks}</Text>
-                <Text variant="caption" color="textMuted" numberOfLines={1}>
-                  {t.myBanksCaption}
-                </Text>
-              </View>
-            </PressableScale>
+          <Animated.View entering={rise(step++)} style={styles.grid}>
+            {([
+              { label: t.utilities, caption: t.utilitiesCaption, icon: "droplet", path: "/utilities" },
+              { label: t.myBanks, caption: t.myBanksCaption, icon: "credit-card", path: "/my-banks" },
+            ] as const).map((row) => (
+              <PressableScale
+                key={row.path}
+                accessibilityRole="button"
+                accessibilityLabel={row.label}
+                accessibilityHint={row.caption}
+                onPress={() => {
+                  onClose();
+                  router.push(row.path);
+                }}
+                style={(pressed) => [styles.tile, pressed && { borderColor: colors.accent }]}
+              >
+                <View style={styles.mono}><Feather name={row.icon} size={24} color={colors.textPrimary} /></View>
+                <Text variant="bodyStrong" style={styles.flex}>{row.label}</Text>
+              </PressableScale>
+            ))}
           </Animated.View>
         ) : null}
 
@@ -382,19 +384,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     gap: space[2],
     // Android sizes a two-line label ("Government services") as one line, so the tile needs room for two.
     minHeight: Platform.OS === "android" ? 60 : 48,
-    paddingHorizontal: space[3],
-    paddingVertical: space[2],
-    borderRadius: radii.control,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    backgroundColor: colors.background,
-  },
-  myBanks: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space[3],
-    minHeight: 52,
     paddingHorizontal: space[3],
     paddingVertical: space[2],
     borderRadius: radii.control,

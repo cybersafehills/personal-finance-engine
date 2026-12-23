@@ -24,6 +24,7 @@ export const MORE_ICONS: Record<MoreRoute | MoreWebPath, FeatherName> = {
   "/payment-activity": "activity",
   "/payment-templates": "copy",
   "/ussd": "hash",
+  "/utilities": "droplet",
   "/my-banks": "credit-card",
   "/save-on": "percent",
   "/space-members": "users",

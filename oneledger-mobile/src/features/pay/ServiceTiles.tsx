@@ -22,6 +22,7 @@ export function ServiceTiles() {
   const m = useMessages().pay;
   const open = (action: LauncherAction) => void launchPayAction(action, config);
   const rows = [
+    ...(opensInApp(config) ? [{ label: m.tiles.utilities, icon: "droplet" as const, press: () => router.push("/utilities") }] : []),
     ...LAUNCHER_ACTIONS.filter((a) => a.kind !== "native").map((a) => ({ label: a.label, icon: ICONS[a.id] ?? ("grid" as const), press: () => open(a) })),
     { label: m.tiles.allCodes, icon: "grid" as const, press: () => (opensInApp(config) ? router.push("/ussd") : void Linking.openURL(`${appConfig.apiBaseUrl}${LAUNCHER_LINKS.ussd.path}`)) },
   ];

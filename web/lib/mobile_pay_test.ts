@@ -35,8 +35,8 @@ Deno.test("a request id is required and must be a UUID", () => {
 });
 
 Deno.test("only person and merchant payments are accepted", () => {
-  // Bills and government payments have no verified route, so neither is offered,
-  // nor is anything else.
+  // Government payments have no verified route, and a bill needs its number and
+  // service (below), so neither is accepted from this, nor is anything else.
   for (
     const paymentType of [
       "pay_bill",
@@ -49,6 +49,37 @@ Deno.test("only person and merchant payments are accepted", () => {
 });
 
 const ACCOUNT = "22222222-2222-4222-8222-222222222222";
+const CODE = "33333333-3333-4333-8333-333333333333";
+const bill = (over: Record<string, unknown> = {}) =>
+  parseCreateIntent({
+    paymentType: "pay_bill",
+    amountMinor: 5000,
+    idempotencyKey: KEY,
+    billingReference: "1234567",
+    utilityService: { service: "pay_water", provider: "wasac", codeId: CODE },
+    sourceAccountId: ACCOUNT,
+    ...over,
+  });
+
+Deno.test("a bill needs its number, the service and code, and the paying account", () => {
+  const parsed = bill();
+  assertEquals(parsed.ok && [parsed.value.billingReference, parsed.value.utilityService], [
+    "1234567",
+    { service: "pay_water", provider: "wasac", codeId: CODE },
+  ]);
+  for (const over of [
+    { billingReference: undefined },
+    { billingReference: "12*3#" },
+    { utilityService: undefined },
+    { utilityService: { service: "pay_rent", provider: "wasac", codeId: CODE } },
+    { utilityService: { service: "pay_water", provider: "wa sac", codeId: CODE } },
+    { utilityService: { service: "pay_water", provider: "wasac", codeId: "x" } },
+    // Electricity goes with a meter, not a bill number.
+    { utilityService: { service: "buy_electricity", provider: "reg", codeId: CODE } },
+    { sourceAccountId: undefined },
+  ]) assertEquals(bill(over).ok, false, JSON.stringify(over));
+});
+
 const merchant = (over: Record<string, unknown> = {}) =>
   parseCreateIntent({
     paymentType: "pay_merchant",
