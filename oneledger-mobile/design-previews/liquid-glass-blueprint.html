@@ -25,7 +25,7 @@
   --accent:#bed742; --on-accent:#16181d;
   --board:#1b1c20; --surface:#24262c; --well:#34373f; --ink:#f3f4f6; --ink-2:#b1b4bf; --hair:rgba(255,255,255,.17);
   --lift:0 1px 2px rgba(0,0,0,.4),0 12px 30px rgba(0,0,0,.45);
-  --glass-tint:22,24,29; --glass-alpha:.55; --rim:rgba(255,255,255,.28);
+  --glass-tint:22,24,29; --glass-alpha:.7; --rim:rgba(255,255,255,.28);
   --c-bg:#0d0e11;--c-surface:#16181d;--c-line:#26282f;--c-line2:#3b3e48;--c-ink:#f3f4f6;--c-ink2:#d1d3db;--c-mut:#b1b4bf;
   --c-acc:#bed742;--c-accbg:#262f12;--c-nav:#2b3515;--c-navink:#d8ea7e;--c-solid:#566b23;
   --c-pay:#b85a0c;--c-onpay:#fff;--c-amber:#b85a0c;--c-onamber:#fff;--c-hero1:#24471f;--c-hero2:#325a2c;
@@ -129,6 +129,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 :root[data-solid] .minimal .bar.glass{background:var(--c-nav);box-shadow:0 0 0 1px var(--c-line2),0 8px 24px rgba(0,0,0,.35)}
 :root[data-solid] .head[data-look=glass]{background:var(--c-bg)}:root[data-solid] .head[data-look=glass]::before{display:none}
 :root[data-solid] .head[data-look=glass] .hb{background:var(--c-surface);box-shadow:none}:root[data-solid] .pay button[data-look=glass]{background:var(--c-pay)}
+@media (prefers-contrast:more){:root[data-theme=dark]{--glass-alpha:.94}}
 
 /* Minimal in dark: the page fades out under the bar, as it does today */
 [data-theme=dark] .minimal::after{content:"";position:absolute;z-index:4;left:0;right:0;bottom:0;height:142px;background:linear-gradient(transparent,color-mix(in srgb,var(--c-bg) 85%,transparent) 55%,var(--c-bg));pointer-events:none}
@@ -332,7 +333,7 @@ let solidAll=false;const solid=on=>root.toggleAttribute('data-solid',on||solidAl
 const DOCK_TAG=`lead ${say('indicator')} · trail ${say('indicatorTrail')}`;
 const BLUEPRINT=[
  {name:'Classic dock',status:'Built in this slice',motion:'indicator',tag:DOCK_TAG,stage:'#s-classic',cam:'#s-classic',
-  why:'MotionTabBar with TabIndicator. The one bar that always floats over a moving list, so glass has something to show. The tint keeps every label readable: 30% of the surface colour in light, 55% in dark, measured on the iPhone simulator (GLASS_TINT).',
+  why:'MotionTabBar with TabIndicator. The one bar that always floats over a moving list, so glass has something to show. The tint keeps every label readable: 30% of the surface colour in light, 70% in dark, checked on the iPhone simulator (GLASS_TINT).',
   how:['The selected pill is two edges. Front: '+words('indicator')+'. Back: '+words('indicatorTrail')+'. The gap between them is the stretch, at most 28.','Compact on scroll is a 180 ms timing, not a spring.'],
   parts:[['#cdock','Dock, glass'],['#cpay button','Pay, solid']],reset(){solid(false);classic.reset()},
   states:[['Transactions',()=>{}],['Home',()=>classic.pick(0)],['Plan',()=>classic.pick(2)],['More',()=>classic.pick(3)],['Compact',()=>classic.scroll(230)],['Pressed',()=>force(['#cdock .tab:nth-of-type(3)'],'press')],['Focus',()=>force(['#cdock .tab:nth-of-type(3)'],'focus')],['Reduce Transparency',()=>solid(true)]],
