@@ -91,6 +91,7 @@
   },
   "overrides": {
     "plist": "^5.0.1",
-    "parse5": "^8.1.1"
+    "parse5": "^8.1.1",
+    "css-select": "^7.0.0"
   }
 }
