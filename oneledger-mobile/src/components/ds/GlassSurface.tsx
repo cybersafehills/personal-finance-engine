@@ -39,8 +39,12 @@ export function useGlass(): boolean {
  * keep the theme's own colours. Only for navigation and controls: cards, lists, amounts and forms stay solid.
  * Do not fade it or a parent to a resting opacity below 1: iOS stops drawing glass there.
  */
-export function GlassSurface({ radius, solid, testID = "glass-surface" }: {
+export function GlassSurface({ radius, solid, tint = GLASS_TINT, shadow, testID = "glass-surface" }: {
   radius: number;
+  /** Raise it where the labels in front are paler than the dock's. */
+  tint?: { light: number; dark: number };
+  /** Drawn around the glass, for a page as pale as the tint, where glass has no visible edge. (iOS hides a border on glass.) */
+  shadow?: string;
   /** Colour, border and shadow used without glass. */
   solid: StyleProp<ViewStyle>;
   testID?: string;
@@ -56,8 +60,8 @@ export function GlassSurface({ radius, solid, testID = "glass-surface" }: {
       glassEffectStyle="regular"
       // The app's own light/dark choice, which can differ from the phone's.
       colorScheme={isDark ? "dark" : "light"}
-      tintColor={withAlpha(colors.surface, isDark ? GLASS_TINT.dark : GLASS_TINT.light)}
-      style={shape}
+      tintColor={withAlpha(colors.surface, isDark ? tint.dark : tint.light)}
+      style={[shape, shadow ? { boxShadow: shadow } : null]}
     />
   );
 }

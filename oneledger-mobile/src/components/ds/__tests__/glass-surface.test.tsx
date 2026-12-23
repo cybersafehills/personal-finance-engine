@@ -2,8 +2,10 @@ import { act, render, screen } from "@testing-library/react-native";
 import { isGlassEffectAPIAvailable, isLiquidGlassAvailable } from "expo-glass-effect";
 import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 
+import { MINIMAL_GLASS_TINT, MinimalDock } from "@/components/shell/MinimalDock";
 import { MotionTabBar } from "@/components/shell/MotionTabBar";
 import { withAlpha } from "@/theme/alpha";
+import { MINIMAL_PALETTES } from "@/theme/colors";
 import { MinimalPaletteScope, ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
 import { GLASS_TINT, GlassSurface } from "../GlassSurface";
@@ -109,4 +111,24 @@ it("puts the dock's surface behind the same tabs, glass or solid", async () => {
   expect(drawn("dock-surface")).toBe("glass");
   expect(tabs()).toEqual(solid);
   expect(solid).toEqual([["Home", true], ["Transactions", false], ["Plan", false], ["More", false]]);
+});
+
+it.each(["light", "dark"] as const)("puts Minimal's bar on the same glass in %s, tinted for its grey labels, and keeps the raised grey pill without glass", async (scheme) => {
+  const palette = MINIMAL_PALETTES[scheme];
+  const bar = <ThemeProvider initialPreference={scheme}><MinimalPaletteScope active><MinimalDock /></MinimalPaletteScope></ThemeProvider>;
+  const tabs = () => screen.getAllByRole("tab").map((tab) => [tab.props.accessibilityLabel, tab.props.accessibilityState?.selected]);
+  const tree = await render(bar);
+  expect(drawn("dock-surface")).toBe("solid");
+  expect(node("dock-surface")).toHaveStyle({ backgroundColor: palette.navSelectedBg, borderColor: palette.borderStrong, borderWidth: 1, borderRadius: 22 });
+  const solid = tabs();
+  await tree.unmount();
+  glassPhone(true);
+  await render(bar);
+  expect(node("dock-surface").props).toMatchObject({ glassEffectStyle: "regular", colorScheme: scheme, tintColor: withAlpha(palette.surface, MINIMAL_GLASS_TINT[scheme]), pointerEvents: "none" });
+  // Only light needs a ring: white glass on a white page has no edge.
+  const ring = StyleSheet.flatten(node("dock-surface").props.style).boxShadow;
+  if (scheme === "light") expect(ring).toContain(palette.borderStrong);
+  else expect(ring).toBeUndefined();
+  expect(tabs()).toEqual(solid);
+  expect(solid).toEqual([["Home", true], ["Activity", false], ["More", false]]);
 });
