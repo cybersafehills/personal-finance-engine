@@ -449,7 +449,7 @@ const en = {
     nothingTitle: "Nothing to pay here",
     nothingSub: "Open Pay and choose a service.",
     services: {
-      title: "Utilities",
+      title: "Paid Utilities",
       subtitle: "Save the numbers you pay with, then pay in a few taps.",
       sections: {
         buy_electricity: "Electricity",

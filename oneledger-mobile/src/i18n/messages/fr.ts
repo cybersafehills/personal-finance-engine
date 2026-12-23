@@ -432,7 +432,7 @@ const fr: Messages = {
     nothingTitle: "Rien à payer ici",
     nothingSub: "Ouvrez Payer et choisissez un service.",
     services: {
-      title: "Eau, électricité, TV",
+      title: "Paid Utilities",
       subtitle: "Gardez les numéros avec lesquels vous payez, puis payez en quelques touches.",
       sections: {
         buy_electricity: "Électricité",

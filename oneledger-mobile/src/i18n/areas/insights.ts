@@ -1435,7 +1435,7 @@ const fr: typeof en = {
     request: "Demander un paiement",
     requestCaption: "Demandez à être payé avec un lien.",
     requestInfo: "À propos des demandes de paiement",
-    utilities: "Eau, électricité, TV",
+    utilities: "Utilities",
     utilitiesCaption: "Électricité, eau, internet, TV",
     myBanks: "Mes banques",
     myBanksCaption: "Payez avec le menu USSD de votre banque.",

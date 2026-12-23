@@ -853,7 +853,7 @@ const fr: typeof en = {
     failedBody: "Aucun argent n’a été envoyé. Vous pouvez réessayer.",
   },
   tiles: {
-    utilities: "Eau, électricité, TV",
+    utilities: "Utilities",
     allCodes: "Tous les codes de service",
   },
   success: {
