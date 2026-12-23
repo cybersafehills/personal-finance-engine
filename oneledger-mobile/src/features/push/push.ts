@@ -7,6 +7,7 @@ import { Platform } from "react-native";
 
 import { supabase } from "@/api/supabase";
 import { deviceStore } from "@/lib/device-store";
+import { withTimeout } from "@/lib/with-timeout";
 
 import { isExpoPushToken } from "./push-routing";
 import { flushPushRevocations, queuePushRevocation, withUnconfirmedRegistration } from "./push-revocation";
@@ -24,6 +25,11 @@ const OWNER_KEY = "push.owner";
 // Made on this phone at registration; the server keeps only its hash. It lets the phone
 // remove its own registration later, with no session (see push-revocation.ts).
 const SECRET_KEY = "push.secret";
+// The person's own choice, kept per account and through sign-out: signing out stops alerts,
+// signing back in to the same account brings them back. Only the switch forgets it.
+const choiceKey = (userId: string) => `push.wanted.${userId}`;
+// Apple's or Expo's token service can leave a request unanswered.
+const TOKEN_TIMEOUT_MS = 20_000;
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
@@ -70,8 +76,15 @@ async function remember(token: string, secret: string): Promise<void> {
   await deviceStore.set(TOKEN_KEY, token);
   await deviceStore.set(SECRET_KEY, secret);
   const owner = await currentUserId();
-  if (owner) await deviceStore.set(OWNER_KEY, owner);
+  if (owner) {
+    await deviceStore.set(OWNER_KEY, owner);
+    // Best effort: alerts are on either way.
+    await deviceStore.set(choiceKey(owner), "1").catch(() => undefined);
+  }
 }
+
+const requestToken = (id: string) =>
+  withTimeout(() => Notifications.getExpoPushTokenAsync({ projectId: id }), TOKEN_TIMEOUT_MS);
 
 function newSecret(): string {
   return Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -137,9 +150,7 @@ export async function enablePush(): Promise<ActionResult> {
       };
     }
 
-    const { data: token } = await Notifications.getExpoPushTokenAsync({
-      projectId: id,
-    });
+    const { data: token } = await requestToken(id);
     if (!isExpoPushToken(token) || !(await register(token, newSecret()))) {
       return { ok: false, message: getMessages().insights.push.generic };
     }
@@ -179,21 +190,30 @@ export async function clearShownNotifications(): Promise<void> {
   try { await Notifications.dismissAllNotificationsAsync(); } catch { /* best effort */ }
 }
 
-/** Turns alerts off here and tries to tell the server now. Never throws. */
+/** Sign-out: stops alerts here and tries to tell the server now. Keeps the choice. Never throws. */
 export async function disablePush(): Promise<void> {
   await releasePushToken();
   await flushPushRevocations();
 }
 
+/** The switch: stops alerts and forgets the choice, so signing in again leaves them off. */
+export async function turnOffPush(): Promise<void> {
+  const userId = await currentUserId();
+  // First, and not swallowed: if it fails the switch must not claim that alerts are off for good.
+  if (userId) await deviceStore.remove(choiceKey(userId));
+  await disablePush();
+}
+
 /**
- * On launch: if notifications are on, re-register so the server knows the
- * token is alive (and to pick up a rotated token). Silent; never prompts.
+ * On launch and after signing in: if this person has alerts on, re-register so the server
+ * knows the token is alive (and to pick up a rotated token). Signing out removed the token
+ * but kept the choice, so this also turns alerts back on. Silent; never prompts.
  */
 export async function refreshPushRegistration(): Promise<void> {
   if (!pushSupported) return;
   const stored = await deviceStore.get(TOKEN_KEY).catch(() => null);
-  if (stored === null) return;
   const userId = await currentUserId();
+  if (stored === null && (!userId || (await deviceStore.get(choiceKey(userId)).catch(() => null)) === null)) return;
   const owner = await deviceStore.get(OWNER_KEY).catch(() => null);
   // Left over from someone else's session: do not register it for this account.
   if (!userId || (owner !== null && owner !== userId)) return;
@@ -202,14 +222,12 @@ export async function refreshPushRegistration(): Promise<void> {
   try {
     const { status } = await Notifications.getPermissionsAsync();
     if (status !== "granted") return;
-    const { data: token } = await Notifications.getExpoPushTokenAsync({
-      projectId: id,
-    });
+    const { data: token } = await requestToken(id);
     if (!isExpoPushToken(token)) return;
     const oldSecret = await deviceStore.get(SECRET_KEY).catch(() => null);
     if (!(await register(token, newSecret()))) return;
     // The token rotated: drop the old one so the server stops sending to it.
-    if (stored !== token) {
+    if (stored !== null && stored !== token) {
       if (oldSecret) {
         await queuePushRevocation({ token: stored, secret: oldSecret });
         await flushPushRevocations();

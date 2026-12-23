@@ -15,7 +15,7 @@ jest.mock("@/features/push/push", () => ({
   pushSupported: true,
   isPushEnabled: async () => false,
   enablePush: jest.fn(),
-  disablePush: jest.fn(),
+  turnOffPush: jest.fn(),
 }));
 jest.mock("@/features/notifications/queries", () => ({
   MARK_READ_FAILED: "Couldn't update this notification. Check your connection and try again.",

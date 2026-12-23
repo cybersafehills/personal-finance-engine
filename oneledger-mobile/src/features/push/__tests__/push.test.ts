@@ -1,5 +1,5 @@
 import { deviceStore } from "@/lib/device-store";
-import { disablePush, enablePush, isPushEnabled, refreshPushRegistration, releasePushToken } from "../push";
+import { disablePush, enablePush, isPushEnabled, refreshPushRegistration, releasePushToken, turnOffPush } from "../push";
 import { flushPushRevocations } from "../push-revocation";
 
 const mockGetPermissions = jest.fn();
@@ -57,7 +57,7 @@ beforeEach(async () => {
   mockGetSession.mockResolvedValue({ data: { session: { user: { id: "user-a" } } } });
   mockUnregister.mockReset().mockResolvedValue(undefined);
   mockFetch.mockReset().mockResolvedValue({ ok: true, status: 204 });
-  for (const key of ["push.token", "push.owner", "push.secret", "push.revoke"]) await deviceStore.remove(key);
+  for (const key of ["push.token", "push.owner", "push.secret", "push.revoke", "push.wanted.user-a", "push.wanted.user-b"]) await deviceStore.remove(key);
 });
 
 describe("push registration", () => {
@@ -124,6 +124,70 @@ describe("push registration", () => {
     expect(await deviceStore.get("push.token")).toBeNull();
     expect(await deviceStore.get("push.owner")).toBeNull();
   });
+});
+
+describe("the choice survives signing out", () => {
+  const signedInAs = (id: string) => mockGetSession.mockResolvedValue({ data: { session: { user: { id } } } });
+
+  it("turns alerts back on when the same person signs in again, without asking", async () => {
+    await turnOn();
+    await disablePush();
+    expect(await isPushEnabled()).toBe(false);
+    mockRpc.mockClear();
+    await refreshPushRegistration();
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockRpc).toHaveBeenCalledWith("register_push_device", expect.objectContaining({ p_token: A }));
+    expect(await isPushEnabled()).toBe(true);
+    expect(mockRequestPermissions).not.toHaveBeenCalled();
+  });
+
+  it("does not turn them on for someone else, and still remembers the first person", async () => {
+    await turnOn();
+    await disablePush();
+    mockRpc.mockClear();
+    signedInAs("user-b");
+    await refreshPushRegistration();
+    expect(mockRpc).not.toHaveBeenCalled();
+    signedInAs("user-a");
+    await refreshPushRegistration();
+    expect(await isPushEnabled()).toBe(true);
+  });
+
+  it("stays off after the person switched alerts off", async () => {
+    await turnOn();
+    await turnOffPush();
+    mockRpc.mockClear();
+    await refreshPushRegistration();
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(await isPushEnabled()).toBe(false);
+  });
+
+  it("stays off when the phone's permission was withdrawn meanwhile", async () => {
+    await turnOn();
+    await disablePush();
+    mockRpc.mockClear();
+    mockGetPermissions.mockResolvedValue({ status: "denied" });
+    await refreshPushRegistration();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("someone who updates with alerts already on is remembered from the next launch", async () => {
+    await deviceStore.set("push.token", A);
+    await deviceStore.set("push.owner", "user-a");
+    mockGetToken.mockResolvedValue({ data: A });
+    await refreshPushRegistration();
+    expect(await deviceStore.get("push.wanted.user-a")).toBe("1");
+  });
+});
+
+it("gives up with a message when the token service never answers", async () => {
+  jest.useFakeTimers();
+  try {
+    mockGetToken.mockReturnValue(new Promise(() => undefined));
+    const result = enablePush();
+    await jest.advanceTimersByTimeAsync(20_000);
+    expect(await result).toEqual({ ok: false, message: "Couldn't turn notifications on. Try again." });
+  } finally { jest.useRealTimers(); }
 });
 
 // D2: a signed-out phone must not keep the previous person's alerts.
