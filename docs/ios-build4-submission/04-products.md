@@ -21,11 +21,10 @@ sell them. Do not delete them: a deleted product ID can never be used again.
 - [ ] **Review note:** replace the old text, which says "VIP", with the file above.
 - [ ] **Display name:** says Personal Plus, never VIP (2 to 30 characters).
 - [ ] **Description:** 45 characters at most. It must not promise something Free already has.
-- [ ] **Availability:** clear the 145 countries, then choose Rwanda, Kenya, Uganda, Tanzania
-      and Congo (Democratic Republic).
+- [ ] **Availability:** clear the 145 countries, then choose **Rwanda only**.
 - [ ] **Price:** read it back. The approved list is Personal $0.99 and $9.99, Personal Plus
       $2.49 and $24.99, Business $5.99 and $59.99 (`web/shared/pricing-policy.ts`).
-- [ ] **Free trial:** 1 week, in the same five countries.
+- [ ] **Free trial:** 1 week, in Rwanda.
 - [ ] **Multiple seats, Apple Business and School Manager:** turn off. The server cannot apply
       such a purchase.
 - [ ] **Family Sharing:** leave off. It cannot be undone.

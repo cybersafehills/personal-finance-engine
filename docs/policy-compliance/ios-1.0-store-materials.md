@@ -211,13 +211,10 @@ every path on the final build. If `REFERRALS_ENABLED` is on during review, also 
 
 ## Territories
 
-Five countries: **Rwanda, Kenya, Uganda, Tanzania and the Democratic Republic of the
-Congo**. Chosen by the owner and set in App Store Connect on 16 December 2026 (previously
-145), verified after a reload. All five show "Available on App Release"; the other 170
-show "Not Available".
-
-Outside Rwanda, automatic recording and the USSD codes do not apply. Users there get
-manual entry, budgets and goals.
+**Rwanda only** for 1.0, decided by the owner on 23 December 2026. App Store Connect still
+listed five countries when it was read that evening (Rwanda, Kenya, Uganda, Tanzania and the
+Democratic Republic of the Congo, set on 16 December). It has to be changed before
+submission, for the app and for the subscriptions.
 
 ## Before "Add for Review"
 

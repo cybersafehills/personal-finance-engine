@@ -1,0 +1,21 @@
+OneLedger 1.0.0 (4)
+
+Please update over your current version. Don't delete the app first.
+
+New since the last build
+- Sign-up is shorter: no country or currency question
+- You can remove a wrong entry
+- Amounts such as 5.000 and 5,000 are both read as five thousand
+- The app asks when two entries look like the same payment
+- A Left to spend widget, off until you turn it on
+- New glass bars at the bottom of the screen
+
+Please try
+1. Open the app after updating. Are your entries and balances the same?
+2. Add an expense, then remove it. Do all totals go back?
+3. Turn on Airplane Mode, add an entry, go back online. Does it appear once?
+4. Scroll, open Pay and open the keyboard. Does the bottom bar always look right?
+5. Add the widget, turn it on, and lock your iPhone. No amount should show.
+
+Purchases here are tests and cost nothing.
+Tell us your iPhone model, your iOS version and what you tapped. Please hide names and amounts in screenshots.

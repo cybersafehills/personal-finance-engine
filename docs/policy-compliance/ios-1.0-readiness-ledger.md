@@ -14,6 +14,62 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 **Superseded on 21 December 2026 by "Final release audit, 21 December" below.** That section is the current baseline. Older sections are kept for history; where they disagree, the 21 December section wins.
 
+**Superseded on 23 December 2026 by "Build 4 readiness, 23 December" below.** That section is the current one. Everything after it is history.
+
+## Build 4 readiness, 23 December
+
+Read about 22:00 to 23:00 Kigali from GitHub, App Store Connect, the live database and Vercel. Nothing was changed in them.
+
+| Item | Value |
+|---|---|
+| Release branch | `main`. `release/ios-1.0-rc` is out of date |
+| Build 3 source | `22286ec5` |
+| Candidate content | `main` at `0d17ce69`, plus #542 and #544 |
+| Next build | 1.0.0 (4). No Build 4 exists |
+| Live database | 270 updates, latest `20270415000000`. #542 adds `20270416000000` |
+| Live website, console, public site | `413134cf`, `2b298026`, `77c2d9ab`: all older than the candidate |
+
+### Decisions by the owner, 23 December
+
+- Four plans stay: Free, Personal, Personal Plus (`vip` IDs) and Business, monthly and yearly.
+- 1.0 is sold in **Rwanda only**. This replaces the five countries. App Store Connect still has to be changed.
+- Sign-up no longer asks for country or currency. Rwanda and RWF are saved. The time zone is still asked.
+
+### Score
+
+The same 99 checks were marked at the start and at the end of the session. A check that was not run scores 0.
+
+| Assessment Category | Weight | Initial Score | Current Score | Weighted Contribution | Status |
+|---|---|---|---|---|---|
+| Security, authentication and isolation | 12 | 61.1% | 63.9% | 7.67 | Below 95% |
+| Core functionality | 12 | 54.2% | 62.5% | 7.50 | Below 95% |
+| Financial accuracy | 10 | 57.5% | 62.5% | 6.25 | Below 95% |
+| Privacy | 10 | 52.8% | 55.6% | 5.56 | Below 95% |
+| Apple App Review compliance | 10 | 37.5% | 39.6% | 3.96 | Below 95% |
+| Stability and performance | 10 | 32.1% | 35.7% | 3.57 | Below 95% |
+| Subscriptions, credits and monetization | 8 | 46.9% | 53.1% | 4.25 | Below 95% |
+| Backend and production | 8 | 37.5% | 53.1% | 4.25 | Below 95% |
+| Native iOS | 6 | 33.3% | 33.3% | 2.00 | Below 95% |
+| UI, UX and accessibility | 6 | 45.8% | 58.3% | 3.50 | Below 95% |
+| App Store Connect and review materials | 5 | 25.0% | 28.6% | 1.43 | Below 95% |
+| Testing, CI and release management | 3 | 50.0% | 85.0% | 2.55 | Below 95% |
+| **Overall** | **100** | **46%** | **52%** | **52.48** | **Below 95%** |
+
+Controls: 99. Verified by test or live read 51 (52%), partial 29 (29%), not run or missing 19 (19%).
+
+Nothing reaches 95% because Build 4 does not exist, so no iPhone test has been run; the live sites are behind the code; and App Store Connect still holds the old listing. More code cannot raise these.
+
+### Open before submission
+
+1. Merge #542 and #544, then freeze and tag one commit.
+2. Deploy the website, console and public site from it, and change the email code length to 6 at the same time.
+3. Schedule the billing and credit jobs.
+4. Build, inspect the signed app, and upload to TestFlight.
+5. Run the 26 iPhone tests, the new tests and the update tests in the [test sheet](../ios-build4-submission/07-iphone-tests.md).
+6. In App Store Connect: reviewer account and notes, listing, pictures, six subscriptions, Rwanda only, App Privacy, Build 4.
+
+**24 December submission target is at risk:** a cancelled test plan ends about 24 hours after it is bought, so the last test cannot finish before 25 December.
+
 ## Final release audit, 21 December
 
 Audited on 21 December 2026, about 00:30–02:30 Kigali. Sources: live git and GitHub, CI on PR #509, App Store Connect (the signed-in session, read only), the production database (read-only `SELECT`s), Supabase function and secret lists (names only), and Vercel (deployments and variable names, never values). **Nothing was merged, deployed, migrated, enabled, published, built, signed or uploaded.** The only App Store Connect change today was expiring build 2, with the owner's approval, before this audit.
@@ -183,7 +239,7 @@ The small fixes below were nice to have and are now done (decision 6):
 ### Owner decisions, 21 December
 
 1. **Decided 21 Dec: Apple billing stays on in production through App Review.** The plan-screen gate does not need restoring. If billing is ever switched off before approval, restore the gate first.
-2. **Decided 21 Dec: plan limits are enforced at launch. Switched on 21 Dec at 08:25:27 UTC** (the release session reports the owner's "Yes, turn on"). Read back: `four_plan_enabled` true, `enforce` false. Archived: 1 wallet (`24b28154`) and 1 budget (`a737d57e`, a November budget), both in Space `585655e8`; 0 goals.
+2. **Decided 21 Dec: plan limits are enforced at launch. Switched on 21 Dec at 08:25:27 UTC** (the release session reports the owner's "Yes, turn on"). Read back: `four_plan_enabled` true, `enforce` false. Archived: 1 wallet and 1 budget (from November), both in one Space; 0 goals.
    - **Switch:** `plan_enforcement_controls.four_plan_enabled`. Do not use the older `enforce` switch: its `plan_limit_rules` still hold the superseded Free limits (2 wallets, 2 budgets, 1 goal). Follow `docs/billing/four-plan-rollout.md`.
    - **It applies to every Space at once and archives existing items.** Each Free Space keeps one active wallet (the primary one); its other wallets, all active or draft budgets and all active goals are archived, not deleted. The same happens whenever a Space later drops to Free. Turning the switch off, or upgrading, does not bring them back automatically. `docs/plan-limits.md` still says over-limit Spaces are left alone; that is out of date.
    - **Effect expected before the switch (read-only count, 21 Dec):** all 36 Spaces are Free. One has an extra wallet and one has a budget, so 1 wallet and 1 budget would be archived; no goals. One Space has more than one member: they stay, but nobody can be added.

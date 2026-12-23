@@ -128,7 +128,7 @@ The app tells Apple `ITSAppUsesNonExemptEncryption = false`. Whether that is rig
 
 - No encryption was invented for OneLedger. All of it is a published standard.
 - Its purpose is to protect the person's own records and connection. It is not a messaging, VPN or security product.
-- Apple says an app that uses only encryption inside iOS needs no documents. One that uses a standard algorithm **not** supplied by iOS needs a French declaration if it is sold in France. France is not one of the five chosen countries. Ask again before adding it.
+- Apple says an app that uses only encryption inside iOS needs no documents. One that uses a standard algorithm **not** supplied by iOS needs a French declaration if it is sold in France. 1.0 is sold in Rwanda only. Ask again before adding it.
 - Apple also says exempt apps may still owe a yearly self-classification report to the US government. Ask an adviser if unsure.
 
 Read: [Apple's rules](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations) and [which documents are needed](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/).
