@@ -59,10 +59,21 @@ Deno.test("two codes that both fit are ambiguous, so neither is used", () => {
   assertEquals(kind([code(), code({ id: "water-2", supported_networks: ["airtel"] })]), "found");
 });
 
-Deno.test("Cash Power is found under the network that sells it", () => {
+Deno.test("electricity and water are found whoever the code is filed under", () => {
   const power = code({ intent: "buy_electricity", provider: { slug: "mtn-rwanda", display_name: "MTN Rwanda" }, parameters: [param("ref", "meter_number"), param("amount", "amount")] });
-  assertEquals(kind([power], { service: "buy_electricity", provider: "reg", network: "mtn" }), "found");
-  assertEquals(kind([{ ...power, supported_networks: ["mtn", "airtel"] }], { service: "buy_electricity", provider: "reg", network: "airtel" }), "none");
+  const want = { service: "buy_electricity", provider: "reg", network: "mtn" } as const;
+  assertEquals(kind([power], want), "found");
+  assertEquals(kind([{ ...power, provider: { slug: "eucl", display_name: "EUCL" } }], want), "found");
+  assertEquals(kind([{ ...power, supported_networks: ["mtn", "airtel"] }], { ...want, network: "airtel" }), "found");
+  assertEquals(kind([power], { ...want, network: "airtel" }), "none");
+  assertEquals(utilitySlots([power]).length, utilitySlots([]).length);
+});
+
+Deno.test("a company staff added by name fills its own slot, not a second one", () => {
+  const box = code({ intent: "pay_internet_prepaid", provider: { slug: "canalbox", display_name: "Canalbox Rwanda" } });
+  assertEquals(kind([box], { service: "pay_internet_prepaid", provider: "canalbox-rwanda", network: "mtn" }), "found");
+  assertEquals(kind([box], { service: "pay_internet_prepaid", provider: "mtn-rwanda", network: "mtn" }), "none");
+  assertEquals(utilitySlots([box]).length, utilitySlots([]).length);
 });
 
 Deno.test("a code needing anything but one ID and an amount is not used", () => {

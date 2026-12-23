@@ -37,9 +37,11 @@ create unique index trusted_recipients_unique_identifier
   );
 
 -- The companies people pay. Rows only, so a code can be filed under the right
--- one; the app matches on these slugs (web/shared/utility-services.ts).
+-- one; the app matches on these slugs (web/shared/utility-services.ts). Staff may
+-- already have added a company by name, under another slug: then it is left alone
+-- and the app recognises it by its name.
 insert into public.service_providers (slug, display_name, kind, country, networks, status)
-values
+select v.* from (values
   ('reg',                'Rwanda Energy Group', 'utility', 'RW', array[]::text[], 'active'),
   ('wasac',              'WASAC',               'utility', 'RW', array[]::text[], 'active'),
   ('canalbox-rwanda',    'CanalBox',            'telecom', 'RW', array[]::text[], 'active'),
@@ -47,4 +49,10 @@ values
   ('canal-plus-rwanda',  'CANAL+ Rwanda',       'other',   'RW', array[]::text[], 'active'),
   ('startimes-rwanda',   'StarTimes',           'other',   'RW', array[]::text[], 'active'),
   ('dstv-rwanda',        'DStv Rwanda',         'other',   'RW', array[]::text[], 'active')
+) as v (slug, display_name, kind, country, networks, status)
+where not exists (
+  select 1 from public.service_providers p
+  where regexp_replace(lower(trim(p.display_name)), '\s+rwanda$', '')
+      = regexp_replace(lower(v.display_name), '\s+rwanda$', '')
+)
 on conflict (slug) do nothing;

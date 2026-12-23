@@ -11,7 +11,7 @@ A code is used only when exactly one published code fits all of these:
 | What | Must be |
 | --- | --- |
 | Purpose (`intent`) | the one in the table below |
-| Company (provider) | the company being paid. Electricity and water have a single company each, so there a code filed under the paying network (MTN or Airtel) also counts |
+| Company (provider) | for internet and TV, the company being paid. Electricity and water have one national supplier each, so any provider is accepted |
 | Network | the network of the account the person pays from |
 | State | published, and within its dates |
 | Blanks | exactly one ID (kind `meter_number`, `billing_id` or `account_reference`), at most one amount, nothing else |

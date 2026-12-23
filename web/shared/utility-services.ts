@@ -3,7 +3,7 @@
 // so the code a person is shown is the one the server accepts.
 //
 // How a code is found (docs/utility-payments-rwanda.md): same `intent`, filed
-// under the right company, dialable on the paying SIM's network, published.
+// under the right company (internet and TV only), dialable on the paying SIM's network, published.
 // Exactly one must fit. None, or two, means "not available": never a guess.
 
 export const UTILITY_SERVICES = [
@@ -72,19 +72,23 @@ export const isUtilityService = (value: unknown): value is UtilityService =>
 
 const ID_KINDS = ["meter_number", "billing_id", "account_reference"];
 
-// Electricity and water have one company each, so a code filed under the network
-// that takes the money can only mean that company. Internet and TV have several:
-// there the code must be filed under the company being paid.
-const SINGLE_COMPANY: Partial<Record<UtilityService, string>> = {
-  buy_electricity: "reg",
-  pay_water: "wasac",
-};
-const NETWORK_PROVIDER: Record<UtilityNetwork, string> = { mtn: "mtn-rwanda", airtel: "airtel-rwanda" };
+// Electricity and water have one national supplier each, so it doesn't matter who
+// their code is filed under (Cash Power's is under MTN). Internet and TV have
+// several: there the code must be filed under the company being paid.
+const ONE_SUPPLIER: readonly UtilityService[] = ["buy_electricity", "pay_water"];
+const NETWORK_PROVIDERS = ["mtn-rwanda", "airtel-rwanda"];
 
-function filedUnder(code: UtilityCode, service: UtilityService, provider: string, network: UtilityNetwork): boolean {
-  if (code.provider.slug === provider) return true;
-  return SINGLE_COMPANY[service] === provider && code.provider.slug === NETWORK_PROVIDER[network];
+const companyName = (name: string) => name.trim().toLowerCase().replace(/\s+rwanda$/, "");
+
+/** Same slug, or a built-in company that staff added by name first, which gives it another slug ("canalbox"). */
+function sameCompany(filed: UtilityCode["provider"], provider: string): boolean {
+  if (filed.slug === provider) return true;
+  const slot = UTILITY_SLOTS.find((s) => s.provider === provider);
+  return !!slot && companyName(slot.name) === companyName(filed.display_name);
 }
+
+const filedUnder = (code: UtilityCode, service: UtilityService, provider: string): boolean =>
+  ONE_SUPPLIER.includes(service) || sameCompany(code.provider, provider);
 
 function inForce(code: UtilityCode, now: number): boolean {
   return code.state === "published" &&
@@ -126,7 +130,7 @@ export function matchUtilityCode<C extends UtilityCode>(
   if (!network) return { kind: "none" };
   const hits = codes.filter((c) =>
     c.intent === service && inForce(c, now) && c.supported_networks.includes(network) &&
-    filedUnder(c, service, provider, network)
+    filedUnder(c, service, provider)
   );
   if (hits.length > 1) return { kind: "ambiguous" };
   const use = hits[0] ? utilityCodeUse(hits[0]) : null;
@@ -148,11 +152,11 @@ export function utilitySlots(codes: readonly UtilityCode[], now: number = Date.n
   const slots = [...UTILITY_SLOTS];
   for (const code of codes) {
     const service = code.intent;
-    if (!isUtilityService(service) || SINGLE_COMPANY[service] || !inForce(code, now) || !utilityCodeUse(code)) continue;
+    if (!isUtilityService(service) || ONE_SUPPLIER.includes(service) || !inForce(code, now) || !utilityCodeUse(code)) continue;
     const provider = code.provider.slug;
     // A code filed under the network that dials it doesn't say which TV company it pays.
-    if (service === "pay_tv" && Object.values(NETWORK_PROVIDER).includes(provider)) continue;
-    if (slots.some((s) => s.service === service && s.provider === provider)) continue;
+    if (service === "pay_tv" && NETWORK_PROVIDERS.includes(provider)) continue;
+    if (slots.some((s) => s.service === service && sameCompany(code.provider, s.provider))) continue;
     slots.push({ service, provider, name: code.provider.display_name, idLabel: "account" });
   }
   return slots;
