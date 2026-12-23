@@ -65,11 +65,21 @@ describe("Verify email screen", () => {
     await render(<VerifyEmail />);
     const field = screen.getByLabelText("Verification code");
     for (const typed of ["123456", "1234567", "12345678"]) await fireEvent.changeText(field, typed);
-    expect(field.props.maxLength).toBe(8);
     expect(mockVerify).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
     await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "12345678"));
     expect(mockVerify).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps every digit of a code pasted with a space or a dash", async () => {
+    mockVerify.mockResolvedValue({ ok: true });
+    await render(<VerifyEmail />);
+    const field = screen.getByLabelText("Verification code");
+    // The field allows the separators through; the digits are cut to length after they are removed.
+    expect(field.props.maxLength).toBeGreaterThanOrEqual("1234 5678".length);
+    await fireEvent.changeText(field, "1234 5678");
+    await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
+    await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "12345678"));
   });
 
   it("still lifts the lock when the new session closes the screen first", async () => {

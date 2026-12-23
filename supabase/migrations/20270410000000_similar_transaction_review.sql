@@ -14,7 +14,8 @@
 -- space_duplicate_review re-issued with the same signature and columns.
 -- Existing rows are not re-examined.
 --
--- Rollback: drop triggers flag_similar_transaction and release_similar_on_void
+-- Rollback: drop triggers flag_similar_transaction, flag_similar_transaction_on_restore
+-- and release_similar_on_void
 -- on public.transactions; drop their two functions; re-run space_duplicate_review
 -- from 20260922000000.
 
@@ -165,6 +166,17 @@ create trigger flag_similar_transaction
   after insert on public.transactions
   for each row
   when (new.status = 'success' and new.dedupe_state in ('unique', 'possible_duplicate')
+        and new.workspace_id is not null and new.amount_rwf > 0)
+  execute function public.flag_similar_transaction();
+
+-- Putting a removed (voided) transaction back is a new arrival as far as this
+-- check goes: a message for the same payment may have come in meanwhile, and
+-- it could not see the removed row. Needs the void columns of 20270409000000.
+create trigger flag_similar_transaction_on_restore
+  after update of voided_at on public.transactions
+  for each row
+  when (old.voided_at is not null and new.voided_at is null
+        and new.status = 'success' and new.dedupe_state in ('unique', 'possible_duplicate')
         and new.workspace_id is not null and new.amount_rwf > 0)
   execute function public.flag_similar_transaction();
 

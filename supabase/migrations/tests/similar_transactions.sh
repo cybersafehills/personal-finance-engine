@@ -111,6 +111,16 @@ st_check "a typed entry and its message make a pair" "$(st_cards)" "$ST_PAIR"
 as_user "$ST_U" "select public.void_transaction('$ST_K2', 'entered_twice');" >/dev/null
 st_check "removing the kept half frees the flagged one" "$(psql -d pfe_rls -t -A -c "select dedupe_state from public.transactions where id = '$ST_M2';") $(st_cards) $(st_total)" "unique none 1,-5000"
 
+# A typed entry is removed, its message arrives, then the entry is put back:
+# the two are the same payment and must be offered, not both counted quietly.
+st_space
+ST_M4="$(st_typed 5000 '2026-08-10T10:00:00Z')"
+as_user "$ST_U" "select public.void_transaction('$ST_M4', 'wrong_details');" >/dev/null
+st_capture 5000 '2026-08-10T09:57:00Z' 11000000015 >/dev/null
+st_check "nothing to ask while the typed entry is removed" "$(st_cards)" "none"
+as_user "$ST_U" "select public.restore_transaction('$ST_M4');" >/dev/null
+st_check "putting it back asks about the message that came meanwhile" "$(st_cards)" "$ST_PAIR"
+
 # Both saved at the same moment: the message's transaction is still open when
 # the typed entry arrives, so neither can see the other without the lock.
 st_space

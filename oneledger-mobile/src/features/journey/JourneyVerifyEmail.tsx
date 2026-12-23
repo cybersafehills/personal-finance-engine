@@ -56,7 +56,7 @@ export function JourneyVerifyEmail() {
             Its own text is hidden by near-zero opacity, not a transparent colour: iOS can draw the
             typed or autofilled digits anyway, which showed every digit twice. It stays just above
             0.01, below which iOS stops sending it taps. */}
-        <TextInput ref={codeField} inputAccessoryViewID={Platform.OS === "ios" ? "verify-code-done" : undefined} testID="verification-code-input" accessibilityLabel={m.verify.codeLabel} editable={!busy && !resending} defaultValue={code} onChangeText={typeCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={SIGNUP_CODE_MAX} onSubmitEditing={verify} caretHidden selectionColor="transparent" style={styles.input} />
+        <TextInput ref={codeField} inputAccessoryViewID={Platform.OS === "ios" ? "verify-code-done" : undefined} testID="verification-code-input" accessibilityLabel={m.verify.codeLabel} editable={!busy && !resending} defaultValue={code} onChangeText={typeCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={SIGNUP_CODE_MAX + 4} onSubmitEditing={verify} caretHidden selectionColor="transparent" style={styles.input} />
       </View>
       {/* The number pad has no Return key on iPhone. */}
       <DoneBar id="verify-code-done" />

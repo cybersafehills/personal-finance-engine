@@ -45,7 +45,7 @@ function PlainVerifyEmail() {
         keyboardType="number-pad"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
-        maxLength={SIGNUP_CODE_MAX}
+        maxLength={SIGNUP_CODE_MAX + 4}
         returnKeyType="go"
         onSubmitEditing={verify}
         error={problem ?? undefined}

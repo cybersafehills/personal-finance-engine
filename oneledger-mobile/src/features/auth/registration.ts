@@ -59,6 +59,7 @@ export function codeErrorMessage(error: { code?: string; message: string }): str
 }
 
 /** The digits of what was typed or pasted, cut to the longest code. */
+/** Digits only, cut to length here: the fields allow a few more characters so a pasted "1234 5678" or "1234-5678" keeps every digit. */
 export const cleanCode = (text: string): string => text.replace(/\D/g, "").slice(0, SIGNUP_CODE_MAX);
 
 /** An authenticator code: digits only, at most six, so a pasted "123 456" or a repeated autofill stays one code. */

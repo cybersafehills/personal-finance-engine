@@ -93,6 +93,17 @@ test("a real refusal signs out, with no error screen", async () => {
   expect(kept()).toBe(false);
 });
 
+test("a session the server ended while the app was closed leaves nothing of that person behind", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const tidy = jest.spyOn(require("../offline-data") as typeof import("../offline-data"), "removeAfterServerSignOut").mockResolvedValue(undefined);
+  store(session());
+  network.mockImplementation(async () => reply(400, '{"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token"}'));
+  await start();
+  await pass(100);
+  expect(ctx.session).toBeNull();
+  expect(tidy.mock.calls).toEqual([["u1"]]);
+});
+
 test.each([[429, '{"msg":"slow down"}', "application/json"], [403, "<html>Wi-Fi sign-in</html>", "text/html"]])(
   "a %s that isn't a refusal keeps the person signed in", async (status, body, type) => {
     store(session());
