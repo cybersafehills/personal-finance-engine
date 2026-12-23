@@ -105,6 +105,16 @@
       "permanent": false
     },
     {
+      "source": "/guides",
+      "destination": "https://app.oneledger.me/guides",
+      "permanent": false
+    },
+    {
+      "source": "/guides/:path*",
+      "destination": "https://app.oneledger.me/guides/:path*",
+      "permanent": false
+    },
+    {
       "source": "/inbox",
       "destination": "https://app.oneledger.me/inbox",
       "permanent": false

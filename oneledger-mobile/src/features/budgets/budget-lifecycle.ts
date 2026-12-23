@@ -1,6 +1,8 @@
 import { Platform } from "react-native";
 
+import { readAmount } from "../../../../web/shared/amount-input";
 import { completePages, CURRENCY_SCALE, isCurrency, type Currency } from "../../../../web/shared/financial";
+import { amountRefusal } from "@/lib/amount-input";
 import { deviceStore } from "@/lib/device-store";
 import { allocationPercentages, type AllocationFields, type Percentages } from "./allocation-editor";
 import { budgetSession, type BudgetScope } from "./budget-session";
@@ -43,11 +45,9 @@ export function parseBudgetInput(input: BudgetInput): { draft: Draft } | { error
   if (!isDate(input.start) || !isDate(input.end) || input.end <= input.start) {
     return { error: words.datesInvalid };
   }
-  const match = /^(\d{1,16})(?:\.(\d{1,2}))?$/.exec(input.income.trim());
-  const scale = CURRENCY_SCALE[input.currency];
-  const fraction = match?.[2] ?? "";
-  if (!match || fraction.length > scale) return { error: words.incomeInvalid(input.currency) };
-  const income = BigInt(match[1] + fraction.padEnd(scale, "0"));
+  const typed = readAmount(input.income, CURRENCY_SCALE[input.currency]);
+  if (!typed.ok) return { error: amountRefusal(input.income, input.currency, words.incomeInvalid(input.currency)) };
+  const income = typed.minor;
   const annualMultiplier = { monthly: 12n, weekly: 52n, biweekly: 26n, semimonthly: 24n, annual: 1n }[input.frequency];
   if (income * annualMultiplier > BigInt(Number.MAX_SAFE_INTEGER)) return { error: words.incomeTooLarge };
   const percentages = allocationPercentages(input.allocation);

@@ -1,0 +1,37 @@
+WHAT IT IS
+OneLedger is a record keeper for personal and small-business money. It is not a bank, wallet or payment service. It holds no funds, moves no money, and offers no loans, trading or investments.
+
+SELLER
+The seller is [SELLER NAME], an individual developer account. The service is operated by CyberSafeHills & Partners Ltd, named in the Terms and Privacy Policy. [RELATIONSHIP OF SELLER TO COMPANY]
+
+SIGN IN
+On the first screen tap "I already have an account". Use the email and password in the sign-in fields. No code is needed. Skip any guide with "Not now". The data is invented. The account has two Spaces, Demo Personal and Demo Business, both on the Free plan.
+
+SUBSCRIPTIONS
+Please buy only in these two Spaces: test purchases are switched on for them alone.
+1. Demo Personal: More > Settings > Plan & billing. Choose Personal or Personal Plus, monthly or yearly, then Subscribe.
+2. Demo Business: switch Space, open the same screen, choose Business.
+One Apple Account holds one OneLedger plan at a time. If you bought a plan in Demo Personal, use another sandbox account for Business, or cancel and let the first plan end.
+Restore purchases and Manage are on the same screen. A 7-day free trial shows if the Apple Account is eligible. Free has one wallet and no budgets or savings goals; after buying, create a budget in Plan and a goal in More > Goals.
+
+PAYMENTS
+The app can prepare a mobile money (USSD) code and open the iPhone dialler. The user completes or cancels it with their own operator. OneLedger never asks for a PIN and does not mark a payment as made because the dialler opened. Codes work only on Rwandan networks.
+
+MESSAGE CAPTURE (OPTIONAL)
+iOS does not let the app read messages. In More > Automatic Tracking the user can add our Apple Shortcut and a Messages automation. It sends the text of messages containing "RWF" to the user's OneLedger account. MTN MoMo messages become records; unrecognised messages are refused and not stored. It needs a Rwandan MTN number, so it cannot be fully tested elsewhere. All else works without it.
+
+WIDGETS, CONTROLS, SIRI
+- OneLedger actions widget, 4 controls, 4 icon actions and 10 Siri/Shortcuts phrases open a screen in the app. They show no amounts and never pay.
+- Left to spend widget shows what remains of a budget. It is off until turned on in Settings > Left to spend, needs a budget (paid plan), and hides the amount while the iPhone is locked.
+
+ALERTS
+Optional. Asked for only when the user turns them on.
+
+ACCOUNT DELETION
+More > Settings > Delete account, then hold "Schedule deletion". It happens after 30 days and can be cancelled until then. Apple subscriptions must be cancelled with Apple; the screen says so.
+
+OFF IN THIS VERSION
+[CONFIRM EACH: AI assessment, AI reading of bills, credit packs, sponsored offers]
+
+CONTACT
+[NAME, PHONE WITH +COUNTRY CODE, EMAIL WATCHED DURING REVIEW]

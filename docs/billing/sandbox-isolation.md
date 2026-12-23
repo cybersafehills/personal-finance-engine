@@ -22,6 +22,7 @@ event for a real intent changed a real Space's plan. Fixed in the database, the 
 | 13 (Phase 4) | **Independent database switch**: `subscription_provider_controls.allow_sandbox` is false by default. Sandbox events are refused (`sandbox_disabled`) unless it is on, even for an allowlisted Space. So there are two database controls plus the environment flag, not one | DB |
 | 14 (Phase 4) | A Space with **any production subscription history cannot be added** to the allowlist (`space_has_production_billing`) | DB trigger |
 | 15 (Phase 4) | Every allowlist add and remove writes a masked `billing_audit_log` row; the console can read the allowlist (read-only, audited) | DB, `console_billing_sandbox_spaces` |
+| 16 (Build 4) | **Credit packs**: a sandbox purchase gives credits only to a test account, meaning a person who owns a Space on `billing_sandbox_spaces` and is in no Space that is not on it. Otherwise `sandbox_disabled`, with no credits and no record (`20270412000100`) | DB (`credit_purchase_grant`) |
 
 ## App Review note
 

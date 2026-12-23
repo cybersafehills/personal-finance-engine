@@ -30,6 +30,8 @@ export type StoreOffer = {
 export interface BillingProvider {
   /** True only when products loaded and the server accepts this store's purchases. */
   ready(): boolean;
+  /** True when the server accepts this store's payments, even if no product loaded. Left out, it follows ready(). */
+  canRestore?(): boolean;
   offer(selection: PlanSelection): StoreOffer | null;
   purchase(selection: PlanSelection, spaceId: string): Promise<PurchaseResult>;
   restore(): Promise<{ message: string; restored: boolean }>;
@@ -50,6 +52,9 @@ export const billingVersion = (): number => version;
 /** No provider, or one that cannot sell, means no plan screens. A UI flag can never enable payment. */
 export function billingAvailable(): boolean { return provider?.ready() ?? false; }
 
+/** Restoring needs the server, not the product list, so it stays when the App Store returns nothing to buy. */
+export function restoreAvailable(): boolean { return provider?.canRestore?.() ?? billingAvailable(); }
+
 /** Null when this plan and period can't be bought here; the app then shows no price and no button. */
 export function storeOffer(selection: PlanSelection): StoreOffer | null { return billingAvailable() ? provider!.offer(selection) : null; }
 
@@ -60,7 +65,7 @@ export async function purchasePlan(selection: PlanSelection, spaceId: string | n
 }
 
 export async function restorePurchases(): Promise<{ message: string; restored: boolean }> {
-  if (!provider || !billingAvailable()) return { message: getMessages().paid.store.restoreUnavailable, restored: false };
+  if (!provider || !restoreAvailable()) return { message: getMessages().paid.store.restoreUnavailable, restored: false };
   return provider.restore();
 }
 

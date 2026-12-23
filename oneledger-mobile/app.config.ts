@@ -28,6 +28,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...(config as ExpoConfig),
     plugins,
     ...(systemActions ? {
+      // One French InfoPlist file: the permission texts plus the icon menu's titles.
+      locales: { ...config.locales, fr: { ios: { ...require("./locales/fr.json").ios, ...require("./plugins/ios-actions-strings.cjs").quickActionsFr() } } },
       extra: {
         ...config.extra,
         iosSystemActions: true,

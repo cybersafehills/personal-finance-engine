@@ -7,6 +7,9 @@
     "orientation": "portrait",
     "icon": "./assets/branding/ios-app-icon-1024.png",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "fr": "./locales/fr.json"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "me.oneledger.app",

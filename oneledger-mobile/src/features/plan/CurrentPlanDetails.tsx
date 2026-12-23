@@ -6,7 +6,7 @@ import { useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { COUNT_LABELS, PRICING_POLICY, publicPlanForStored, shownCosts } from "../../../../web/shared/pricing-policy";
 import { creditsLeft, planCreditUses, planMonthlyCredits, type SpaceCreditStatus } from "./credit-balance";
-import { planInclusions } from "./inclusions";
+import { NOT_OFFERED_USES, planInclusions, WEB_ONLY_LIMITS, WEB_ONLY_USES } from "./inclusions";
 import { fullDateTime } from "./words";
 
 // Which limit each inclusion line already gives, by its icon.
@@ -19,13 +19,13 @@ export function CurrentPlanDetails({ stored, credits }: { stored: string; credit
   const words = useMessages().paid;
   const w = words.allowances;
   const plan = publicPlanForStored(stored);
-  const uses = planCreditUses(plan);
+  const uses = planCreditUses(plan).filter(kind => !NOT_OFFERED_USES.has(kind));
   const { costs, aiLimit } = shownCosts(credits);
   const left = creditsLeft(credits);
   // One row per thing credits buy, with what one costs.
   const prices = uses.flatMap(kind => kind === "statements"
     ? [{ label: w.kinds.statements, cost: costs.statements }, { label: w.detailedStatements, cost: costs.statements_detailed }]
-    : [{ label: w.kinds[kind], cost: costs[kind] }]);
+    : [{ label: WEB_ONLY_USES.has(kind) ? w.onTheWeb(w.kinds[kind]) : w.kinds[kind], cost: costs[kind] }]);
   const included = planInclusions(plan).filter(item => item.icon !== "zap");
   const stated = new Set(included.flatMap(item => STATED_BY[item.icon] ?? []));
   const limits = (Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).filter(kind => PRICING_POLICY[plan].counts[kind] !== 0 && !stated.has(kind));
@@ -58,7 +58,7 @@ export function CurrentPlanDetails({ stored, credits }: { stored: string; credit
       {heading(w.limitsTitle)}
       <View style={styles.card}>
         {limits.map((kind, i) => <View key={kind} accessible style={[styles.row, i > 0 && styles.divided]}>
-          <Text variant="label" style={styles.grow}>{w.limits[kind]}</Text><Text variant="label" color="textSecondary" tabular>{PRICING_POLICY[plan].counts[kind] ?? words.compare.values.Unlimited}</Text>
+          <Text variant="label" style={styles.grow}>{WEB_ONLY_LIMITS.has(kind) ? w.onTheWeb(w.limits[kind]) : w.limits[kind]}</Text><Text variant="label" color="textSecondary" tabular>{PRICING_POLICY[plan].counts[kind] ?? words.compare.values.Unlimited}</Text>
         </View>)}
       </View>
     </View>

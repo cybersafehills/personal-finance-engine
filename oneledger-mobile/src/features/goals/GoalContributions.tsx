@@ -6,6 +6,7 @@ import { amountText } from "@/features/bills/server-words";
 import { Button, Text, TextField } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
+import { amountKeyboard, amountReading, amountRefusal } from "@/lib/amount-input";
 import { kigaliDateKey } from "@/lib/kigali-time";
 import { getNewId } from "@/offline/ids";
 import { space } from "@/theme/tokens";
@@ -75,7 +76,7 @@ export function GoalContributions({ goal, workspaceId, userId, canContribute, ca
     if (!request) {
       const minor = contributionMinor(amount, goal.currency);
       if (minor === null) {
-        setMessage(words.amountInvalid(goal.currency));
+        setMessage(amountRefusal(amount, goal.currency, words.amountInvalid(goal.currency)));
         return;
       }
       if (!validDate(date)) {
@@ -147,7 +148,8 @@ export function GoalContributions({ goal, workspaceId, userId, canContribute, ca
           ) : (
             <>
               <TextField label={words.amountLabel(goal.currency)} value={amount} onChangeText={setAmount}
-                keyboardType="decimal-pad" editable={status === "idle"} secureTextEntry={fullPrivacy} />
+                keyboardType={amountKeyboard(goal.currency)} editable={status === "idle"} secureTextEntry={fullPrivacy}
+                help={fullPrivacy ? undefined : amountReading(amount, goal.currency)} />
               <TextField label={words.contributionDate} value={date} onChangeText={setDate}
                 keyboardType="numbers-and-punctuation" editable={status === "idle"} maxLength={10} />
             </>

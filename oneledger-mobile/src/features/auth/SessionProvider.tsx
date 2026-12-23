@@ -14,9 +14,11 @@ import { getLocale } from "@/i18n/store";
 import { signInWithPassword } from "@/api/mobile-api";
 import { config } from "@/lib/config";
 import { clearPendingSignup, savePendingSignup } from "./pending-signup";
-import { cleanCode, codeErrorMessage, registrationErrorMessage, SIGNUP_CODE_LENGTH, validateRegistration } from "./registration";
+import { cleanCode, codeErrorMessage, isSignupCode, registrationErrorMessage, validateRegistration } from "./registration";
 import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
+import { clearStoredSession, leftoverRemoved, OFFLINE_START_WAIT_MS, readStoredSession, storedMfaRequired } from "./stored-session";
+import { confirmLosing, removeAfterServerSignOut, removeOfflineData, unsentEntries } from "./offline-data";
 import { clearLocalUserState } from "./sign-out-cleanup";
 import { disablePush } from "@/features/push/push";
 import { withTimeout } from "@/lib/with-timeout";
@@ -35,6 +37,8 @@ type SessionContextValue = {
   startupError: string | null;
   retrySession(): void;
   session: Session | null;
+  /** Opened with the session kept on this phone, because the server could not be reached. */
+  openedOffline: boolean;
   /** Signed in, but a second factor is enrolled and not yet verified. */
   mfaRequired: boolean;
   signIn(email: string, password: string): Promise<ActionResult>;
@@ -70,7 +74,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [mfaRequired, setMfaRequired] = useState(false);
   const [startupError, setStartupError] = useState<string | null>(null);
+  const [openedOffline, setOpenedOffline] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
+
+  // Whose data is on this phone, for the clean-up when the session ends.
+  const userRef = useRef<string | null>(null);
+  useEffect(() => { if (session) userRef.current = session.user.id; }, [session]);
 
   // After Sign out, only a new sign-in may bring a session. Ending the old one can outlast the
   // time sign-out waits for it, and a late token refresh would otherwise show the account again.
@@ -102,13 +111,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let restored = false;
 
     void (async () => {
+      const stored = await readStoredSession(client);
+      // A reinstall: the last person's saved codes and drafts are in the Keychain too.
+      if (restoreAttempt === 0 && (await leftoverRemoved())) await clearLocalUserState();
       try {
         const result = await withTimeout(async () => {
           const { data, error } = await client.auth.getSession();
           if (error) throw error;
           const required = data.session ? await readMfaRequired() : false;
           return { session: data.session, required };
-        });
+        }, stored ? OFFLINE_START_WAIT_MS : undefined);
         if (!active) return;
         // Publish only after assurance has been checked. A failed check must
         // never make the signed-in area available, even via an auth event.
@@ -116,9 +128,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setMfaRequired(result.required);
         setSession(result.session);
       } catch {
+        // No answer in time, or a refusal. The client removes a refused session from this phone and
+        // keeps any other, so what is stored now tells the two apart.
+        const kept = stored ? await readStoredSession(client) : null;
         if (!active) return;
+        try {
+          if (kept) {
+            const required = storedMfaRequired(kept);
+            // The client goes on refreshing; its answer arrives through the listener below.
+            restored = true;
+            setMfaRequired(required);
+            setOpenedOffline(true);
+            setSession(kept);
+            return;
+          }
+        } catch {
+          // Its level can't be told: stay closed.
+        }
         setSession(null);
-        setStartupError(getMessages().account.session.restoreFailed);
+        if (stored && !kept) {
+          restored = true;
+          setMfaRequired(false);
+          await clearLocalUserState();
+          await removeAfterServerSignOut(stored.user.id);
+        } else {
+          setStartupError(getMessages().account.session.restoreFailed);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -128,11 +163,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       (event, next) => {
         if (!active || !restored) return;
         if (next && signedOut.current) return;
+        // The client's own first look, found empty only because it had no connection.
+        if (event === "INITIAL_SESSION" && !next) return;
+        setOpenedOffline(false);
         setSession(next);
         if (event === "SIGNED_OUT") {
           setMfaRequired(false);
           // Also reached when the server ends the session (no sign-out tap).
           void clearLocalUserState();
+          if (!signedOut.current && userRef.current) void removeAfterServerSignOut(userRef.current);
+          userRef.current = null;
         }
       },
     );
@@ -185,10 +225,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       options: { data: { locale: getLocale() }, ...(config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : {}) },
     }), (created) => !!created.data.session);
     if (error) return { ok: false, message: registrationErrorMessage(error.message) };
-    // An address that already has an account comes back as a user with no identities, and no email is sent.
-    if (data.user && (data.user.identities?.length ?? 1) === 0) {
-      return { ok: false, message: getMessages().account.session.taken };
-    }
+    // An address that already has an account comes back the same way, and no email is sent. It gets the
+    // same answer, as on the web: saying so would tell anyone who has an account. The code screen
+    // tells everybody what to do when no email comes.
     if (data.session) return { ok: true, needsCode: false };
     await savePendingSignup(checked.email);
     return { ok: true, needsCode: true };
@@ -197,7 +236,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const verifySignupCode = useCallback(async (email: string, code: string): Promise<ActionResult> => {
     if (!supabase) return notConfigured();
     const token = cleanCode(code);
-    if (token.length !== SIGNUP_CODE_LENGTH) return { ok: false, message: getMessages().account.session.codeLength(SIGNUP_CODE_LENGTH) };
+    if (!isSignupCode(token)) return { ok: false, message: getMessages().account.session.wholeCode };
     const client = supabase;
     const { error } = await expectSession(() => client.auth.verifyOtp({ type: "email", email, token }), (verified) => !verified.error);
     if (error) {
@@ -262,6 +301,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Entries still waiting to be sent exist only here. Leaving would lose them, so ask first.
+    const userId = userRef.current;
+    const unsent = userId ? await withTimeout(() => unsentEntries(userId), SIGN_OUT_STEP_TIMEOUT_MS).catch(() => null) : null;
+    if (unsent && !(await confirmLosing(unsent))) return;
     signedOut.current = true;
     try {
       // While still signed in: stop pushes to this phone for this account.
@@ -270,16 +313,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Local scope: ends this device's session only, like the web's sign out.
       await withTimeout(async () => { await supabase?.auth.signOut({ scope: "local" }); }, SIGN_OUT_STEP_TIMEOUT_MS).catch(() => undefined);
     } finally {
-      // Whatever happened above, this phone stops showing the account.
+      // Whatever happened above, this phone stops showing the account. Without a connection the
+      // client keeps its session, which would sign the person back in at the next launch.
+      if (supabase) await clearStoredSession(supabase).catch(() => undefined);
       await clearLocalUserState();
       setSession(null);
+      setOpenedOffline(false);
       setMfaRequired(false);
+      userRef.current = null;
     }
+    // After the app has let go of it. Not counted means not agreed to: then it stays, encrypted.
+    if (userId && unsent !== null) await removeOfflineData(userId, unsent);
   }, []);
 
   const value = useMemo(
-    () => ({ loading, startupError, retrySession, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut }),
-    [loading, startupError, retrySession, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut],
+    () => ({ loading, startupError, retrySession, session, openedOffline, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut }),
+    [loading, startupError, retrySession, session, openedOffline, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut],
   );
 
   return (

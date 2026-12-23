@@ -57,6 +57,7 @@ export function Donut({ slices, total }: { slices: { amount: bigint; color: stri
         return <Circle key={i} cx={63} cy={63} r={49} fill="none" stroke={p.color} strokeWidth={17} strokeDasharray={`${length} ${c - length}`} strokeDashoffset={-start} rotation={-90} origin="63,63" />;
       })}
     </Svg>
-    {total}
+    {/* 72 wide: the hole is 81 across, so the centre text shrinks to fit and never sits on the ring. */}
+    <View style={{ width: 72, alignItems: "stretch" }}>{total}</View>
   </View>;
 }

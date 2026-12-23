@@ -4,8 +4,8 @@ import { loadPayAgainOffer, preparePayAgain, resolvePayAgainOffer } from "../con
 
 const mockConfig = jest.fn();
 const mockAccounts = jest.fn();
-let mockRow: { data: unknown; error: unknown } = { data: null, error: null };
-let mockMembership: { data: unknown; error: unknown } = { data: { role: "owner" }, error: null };
+let mockRow: { data: unknown; error: unknown; status?: number } = { data: null, error: null };
+let mockMembership: { data: unknown; error: unknown; status?: number } = { data: { role: "owner" }, error: null };
 let mockSessionUser: string | null = "me";
 
 jest.mock("@/api/mobile-api", () => ({ fetchPayConfig: () => mockConfig() }));
@@ -93,15 +93,32 @@ describe("loadPayAgainOffer", () => {
     expect(mockConfig).not.toHaveBeenCalled();
   });
 
-  it("hides when assisted pay is off, or when the config can't be read", async () => {
+  it("hides when assisted pay is off, or the server says Pay is not available", async () => {
     mockConfig.mockResolvedValue({ ok: true, pay: true, assistedPay: false });
     expect(await loadPayAgainOffer(txn())).toBeNull();
     mockConfig.mockResolvedValue({ ok: true, pay: false, assistedPay: true });
     expect(await loadPayAgainOffer(txn())).toBeNull();
     mockConfig.mockResolvedValue({ ok: false, reason: "unavailable", message: "x" });
     expect(await loadPayAgainOffer(txn())).toBeNull();
-    mockConfig.mockRejectedValue(new Error("offline"));
-    expect(await loadPayAgainOffer(txn())).toBeNull();
+  });
+
+  it("says it could not find out when the server can't be reached, while the transaction page just hides its button", async () => {
+    const unreachable: (() => void)[] = [
+      () => mockConfig.mockResolvedValue({ ok: false, reason: "error", message: "x" }),
+      () => mockConfig.mockRejectedValue(new Error("offline")),
+      () => mockAccounts.mockRejectedValue(new Error("accounts unavailable")),
+      () => { mockRow = { data: null, error: { message: "TypeError: Network request failed" }, status: 0 }; },
+      () => { mockMembership = { data: null, error: { message: "TypeError: Network request failed" }, status: 0 }; },
+    ];
+    for (const fail of unreachable) {
+      mockConfig.mockResolvedValue({ ok: true, pay: true, assistedPay: true });
+      mockAccounts.mockResolvedValue([acct()]);
+      mockRow = row();
+      mockMembership = { data: { role: "owner" }, error: null };
+      fail();
+      await expect(loadPayAgainOffer(txn())).rejects.toThrow();
+      expect(await preparePayAgain("t1")).toBeNull();
+    }
   });
 
   it("hides for a transaction in a shared Space (the draft would land in the personal one)", async () => {
@@ -171,7 +188,7 @@ describe("loadPayAgainOffer", () => {
 
   it("hides on any failure rather than throwing into the detail screen", async () => {
     mockAccounts.mockRejectedValue(new Error("boom"));
-    expect(await loadPayAgainOffer(txn())).toBeNull();
+    expect(resolvePayAgainOffer(txn(), await preparePayAgain("t1"))).toBeNull();
   });
 
   describe("the Space the server will create the draft in (the active one)", () => {

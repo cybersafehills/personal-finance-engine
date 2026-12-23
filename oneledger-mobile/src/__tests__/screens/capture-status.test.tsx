@@ -1,4 +1,4 @@
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import Capture from "@/app/(app)/capture";
@@ -81,8 +81,19 @@ describe("Automatic Tracking screen", () => {
 
   it("explains when the device cannot record automatically", async () => {
     flags.supported = false;
+    const platform = jest.replaceProperty(Platform, "OS", "android");
     await render(<Capture />);
     expect(await screen.findByText("Not available on this device")).toBeTruthy();
+    platform.restore();
+  });
+
+  it("takes an iPhone to its own tracking page instead of calling the screen Android-only", async () => {
+    flags.supported = false;
+    const platform = jest.replaceProperty(Platform, "OS", "ios");
+    await render(<Capture />);
+    expect(screen.getByText("Redirect to /shortcuts")).toBeTruthy();
+    expect(screen.queryByText(/Android phones/)).toBeNull();
+    platform.restore();
   });
 
   it("sends a test and shows the result", async () => {

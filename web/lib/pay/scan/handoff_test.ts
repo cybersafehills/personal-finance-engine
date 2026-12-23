@@ -12,6 +12,8 @@ import {
 Deno.test("parseUserAmount: RWF (0-decimal) - whole numbers only", () => {
   assertEquals(parseUserAmount("5000", "RWF"), { ok: true, minor: 5000 });
   assertEquals(parseUserAmount("1,500,000", "RWF"), { ok: true, minor: 1500000 });
+  assertEquals(parseUserAmount("5.000", "RWF"), { ok: true, minor: 5000 });
+  assertEquals((parseUserAmount("12,50", "RWF") as { reason: string }).reason, "too_precise");
   assertEquals((parseUserAmount("12.50", "RWF") as { reason: string }).reason, "too_precise");
 });
 

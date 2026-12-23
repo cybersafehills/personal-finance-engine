@@ -1,3 +1,4 @@
+import { setLocale } from "@/i18n";
 import { asOfText, balanceText, parseBalanceInput, reasonText, STATUS_LABEL, STATUS_MEANING } from "../display";
 import { parseWalletsResponse } from "../parse";
 
@@ -64,9 +65,18 @@ describe("parseBalanceInput", () => {
     expect(parseBalanceInput("12.5", 2)).toBe(BigInt(1250));
     expect(parseBalanceInput("0", 0)).toBe(BigInt(0));
   });
+  it.each(["en", "fr"] as const)("reads a comma or a dot the same way in %s", (locale) => {
+    setLocale(locale, { persist: false });
+    expect(parseBalanceInput("12,50", 2)).toBe(1250n);
+    expect(parseBalanceInput("12.50", 2)).toBe(1250n);
+    expect(parseBalanceInput("12,50", 0)).toBeNull(); // never 1,250 francs
+    expect(parseBalanceInput("5.000", 0)).toBe(5000n);
+    expect(parseBalanceInput("5,000", 2)).toBeNull(); // five thousand, or five?
+    setLocale("en", { persist: false });
+  });
   it("never silently rounds a balance, and rejects junk", () => {
     expect(parseBalanceInput("10.5", 0)).toBeNull(); // would drop a real fraction
-    expect(parseBalanceInput("10.0", 0)).toBe(BigInt(10)); // trailing zeros are harmless
+    expect(parseBalanceInput("10.0", 0)).toBeNull(); // francs have no decimals, not even zeros
     expect(parseBalanceInput("1.005", 2)).toBeNull();
     for (const bad of ["", "abc", "-5", "1e3", "1.2.3"]) expect(parseBalanceInput(bad, 0)).toBeNull();
   });

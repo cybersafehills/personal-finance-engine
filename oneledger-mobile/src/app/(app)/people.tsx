@@ -91,6 +91,7 @@ export default function People() {
               }
             />
           ))}
+          <ListRow icon="edit-2" label={t.manageSaved} onPress={() => router.push("/recipients")} />
         </ListGroup>
       ) : null}
 

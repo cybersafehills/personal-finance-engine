@@ -5,6 +5,7 @@
 
 import type { BalanceReason, BalanceStatus } from "../balance-status.ts";
 import { isSupportedCurrency, minorUnitsPerMajor } from "../money.ts";
+import { typedAmount } from "../typed-amount.ts";
 
 export const STATUS_LABEL: Record<BalanceStatus, string> = {
   confirmed: "Reported by message",
@@ -82,24 +83,15 @@ export function parseBalanceInput(
   const per = minorUnitsPerMajor(currency);
   const decimals = per.toString().length - 1;
   const example = decimals === 0 ? "78,900" : "78,900.50";
-  const invalid: ParsedBalance = {
-    ok: false,
-    error: decimals === 0
-      ? `Enter a whole number, like ${example}.`
-      : `Enter an amount, like ${example}.`,
-  };
-  const cleaned = text.replace(/[,\s]/g, "");
-  const m = /^(\d+)(?:\.(\d+))?$/.exec(cleaned);
-  if (!m) return invalid;
-  const frac = m[2] ?? "";
-  if (frac.length > decimals && /[1-9]/.test(frac.slice(decimals))) {
-    return invalid;
-  }
-  const digits = m[1] + frac.padEnd(decimals, "0").slice(0, decimals);
-  if (digits.replace(/^0+/, "").length > MAX_MINOR_DIGITS) {
+  const invalid = decimals === 0
+    ? `Enter a whole number, like ${example}.`
+    : `Enter an amount, like ${example}.`;
+  const typed = typedAmount(text, currency, invalid);
+  if (!typed.ok) return typed;
+  if (typed.minor.toString().length > MAX_MINOR_DIGITS) {
     return { ok: false, error: "That amount is too large." };
   }
-  return { ok: true, amountMinor: BigInt(digits) };
+  return { ok: true, amountMinor: typed.minor };
 }
 
 export type WalletForTotal = {

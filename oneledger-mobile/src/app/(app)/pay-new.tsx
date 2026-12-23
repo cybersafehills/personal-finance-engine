@@ -47,7 +47,8 @@ import { BalanceIsland } from "@/features/pay/BalanceIsland";
 import { createKeyTracker } from "@/features/pay/key";
 import { type PayKind } from "@/features/pay/new-form";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
-import { cleanAmountText, formatRwf, localizeAmount } from "@/lib/money";
+import { readWholeRwf } from "@/lib/amount-input";
+import { formatRwf, localizeAmount } from "@/lib/money";
 import {
   createTrustedRecipient,
   getTrustedRecipients,
@@ -63,15 +64,7 @@ import { PressableScale } from "@/components/ds/PressableScale";
 import { useMessages } from "@/i18n/messages";
 import { serverText } from "@/features/pay/server-text";
 
-const MAX_RWF = 999_999_999;
 const PRESETS = [500, 1000, 2000, 5000, 10000];
-
-function parseAmountRwf(text: string): number | null {
-  const cleaned = cleanAmountText(text);
-  if (!/^\d{1,9}$/.test(cleaned)) return null;
-  const n = Number(cleaned);
-  return n > 0 && n <= MAX_RWF ? n : null;
-}
 
 // The Pay screen: choose what the payment is for, dial the number and amount on the
 // pad, and tap Pay once. That tap prepares the payment and opens the phone's dialer
@@ -272,7 +265,7 @@ export default function PayNew() {
   // Airtel has no verified eKash code carrying the receiver and amount, so its menu is opened instead.
   const airtelMenu = overEkash && receiver.via === "airtel";
   const kind: PayKind = receiver.kind === "merchant" || receiver.kind === "needs_mtn" ? "pay_merchant" : "pay_person";
-  const overLimit = overEkash && (parseAmountRwf(amountText) ?? 0) > EKASH_LIMIT_RWF;
+  const overLimit = overEkash && (readWholeRwf(amountText) ?? 0) > EKASH_LIMIT_RWF;
   // eKash pays a wallet or a bank account; letters in an account ID need the phone's keyboard.
   // The phone-like merchant code and amount already checked once.
   const [checkedShort, setCheckedShort] = useState<string | null>(null);
@@ -286,7 +279,7 @@ export default function PayNew() {
   // Bumped on return to this screen, so a changed Save On setting is asked about again.
   const [offerRevision, setOfferRevision] = useState(0);
   useFocusEffect(useCallback(() => { setOfferRevision((v) => v + 1); }, [setOfferRevision]));
-  const typedAmount = parseAmountRwf(amountText);
+  const typedAmount = readWholeRwf(amountText);
   const offerKey =
     splitsOn && kind === "pay_person" && receiver.kind === "momo" && typedAmount !== null ? JSON.stringify([chosenId, receiver.msisdn, typedAmount, offerRevision]) : null;
   const offer = offerKey !== null && offerFor?.key === offerKey ? offerFor.offer : null;
@@ -387,7 +380,9 @@ export default function PayNew() {
   function type(digit: string) {
     setMessage(null);
     if ((active === "amount" || (minimal && step === "amount")) && !ussd) {
-      const amountNext = amountText === "" && digit === "0" ? "" : (amountText.replace(/\D/g, "") + digit).slice(0, 9);
+      // A pasted "5.000" goes on as 5000; one that can't be read ("12.50") starts again, never as 1250.
+      const amountDigits = /^\d*$/.test(amountText) ? amountText : String(readWholeRwf(amountText) ?? "");
+      const amountNext = amountText === "" && digit === "0" ? "" : (amountDigits + digit).slice(0, 9);
       setAmountText(amountNext);
       setTypedAmountText(amountNext);
       return;
@@ -446,7 +441,7 @@ export default function PayNew() {
     setMessage(null);
     const recipient = readyRecipient();
     if (!recipient.ok) return setMessage(recipient.message);
-    const amount = parseAmountRwf(amountText);
+    const amount = readWholeRwf(amountText);
     if (amount === null) return setMessage(m.common.enterWholeAmount);
     if (!chosenId) return setMessage(m.newPayment.chooseAccount);
     if (saveContact && !name.trim()) return setMessage(m.newPayment.nameToSave);
@@ -491,13 +486,13 @@ export default function PayNew() {
   // rewritten: anything that isn't a Rwandan mobile is used exactly as an account ID.
   const ekashPhone = receiver.kind === "ekash_wallet" ? receiver.msisdn : null;
   const ekashReceiver = receiver.kind === "ekash_wallet" ? receiver.local : receiver.kind === "ekash_account" ? receiver.account : null;
-  const ekashCode = overEkash && ekashReceiver && !overLimit && parseAmountRwf(amountText) !== null ? buildEkashCode(ekashReceiver, String(parseAmountRwf(amountText))) : null;
+  const ekashCode = overEkash && ekashReceiver && !overLimit && readWholeRwf(amountText) !== null ? buildEkashCode(ekashReceiver, String(readWholeRwf(amountText))) : null;
 
   async function openAirtelMenu() {
     if (inFlight.current) return;
     setMessage(null);
     const to = receiver.kind === "ekash_wallet" ? receiver.local : receiver.kind === "ekash_account" ? receiver.account : null;
-    const typed = parseAmountRwf(amountText);
+    const typed = readWholeRwf(amountText);
     if (!to) return setMessage(receiverProblem(receiver) ?? m.newPayment.checkNumber);
     if (overLimit) return setMessage(m.newPayment.ekashLimit);
     if (typed === null) return setMessage(m.common.enterWholeAmount);
@@ -611,7 +606,7 @@ export default function PayNew() {
     setMessage(null);
     const recipient = readyRecipient();
     if (!recipient.ok) return setMessage(recipient.message);
-    const amount = parseAmountRwf(amountText);
+    const amount = readWholeRwf(amountText);
     if (amount === null) return setMessage(m.common.enterWholeAmount);
     if (!chosenId) return setMessage(m.newPayment.chooseAccount);
     if (saveContact && !name.trim()) return setMessage(m.newPayment.nameToSave);
@@ -650,7 +645,7 @@ export default function PayNew() {
   const digits = (t: string) => t.replace(/\D/g, "");
   const fromLink = (!!linkNumber && digits(recipientText) === digits(linkNumber)) || (!!linkName && name.trim() === linkName.trim());
 
-  const amount = parseAmountRwf(amountText);
+  const amount = readWholeRwf(amountText);
   // What the box can be read as instead, when the same digits allow it.
   const other = (receiver.kind === "merchant" || receiver.kind === "ekash_account") ? receiver.canBe[0] : undefined;
   const note = ussd ? null

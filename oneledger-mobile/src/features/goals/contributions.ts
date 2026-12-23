@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { Platform } from "react-native";
 
+import { readAmount } from "../../../../web/shared/amount-input";
 import { CURRENCY_SCALE } from "../../../../web/shared/financial";
 import { supabase } from "@/api/supabase";
 import { selectedWorkspaceId } from "@/features/spaces/selected-space";
@@ -9,11 +10,8 @@ import { deviceStore } from "@/lib/device-store";
 import type { Currency } from "./types";
 
 export function contributionMinor(input: string, currency: Currency): bigint | null {
-  const parts = /^(\d+)(?:\.(\d+))?$/.exec(input.trim());
-  const scale = CURRENCY_SCALE[currency];
-  if (!parts || (parts[2]?.length ?? 0) > scale || parts[1].length > 16) return null;
-  const amount = BigInt(parts[1] + (parts[2] ?? "").padEnd(scale, "0"));
-  return amount > 0n && amount <= BigInt(Number.MAX_SAFE_INTEGER) ? amount : null;
+  const read = readAmount(input, CURRENCY_SCALE[currency]);
+  return read.ok && read.minor > 0n && read.minor <= BigInt(Number.MAX_SAFE_INTEGER) ? read.minor : null;
 }
 
 export type ContributionRequest = {

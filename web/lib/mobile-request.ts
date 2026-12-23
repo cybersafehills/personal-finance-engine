@@ -13,6 +13,7 @@ import {
   tokenIsFresh,
   workspaceIdFromHeader,
 } from "./mobile-api";
+import { clientIp } from "./client-ip";
 import { getActiveWorkspaceId } from "./queries";
 import { runWithMobileSession } from "./mobile-session-context";
 
@@ -89,8 +90,7 @@ async function authenticate(
     return fail({ ok: false, error: "not_found" }, 404);
   }
 
-  const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0]
-    .trim() || "unknown";
+  const ip = clientIp(request.headers);
   if (mobileAuthRateLimited(`${name}:${ip}`, Date.now(), limitPerMinute)) {
     return fail({ ok: false, error: "rate_limited" }, 429);
   }

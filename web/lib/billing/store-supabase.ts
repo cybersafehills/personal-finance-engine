@@ -1,6 +1,7 @@
 import "server-only";
 import type { TrialRecord } from "../../shared/billing/trials.ts";
 import { supabaseServer } from "../supabase-server";
+import { nextParked, type ParkedQuery } from "./parked-queue.ts";
 import type { BillingStore } from "./process-apple.ts";
 
 // Postgres implementation of BillingStore, using the service role. The database
@@ -85,7 +86,8 @@ export function supabaseBillingStore(): BillingStore {
       if (error) throw error;
     },
     async openParked(limit) {
-      const { data, error } = await db.rpc("billing_open_parked_events", { p_limit: limit });
+      const { data, error } = await nextParked(db.from("billing_parked_events")
+        .select("id,provider,event_id,original_transaction_id,reason,kind,signed_payload") as unknown as ParkedQuery, limit);
       if (error) throw error;
       return ((data ?? []) as { id: number; provider: "apple"; event_id: string; original_transaction_id: string | null; reason: string; kind: "notification" | "client_transaction"; signed_payload: string }[])
         .map((r) => ({ id: r.id, provider: r.provider, eventId: r.event_id, originalTransactionId: r.original_transaction_id, reason: r.reason, kind: r.kind, signedPayload: r.signed_payload }));

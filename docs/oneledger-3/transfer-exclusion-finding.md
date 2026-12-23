@@ -26,3 +26,8 @@ Verified: `deno test web/lib` (833 pass); `tsc` reports no errors in touched fil
 **Not verified:** the Supabase query wiring itself (no DB run; only the pure filter is unit-tested); e2e/Playwright not run.
 **Still open:** (a) statements (`statement-generation.ts`) unchanged — needs the product decision above; (b) household members who cannot see one transfer leg are still excluded from the visible leg (treated as intra-household transfer) — confirm; (c) other surfaces not audited: `getLifetimeFlowTotals`, mobile screens, `/api/v1`, Inbox forecast.
 Visible effect: Home/report/category figures drop by the amount of confirmed transfer pairs; delivered reports are not regenerated.
+
+
+## Fees (2026-12-22, OL-IOS-028)
+The money of a confirmed move, or of a payment to a "My account" person, is neither income nor spending. **The fee of its outgoing side is spending**, under that transaction's own category. Applied in `currencyFlows`, `excludeLinkedTransfers`, `getBudgetActuals`, the insights core, the lender summary, the phone's lifetime totals and `sweep_budget_thresholds` (migration `20270411000000`, which now also leaves out "My account" payments).
+Not changed: statements (item (a) above), the cash-flow forecast's history (it still skips the whole row, fee included) and `counterparty_summaries_v`.

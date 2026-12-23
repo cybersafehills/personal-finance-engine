@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { planLimitMessageFor } from "../../../shared/plan-limits.ts";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 import { getActiveWorkspaceId } from "../../../lib/queries";
-import { isSupportedCurrency, toMinorUnits } from "../../../lib/money";
+import { isSupportedCurrency } from "../../../lib/money";
+import { typedAmount } from "../../../lib/typed-amount";
 
 export type GoalActionResult =
   | { ok: true; goalId: string }
@@ -42,12 +43,9 @@ export async function createGoal(input: {
     return { ok: false, error: "Unsupported currency." };
   }
 
-  let targetAmountMinor: bigint;
-  try {
-    targetAmountMinor = toMinorUnits(input.targetAmountText, input.currency);
-  } catch {
-    return { ok: false, error: "Enter a valid target amount." };
-  }
+  const target = typedAmount(input.targetAmountText, input.currency, "Enter a valid target amount.");
+  if (!target.ok) return target;
+  const targetAmountMinor = target.minor;
   if (targetAmountMinor <= 0n) {
     return { ok: false, error: "Target amount must be greater than zero." };
   }
@@ -100,12 +98,9 @@ export async function addManualContribution(
     return { ok: false, error: "Goal not found." };
   }
 
-  let amountMinor: bigint;
-  try {
-    amountMinor = toMinorUnits(amountText, goal.currency);
-  } catch {
-    return { ok: false, error: "Enter a valid contribution amount." };
-  }
+  const amount = typedAmount(amountText, goal.currency, "Enter a valid contribution amount.");
+  if (!amount.ok) return amount;
+  const amountMinor = amount.minor;
   if (amountMinor <= 0n) {
     return { ok: false, error: "Contribution amount must be greater than zero." };
   }

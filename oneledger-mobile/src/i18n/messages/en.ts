@@ -9,6 +9,7 @@ import growth from "../areas/growth";
 import recurring from "../areas/recurring";
 import balance from "../areas/balance";
 import quickActions from "../areas/quickActions";
+import amounts from "../areas/amounts";
 import tutorials from "../areas/tutorials";
 import { COMPANY_LINE } from "../../../../web/shared/company";
 
@@ -31,6 +32,7 @@ const en = {
   growth: growth.en,
   recurring: recurring.en,
   balance: balance.en,
+  amounts: amounts.en,
   quickActions: quickActions.en,
   tutorials: tutorials.en,
   common: {
@@ -336,8 +338,8 @@ const en = {
     benefits: {
       // Same order as PAYWALL_BENEFITS in features/plan/catalog.ts.
       personal: ["Up to 5 wallets", "5 budgets · 3 savings goals", "Unlimited transaction history", "250 credits a month for reports & statements"],
-      vip: ["Unlimited wallets, budgets & goals", "Share with up to 5 people", "1,200 credits a month", "AI Insights & invoice scans"],
-      business: ["Business approvals & reconciliation", "2,500 credits a month", "Up to 3 people, including you", "Invoice scans & accountant packages"],
+      vip: ["Unlimited wallets, budgets & goals", "Share with up to 5 people", "1,200 credits a month", "AI Insights"],
+      business: ["Business cash-flow analysis", "2,500 credits a month", "Up to 3 people, including you", "Unlimited transaction history"],
     },
   },
 
@@ -640,6 +642,16 @@ const en = {
       tryFree: (plan: string) => `Try ${plan} for free`,
       continueWith: (plan: string) => `Continue with ${plan}`,
       notInStore: "This option isn't available in the App Store right now.",
+      /** A plan the open Space can't have, said before Subscribe (features/plan/plan-space.ts). */
+      space: {
+        businessSwitch: "Business is for an organization Space. Switch to yours to subscribe for it.",
+        businessCreate: "Business is for an organization Space, and you don't have one yet. Create it first, then subscribe for it. This Space stays as it is.",
+        businessInSetup: "Business is for an organization Space. Finish setup first, then create one in More, under Spaces & members.",
+        plusNote: "Personal Plus is for a personal or household Space. Switch to yours to subscribe for it.",
+        switchTo: (name: string) => `Switch to ${name}`,
+        choose: "Choose a Space",
+        create: "Create an organization Space",
+      },
       backToChoice: "Back to plan choice",
       close: "Close plans",
       viewCurrent: "View your current plan",
@@ -681,7 +693,7 @@ const en = {
         "Financial intelligence": "Financial intelligence",
         "Reports and statements": "Reports and statements",
         "Payments and utilities": "Payments and utilities",
-        "Bills and business management": "Bills and business management",
+        "Business management": "Business management",
         "Team collaboration": "Team collaboration",
       },
       rows: {
@@ -760,6 +772,8 @@ const en = {
       aiNote: (n: number) => `Plan credits pay for up to ${n} AI insights a month.`,
       perUseTitle: "Cost each time",
       limitsTitle: "Active allowances",
+      /** Something the plan covers that this app has no screen for. */
+      onTheWeb: (name: string) => `${name} (on the web)`,
       kinds: { reports: "Financial reports", statements: "Financial statements", ai: "AI Insights", packs: "Financial packs", extractions: "Bill and invoice extractions", accountant: "Accountant packages" },
       limits: { wallets: "Active wallets", budgets: "Active budgets", goals: "Active savings goals", members: "People (including owner)", sources: "Connected sources", rules: "Custom categorization rules", schedules: "Statement schedules", templates: "Import mapping templates", email_recipients: "Report email recipients" },
       reportUsed: "Your credits are used for this month.",
@@ -783,9 +797,9 @@ const en = {
       sources: (n: number) => n === 1 ? "1 connected source" : `Up to ${n} connected sources`,
     },
     /** The plan screen when this device can't buy (no store connected). */
-    checkoutSoon: "Checkout coming soon · No payment today",
+    cannotBuy: "You can't buy or change a plan here right now. Your current plan and your records stay as they are.",
     billingTitle: "Billing details",
-    billingNoStore: "Subscriptions can't be bought on this device yet. Prices shown are USD list prices. Nothing is charged.",
+    billingNoStore: "Plans can't be bought on this device right now. Nothing is charged.",
     /** A full plan (features/plan/limit-message.ts). English uses web/shared/plan-limits.ts. */
     limit: {
       nouns: { wallets: { one: "wallet", many: "wallets" }, budgets: { one: "active budget", many: "active budgets" }, goals: { one: "active savings goal", many: "active savings goals" }, members: { one: "person, including the owner", many: "people, including the owner" }, sources: { one: "connected source", many: "connected sources" }, rules: { one: "custom rule", many: "custom rules" }, schedules: { one: "statement schedule", many: "statement schedules" }, templates: { one: "import template", many: "import templates" }, email_recipients: { one: "report email recipient", many: "report email recipients" } },
@@ -843,6 +857,20 @@ const en = {
       restoreUnavailable: "Restoring purchases isn't available yet.",
       processing: "Your payment went through. We're still updating your plan. It will appear here shortly, and you won't be charged again.",
       held: "Your payment is recorded, but we couldn't add it to this Space. Contact support and we'll sort it out. Please don't buy again.",
+      testPayment: "This was a test payment, so no real money was taken. This Space isn't set up for test payments, so its plan hasn't changed.",
+      unverified: "Apple took the payment, but we couldn't check it, so your plan hasn't changed yet. We'll try again when you next open the app. If it doesn't appear, contact support. Please don't buy again.",
+      paidTwoStep: "Finish two-step verification, then tap Restore purchases to add your plan. Please don't buy again.",
+      /** Refusals before Apple is asked, by the server's code (web/app/api/mobile/billing/intents). English shows the server's own sentence. */
+      refusals: {
+        not_found: "Subscriptions aren't available yet. Nothing was charged.",
+        product_unavailable: "That plan isn't available to buy right now. Nothing was charged.",
+        apple_account_in_use: "Your Apple Account already pays for a plan in another Space or OneLedger account. Cancel that one first, or use a different Apple Account.",
+        forbidden: "Only the owner of this Space can subscribe for it.",
+        plan_space_type_unavailable: "Business is for an organization Space. Personal Plus is for a personal or household Space.",
+        already_subscribed: "This Space already has that plan.",
+        access_already_granted: "This Space already has this plan free of charge, so there is nothing to buy. Nothing was charged.",
+        subscribed_elsewhere: "This Space already has a subscription through another payment method. Manage it there, or wait for it to end.",
+      },
       otherAccount: "This Apple subscription belongs to a different OneLedger account. Sign in to that account to use it.",
       noAnswer: "Couldn't reach OneLedger, so nothing was started or charged. Check your connection and try again.",
       notInStore: "That plan isn't available in the App Store right now. Nothing was charged.",

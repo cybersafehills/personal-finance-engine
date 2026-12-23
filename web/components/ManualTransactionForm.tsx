@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createManualTransaction } from "../app/transactions/actions";
 import type { AccountRow } from "../lib/queries";
+import { amountReading } from "../lib/typed-amount";
+import type { ManualTransactionDraft } from "../lib/transaction-void-rules";
 
 const TRANSACTION_TYPE_OPTIONS = [
   { value: "merchant_payment", label: "Merchant payment" },
@@ -17,8 +19,8 @@ const TRANSACTION_TYPE_OPTIONS = [
   { value: "other", label: "Other" },
 ] as const;
 
-function nowLocalDatetimeValue(): string {
-  const now = new Date();
+function localDatetimeValue(iso?: string): string {
+  const now = iso ? new Date(iso) : new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
   return now.toISOString().slice(0, 16);
 }
@@ -27,26 +29,31 @@ export function ManualTransactionForm({
   accounts,
   categorySuggestions = [],
   defaultAccountId,
+  draft,
 }: {
   accounts: AccountRow[];
   defaultAccountId?: string;
   categorySuggestions?: string[];
+  /** Starting values, when correcting an entry that was voided. */
+  draft?: ManualTransactionDraft;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [accountId, setAccountId] = useState(defaultAccountId ?? accounts[0]?.id ?? "");
-  const [direction, setDirection] = useState<"in" | "out">("out");
-  const [transactionType, setTransactionType] = useState("merchant_payment");
-  const [amountText, setAmountText] = useState("");
-  const [feeText, setFeeText] = useState("");
-  const [occurredAt, setOccurredAt] = useState(nowLocalDatetimeValue());
-  const [counterpartyName, setCounterpartyName] = useState("");
-  const [category, setCategory] = useState("");
-  const [notes, setNotes] = useState("");
+  const [direction, setDirection] = useState<"in" | "out">(draft?.direction ?? "out");
+  const [transactionType, setTransactionType] = useState(draft?.transactionType ?? "merchant_payment");
+  const [amountText, setAmountText] = useState(draft?.amountText ?? "");
+  const [feeText, setFeeText] = useState(draft?.feeText ?? "");
+  const [occurredAt, setOccurredAt] = useState(() => localDatetimeValue(draft?.occurredAt));
+  const [counterpartyName, setCounterpartyName] = useState(draft?.counterpartyName ?? "");
+  const [category, setCategory] = useState(draft?.category ?? "");
+  const [notes, setNotes] = useState(draft?.notes ?? "");
 
   const selectedAccount = accounts.find((a) => a.id === accountId);
+  const currency = selectedAccount?.currency ?? "";
+  const keypad = currency === "RWF" ? "numeric" : "decimal";
 
   if (accounts.length === 0) {
     return (
@@ -140,22 +147,28 @@ export function ManualTransactionForm({
           </span>
           <input
             type="text"
-            inputMode="decimal"
+            inputMode={keypad}
             value={amountText}
             onChange={(e) => setAmountText(e.target.value)}
             required
             className="min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-sm text-text-primary"
           />
+          {amountReading(amountText, currency) && (
+            <span className="text-xs text-text-muted">{amountReading(amountText, currency)}</span>
+          )}
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-text-secondary">Fee (optional)</span>
           <input
             type="text"
-            inputMode="decimal"
+            inputMode={keypad}
             value={feeText}
             onChange={(e) => setFeeText(e.target.value)}
             className="min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-sm text-text-primary"
           />
+          {amountReading(feeText, currency) && (
+            <span className="text-xs text-text-muted">{amountReading(feeText, currency)}</span>
+          )}
         </label>
       </div>
 

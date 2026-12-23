@@ -42,6 +42,12 @@ describe("People and merchants: saved contacts", () => {
     expect(router.push).toHaveBeenLastCalledWith({ pathname: "/pay-new", params: { type: "pay_merchant", saved: "r2" } });
   });
 
+  it("leads to the page where saved contacts are added and removed", async () => {
+    await render(<People />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Add or remove saved contacts" }));
+    expect(router.push).toHaveBeenLastCalledWith("/recipients");
+  });
+
   it("follows the People / Merchants filter", async () => {
     await render(<People />);
     await screen.findByText("Amy");

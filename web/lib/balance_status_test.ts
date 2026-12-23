@@ -54,6 +54,37 @@ Deno.test("older than threshold -> stale, shows last KNOWN balance not a project
   assertEquals(d.reasons, ["baseline_old"]);
 });
 
+Deno.test("OL-IOS-027: a hand-set balance does not jump back after a week", () => {
+  // Cash set to 100,000, then 60,000 spent.
+  const cash = (days: number, over: Partial<BalanceBaselineRow> = {}) =>
+    deriveBalance(
+      row({
+        baseline_source: "manual",
+        baseline_as_of: new Date(NOW.getTime() - days * 86400000).toISOString(),
+        txns_since_count: 1,
+        net_effect_since_minor: -60000,
+        ...over,
+      }),
+      NOW,
+    );
+  assertEquals([cash(6.9).status, cash(6.9).amountMinor], ["estimated", 40000n]);
+  for (const days of [7.1, 60]) {
+    const d = cash(days);
+    assertEquals([d.status, d.amountMinor], ["stale", 40000n]);
+    assertEquals(d.reasons, ["baseline_old", "activity_since_baseline"]);
+  }
+  // Nothing since: the figure itself, still labelled as old.
+  const quiet = cash(60, { txns_since_count: 0, net_effect_since_minor: 0 });
+  assertEquals([quiet.status, quiet.amountMinor, quiet.reasons], [
+    "stale",
+    100000n,
+    ["baseline_old"],
+  ]);
+  // One unsettled entry must not bring the 60,000 back either.
+  const pending = cash(2, { unresolved_since_count: 1 });
+  assertEquals([pending.status, pending.amountMinor], ["stale", 40000n]);
+});
+
 Deno.test("exactly at threshold is not yet stale; one ms over is", () => {
   const edge = new Date(NOW.getTime() - 7 * 86400000).toISOString();
   assertEquals(

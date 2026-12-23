@@ -31,6 +31,10 @@ import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
 import { candidateIds, useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { AttributionPanel } from "@/features/transactions/AttributionPanel";
 import { DuplicatesCard } from "@/features/transactions/DuplicatesCard";
+import { VoidCard } from "@/features/transactions/VoidCard";
+import { getVoidState } from "@/features/transactions/void";
+import { useOffline } from "@/offline/offline-context";
+import { MoveCard } from "@/features/transactions/MoveCard";
 import { TransactionTags } from "@/features/transactions/TransactionTags";
 import {
   attentionMessage,
@@ -83,6 +87,11 @@ export default function TransactionDetail() {
   const loadExtras = useCallback(() => loadDetailExtras(id), [id]);
   const { data: extras, loading: extrasLoading, refresh: refreshExtras } = useQuery(loadExtras, { cacheKey: `txn-extras:${id}` });
 
+  // Who may remove it, or that it was removed. Its own read: without it only the action is missing.
+  const loadVoid = useCallback(() => getVoidState(id), [id]);
+  const { data: voidState, refresh: refreshVoid } = useQuery(loadVoid, { cacheKey: `txn-void:${id}` });
+  const { syncNow } = useOffline();
+
   if (!transaction) {
     return (
       <Screen>
@@ -110,8 +119,9 @@ export default function TransactionDetail() {
   // (initials) straight away so the name never shifts when the photo request answers.
   const sender = senders.get(transaction.id);
   const senderPossible = candidateIds([transaction]).length > 0;
+  const voided = !!voidState?.voided;
   const failed = isFailed(transaction);
-  const unsettled = settlementLabel(transaction);
+  const unsettled = voided ? msg.activity.voiding.voided : settlementLabel(transaction);
   // 0 means there is no direction to show; the amount itself is never replaced by 0.
   const signed = signedAmountRwf(transaction);
   const money = (value: number) => formatRowAmount(value, transaction.currency);
@@ -133,6 +143,21 @@ export default function TransactionDetail() {
             onPress: () => Linking.openURL(`${config.apiBaseUrl}/transactions/review`),
           }
         : null;
+
+  const voidCard = (
+    <VoidCard
+      // A fresh confirm step per transaction, so a choice never carries across.
+      key={`void:${transaction.id}`}
+      transactionId={transaction.id}
+      state={voidState}
+      onChanged={() => {
+        refresh();
+        refreshVoid();
+        void syncNow().catch(() => {});
+      }}
+      onCorrect={() => router.push({ pathname: "/add-transaction", params: { correct: transaction.id } })}
+    />
+  );
 
   return (
     <Screen>
@@ -165,8 +190,8 @@ export default function TransactionDetail() {
           {formatFullDateTime(transaction.occurred_at)}
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space[2] }}>
-          {unsettled ? <Badge variant={failed ? "attention" : "neutral"}>{unsettled}</Badge> : null}
-          {needsReview(transaction) ? <Badge variant="attention">{t.needsReview}</Badge> : null}
+          {unsettled ? <Badge variant={failed && !voided ? "attention" : "neutral"}>{unsettled}</Badge> : null}
+          {needsReview(transaction) && !voided ? <Badge variant="attention">{t.needsReview}</Badge> : null}
         </View>
       </Card>
 
@@ -183,7 +208,9 @@ export default function TransactionDetail() {
         </Card>
       ) : null}
 
-      {payTarget && (payDeciding || payOffer) ? (
+      {voided ? voidCard : null}
+
+      {payTarget && !voided && (payDeciding || payOffer) ? (
         <View style={{ gap: space[1] }}>
           <Button
             label={t.payAgain(payTarget.name ?? t.thisRecipient)}
@@ -203,7 +230,7 @@ export default function TransactionDetail() {
         </View>
       ) : null}
 
-      {recurringOn && !failed && transaction.direction !== "neutral" && transaction.amount_rwf !== 0
+      {recurringOn && !failed && !voided && transaction.direction !== "neutral" && transaction.amount_rwf !== 0
         && (!transaction.sync_state || transaction.sync_state === "synced") ? (
         <Button
           label={transaction.direction === "in" ? t.comesInRegularly : t.makeRepeat}
@@ -214,7 +241,7 @@ export default function TransactionDetail() {
         />
       ) : null}
 
-      {attention ? (
+      {attention && !voided ? (
         <Card style={{ backgroundColor: colors.attentionBg }}>
           <Text variant="label" color="attention" accessibilityRole="alert">
             {attention}
@@ -227,6 +254,8 @@ export default function TransactionDetail() {
         reviewAction={duplicateReviewAction}
         onOpen={(txnId) => router.push({ pathname: "/transaction/[id]", params: { id: txnId } })}
       />
+
+      {voided ? null : <MoveCard key={`move:${transaction.id}`} transactionId={transaction.id} />}
 
       {extrasLoading && !extras ? <SkeletonBlock testID="detail-skeleton-where" height={104} radius={radii.card} /> : null}
       {where.length > 0 ? (
@@ -270,7 +299,7 @@ export default function TransactionDetail() {
           {categoryReason(latestReason, context?.categorySource ?? null)}
         </Text>
 
-        {failed ? null : (
+        {failed || voided ? null : (
           <Button
             label={transaction.category ? t.changeCategory : t.chooseCategory}
             fullWidth
@@ -311,7 +340,7 @@ export default function TransactionDetail() {
         />
       ) : null}
 
-      {extras?.attribution ? (
+      {extras?.attribution && !voided ? (
         <AttributionPanel
           // A fresh editor per transaction, so an earlier edit never leaks across.
           key={transaction.id}
@@ -323,6 +352,8 @@ export default function TransactionDetail() {
           onSaved={refreshExtras}
         />
       ) : null}
+
+      {!voided && (!transaction.sync_state || transaction.sync_state === "synced") ? voidCard : null}
 
       {config.apiBaseUrl ? (
         <Button

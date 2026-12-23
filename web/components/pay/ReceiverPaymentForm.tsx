@@ -26,6 +26,7 @@ import {
   receiverProblem,
 } from "../../lib/pay/receiver";
 import { matchingSaved, type Payee } from "../../lib/pay/payees";
+import { readTypedAmount } from "../../lib/typed-amount";
 
 // Paying a person, a bank account or a merchant from one receiver box, as in the
 // mobile app. What the box holds decides the route:
@@ -64,10 +65,8 @@ export type ReceiverDefaults = {
 
 /** Whole francs only: "5,000" and "5 000" are fine, "5000.5" is not. */
 function parseRwf(text: string): number | null {
-  const cleaned = text.replace(/[,\s]/g, "");
-  if (!/^\d{1,9}$/.test(cleaned)) return null;
-  const n = Number(cleaned);
-  return n > 0 && n <= MAX_RWF ? n : null;
+  const read = readTypedAmount(text, "RWF");
+  return read.ok && read.minor > 0n && read.minor <= BigInt(MAX_RWF) ? Number(read.minor) : null;
 }
 
 const isEkash = (

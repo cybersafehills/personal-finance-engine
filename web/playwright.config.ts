@@ -32,9 +32,9 @@ const APP_EXPERIENCE_URL = `http://127.0.0.1:${APP_EXPERIENCE_PORT}`;
 // Pindo is pointed at a stand-in the spec listens on (port 3424): no SMS is sent.
 const PHONE_PORT = 3423;
 const PHONE_URL = `http://127.0.0.1:${PHONE_PORT}`;
-// Another server for prelaunch-opening.spec.ts: the SAME database one moment
-// after the cutoff (hold flag on, launch instant in the past) - the only
-// thing a staging rehearsal moves is the cutoff.
+// Another server for prelaunch-opening.spec.ts on the SAME database. The hold
+// flag is on for both; the spec flips public.platform_launch_state (the
+// console's launch switch) itself, and both servers read it uncached.
 const OPEN_PORT = 3425;
 
 export default defineConfig({
@@ -138,6 +138,7 @@ export default defineConfig({
     env: {
       PORT: String(PRELAUNCH_PORT),
       PRELAUNCH_HOLD_ENABLED: "true",
+      LAUNCH_STATE_CACHE_MS: "0",
       REPORT_CRON_SECRET: "e2e-opening-cron-secret",
       RESEND_API_KEY: "re_e2e_stand_in",
       RESEND_FROM_EMAIL: "e2e@oneledger.test",
@@ -151,7 +152,7 @@ export default defineConfig({
     env: {
       PORT: String(OPEN_PORT),
       PRELAUNCH_HOLD_ENABLED: "true",
-      PRELAUNCH_LAUNCH_AT: "2026-12-01T00:00:00+02:00",
+      LAUNCH_STATE_CACHE_MS: "0",
       REPORT_CRON_SECRET: "e2e-opening-cron-secret",
       RESEND_API_KEY: "re_e2e_stand_in",
       RESEND_FROM_EMAIL: "e2e@oneledger.test",

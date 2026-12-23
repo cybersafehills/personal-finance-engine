@@ -124,6 +124,13 @@ export default function AppExperienceSettings() {
         <MenuRow icon="smartphone" label={t.useDifferent} toggle={deviceOnly} onToggle={(v) => void setDeviceOnly(v)} />
       </MenuGroup>
 
+      {/* The favourites come first under "More ways to pay" on Minimal's start screen. */}
+      {resolved.selected === "express" ? (
+        <MenuGroup>
+          <MenuRow role="link" icon="star" label={msg.pay.favorites.title} onPress={() => router.push("/express-favorites")} />
+        </MenuGroup>
+      ) : null}
+
       <MenuGroup title={t.goodToKnow}>
         <MenuRow icon="info" label={t.neverSends} hint={COPY.handoff} />
         <MenuRow role="link" icon="help-circle" label={t.guides} onPress={() => router.push("/guides")} />

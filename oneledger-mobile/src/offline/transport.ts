@@ -90,6 +90,21 @@ export const supabaseTransport: SyncTransport = {
     return (result.data ?? []) as ServerTransaction[];
   },
 
+  async fetchVisibleIds(ids) {
+    let result;
+    try {
+      result = await withTimeout(async () => await requireClient().rpc("sync_visible_transaction_ids", { p_ids: ids }));
+    } catch {
+      throw new TransportError("network", "network_unreachable");
+    }
+    if (result.error) {
+      throw classifyError({ status: result.status, message: result.error.message, networkFailure: result.status === 0 });
+    }
+    // Anything but a list is no answer; reading it as "none left" would empty the device.
+    if (!Array.isArray(result.data)) throw new TransportError("server", "unexpected_response");
+    return result.data as string[];
+  },
+
   async fetchAccounts() {
     try {
       return await withTimeout(() => listManualAccounts());

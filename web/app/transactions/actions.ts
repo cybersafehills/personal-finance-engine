@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { supabaseSession } from "../../lib/supabase-session-server";
 import { getActiveWorkspaceId } from "../../lib/queries";
-import { isSupportedCurrency, toMinorUnits } from "../../lib/money";
+import { isSupportedCurrency } from "../../lib/money";
+import { typedAmount } from "../../lib/typed-amount";
 import { ALLOCATION_TYPES, AllocationType } from "../../lib/budget-math";
 
 export type ManualTransactionResult =
@@ -100,26 +101,18 @@ export async function createManualTransaction(
     return { ok: false, error: "This account's currency isn't supported for manual entry." };
   }
 
-  let amountMinor: bigint;
-  try {
-    amountMinor = toMinorUnits(input.amountText, account.currency);
-  } catch {
-    return { ok: false, error: "Enter a valid amount." };
-  }
+  const amount = typedAmount(input.amountText, account.currency);
+  if (!amount.ok) return amount;
+  const amountMinor = amount.minor;
   if (amountMinor <= 0n) {
     return { ok: false, error: "Amount must be greater than zero." };
   }
 
   let feeMinor = 0n;
   if (input.feeText.trim()) {
-    try {
-      feeMinor = toMinorUnits(input.feeText, account.currency);
-    } catch {
-      return { ok: false, error: "Enter a valid fee amount." };
-    }
-    if (feeMinor < 0n) {
-      return { ok: false, error: "Fee cannot be negative." };
-    }
+    const fee = typedAmount(input.feeText, account.currency, "Enter a valid fee amount.");
+    if (!fee.ok) return fee;
+    feeMinor = fee.minor;
   }
 
   // The insert goes through create_manual_transaction
@@ -212,12 +205,9 @@ export async function setTransactionSplits(
     }
     seenTypes.add(split.allocationType);
 
-    let amountMinor: bigint;
-    try {
-      amountMinor = toMinorUnits(split.amountText, transaction.currency);
-    } catch {
-      return { ok: false, error: "Enter valid amounts for every allocation." };
-    }
+    const typed = typedAmount(split.amountText, transaction.currency, "Enter valid amounts for every allocation.");
+    if (!typed.ok) return typed;
+    const amountMinor = typed.minor;
     if (amountMinor <= 0n) {
       return { ok: false, error: "Every split amount must be greater than zero." };
     }

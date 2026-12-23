@@ -5,6 +5,7 @@ import { Button, Card, Text, TextField } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { getNewId } from "@/offline/ids";
 import { useMessages } from "@/i18n/messages";
+import { amountKeyboard, amountReading, amountRefusal } from "@/lib/amount-input";
 import { space } from "@/theme/tokens";
 import { contributionMinor } from "./contributions";
 import { goalTypeLabel } from "./display";
@@ -45,7 +46,7 @@ export function NewGoalControl({ scope, onSaved }: { scope: GoalScope; onSaved()
     if (!next) {
       const targetMinor = contributionMinor(amount, currency);
       if (!name.trim()) { setMessage(words.nameRequired); return; }
-      if (targetMinor === null) { setMessage(words.targetInvalid(currency)); return; }
+      if (targetMinor === null) { setMessage(amountRefusal(amount, currency, words.targetInvalid(currency))); return; }
       if (date && !isDate(date)) { setMessage(words.targetDateInvalid); return; }
       next = {
         id: getNewId(), name: name.trim(), description: description.trim() || null,
@@ -122,7 +123,8 @@ export function NewGoalControl({ scope, onSaved }: { scope: GoalScope; onSaved()
           accessibilityState={{ selected: item === currency }} disabled={!editable} onPress={() => { setCurrency(item); setAmount(""); }} />)}
       </View>
       <TextField label={words.targetAmount(currency)} value={amount} onChangeText={setAmount} editable={editable}
-        maxLength={19} keyboardType="decimal-pad" secureTextEntry={fullPrivacy} />
+        maxLength={19} keyboardType={amountKeyboard(currency)} secureTextEntry={fullPrivacy}
+        help={fullPrivacy ? undefined : amountReading(amount, currency)} />
       <TextField label={words.targetDate} value={date} onChangeText={setDate} editable={editable} maxLength={10} />
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
       <Button label={uncertain ? words.retryCreation : words.saveGoal} loading={busy} onPress={submit} />

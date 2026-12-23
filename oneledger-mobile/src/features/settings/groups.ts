@@ -20,7 +20,7 @@ export type SettingsRow = {
   route?: "/appearance" | "/growth-preferences" | "/notifications" | "/pay-button" | "/phone-numbers" | "/plan-billing" | "/privacy" | "/privacy-policy" | "/regional-preferences" | "/report-settings" | "/security" | "/sign-in-security" | "/sync";
   /** A page on the web, opened in the browser (the user may need to sign in). */
   webPath?: string;
-  /** Shown only once plans can actually be bought. */
+  /** Shown only while plans can be bought, or to someone who has one to manage or restore. */
   needsBilling?: boolean;
   growthOnly?: boolean;
   /** Shown only where the server can verify numbers by text message. */
@@ -69,7 +69,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     row("privacy", "eye-off", { showDescription: true, route: "/privacy" }),
   ]),
   group("plan", [
-    row("planBilling", "file-text", { route: "/plan-billing" }),
+    row("planBilling", "file-text", { route: "/plan-billing", needsBilling: true }),
   ]),
   group("legal", [
     row("privacyPolicy", "file-text", { showDescription: true, route: "/privacy-policy" }),
@@ -77,10 +77,10 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   ]),
 ];
 
-/** Groups without the rows that don't apply to this build; empty groups are dropped. */
-export function visibleSettingsGroups(): SettingsGroup[] {
+/** Groups without the rows that don't apply to this build or person; empty groups are dropped. */
+export function visibleSettingsGroups({ hasPaidPlan = false }: { hasPaidPlan?: boolean } = {}): SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     key: group.key, title: group.title, description: group.description,
-    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.needsBilling || plansVisible()) && (!row.needsPhoneVerification || getPayConfigCache()?.phoneVerification === true)),
+    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.needsBilling || plansVisible() || hasPaidPlan) && (!row.needsPhoneVerification || getPayConfigCache()?.phoneVerification === true)),
   })).filter((group) => group.rows.length > 0);
 }

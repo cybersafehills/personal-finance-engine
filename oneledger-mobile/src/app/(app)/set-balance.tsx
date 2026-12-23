@@ -1,6 +1,6 @@
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 
 import { WalletLogo } from "@/components/brand/ProviderLogo";
@@ -13,6 +13,7 @@ import { missingKinds, useWalletSetupData } from "@/features/wallets/setup-data"
 import { WalletSetup } from "@/features/wallets/WalletSetup";
 import { plansVisible } from "@/features/plan/visibility";
 import { getMessages, useMessages } from "@/i18n/messages";
+import { amountReading, amountRefusal } from "@/lib/amount-input";
 import { radii, space } from "@/theme/tokens";
 
 // "What's your balance right now?" - one short screen that gets a new person
@@ -33,6 +34,7 @@ export default function SetBalance() {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false); // a double tap records one balance
   // Kept once decided: the list grows while wallets are saved, and the page must stay.
   const [adding, setAdding] = useState(false);
   if (!adding && list && extras && !accountId && (list.length === 0 || (firstRun && missingKinds(extras.said, list).length > 0))) setAdding(true);
@@ -55,22 +57,30 @@ export default function SetBalance() {
   }
 
   async function save() {
+    if (inFlight.current) return;
     const minor = parseBalanceInput(text, decimals);
     if (minor === null) {
-      setError(decimals === 0 ? w.wholeNumber : w.amountCents);
+      setError(decimals === 0 ? w.wholeNumber : amountRefusal(text, currency, w.amountCents));
       return;
     }
+    inFlight.current = true;
     setBusy(true);
     setError(null);
+    let saved = false;
     try {
       if (!target) { setError(w.walletMissing); return; }
       const res = await recordBalance({ accountId: target.id, amountMinor: minor });
       if (!res.ok) { setError(res.message); return; }
+      saved = true;
       done();
     } catch {
       setError(w.saveFailed);
     } finally {
-      setBusy(false);
+      // Once saved the screen is closing: a late second tap must not save again.
+      if (!saved) {
+        inFlight.current = false;
+        setBusy(false);
+      }
     }
   }
 
@@ -139,7 +149,7 @@ export default function SetBalance() {
             placeholder={decimals === 0 ? w.placeholderWhole : w.placeholderCents}
             autoFocus={!code}
             error={error ?? undefined}
-            help={w.help}
+            help={amountReading(text, currency) ?? w.help}
           />
           <Button label={w.save} fullWidth loading={busy} disabled={!text.trim()} onPress={() => void save()} />
           {accountId ? null : <Button label={w.addAnother} variant="secondary" fullWidth disabled={busy} onPress={() => setAdding(true)} />}

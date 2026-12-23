@@ -33,6 +33,12 @@ it("knows a real screen from a missing one", () => {
   expect(exists("/record")).toBe(false);
 });
 
+/** Screens nobody can get to are work that quietly rots. These were once left without a way in. */
+it.each(["/recipients", "/express-favorites"])("%s is opened from somewhere in the app", (route) => {
+  const opens = new RegExp(`router\\.(?:push|navigate|replace)\\(["'\`]${route}["'\`]\\)`);
+  expect(files(SRC).filter((file) => opens.test(fs.readFileSync(file, "utf8")))).not.toEqual([]);
+});
+
 it("sends every next step to a screen", () => {
   const answers = { goals: ["spend_intentionally", "save_more"], challenges: ["stay_in_budget"] };
   const routes = [0, 1].flatMap((wallets) => activationTasks(answers, { wallets, transactions: 0, budgets: 0, goals: 0 })).map((task) => task.route);

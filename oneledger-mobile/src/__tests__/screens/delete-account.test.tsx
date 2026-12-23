@@ -18,12 +18,19 @@ jest.mock("@/features/account/api", () => ({
 const mockSave = jest.fn();
 jest.mock("@/features/account/save-export", () => ({ saveExport: (...args: unknown[]) => mockSave(...args) }));
 
+const mockRemember = jest.fn();
+jest.mock("@/features/auth/offline-data", () => ({ rememberDeletion: (...args: unknown[]) => mockRemember(...args) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1" }));
+let mockPending = 0;
+jest.mock("@/offline/offline-context", () => ({ useOffline: () => ({ summary: { pending: mockPending, inFlight: 0, retrying: 0, needsAttention: 0, conflicts: 0 } }) }));
+
 const open = { ok: true, state: { enabled: true, scheduledFor: null } };
 const scheduled = { ok: true, state: { enabled: true, scheduledFor: "2026-12-29T10:00:00Z" } };
 
 beforeEach(() => {
   resetRouterMock();
   jest.clearAllMocks();
+  mockPending = 0;
   mockApi.fetchDeletion.mockResolvedValue(open);
 });
 
@@ -48,6 +55,38 @@ describe("Delete account screen", () => {
     expect(mockApi.scheduleDeletion).toHaveBeenCalledWith("moving on");
     expect(await screen.findByText("Deletion scheduled for 29 December 2026")).toBeTruthy();
     alert.mockRestore();
+  });
+
+  it.each([["only_owner", "Open Space & members", "/space-members"], ["sharing", "Open Account sharing", "/account-sharing"]])(
+    "when deletion is blocked (%s), says what to do and opens the right page", async (blocker, label, route) => {
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      mockApi.scheduleDeletion.mockResolvedValue({ ok: false, reason: "rejected", blocker, message: "Steps" });
+      await render(<DeleteAccount />);
+      const hold = await screen.findByRole("button", { name: "Schedule deletion" });
+      await fireEvent(hold, "pressIn");
+      await fireEvent(hold, "pressOut");
+      await fireEvent.press(screen.getByRole("button", { name: "Confirm without holding" }));
+      await act(async () => { alert.mock.calls[0][2]![1].onPress!(); });
+      expect(await screen.findByText("Steps")).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", { name: label }));
+      expect(router.push).toHaveBeenCalledWith(route);
+      alert.mockRestore();
+    });
+
+  it("says when entries are saved only on this phone", async () => {
+    mockPending = 1;
+    await render(<DeleteAccount />);
+    expect(await screen.findByText(/^1 entry is saved only on this phone/)).toBeTruthy();
+  });
+
+  it("keeps the date on this phone, and forgets it when deletion is cancelled", async () => {
+    mockApi.fetchDeletion.mockResolvedValue(scheduled);
+    mockApi.cancelDeletion.mockResolvedValue(open);
+    await render(<DeleteAccount />);
+    const cancel = await screen.findByRole("button", { name: "Cancel deletion" });
+    expect(mockRemember).toHaveBeenLastCalledWith("u1", "2026-12-29T10:00:00Z");
+    await fireEvent.press(cancel);
+    await waitFor(() => expect(mockRemember).toHaveBeenLastCalledWith("u1", null));
   });
 
   it("cancels a scheduled deletion", async () => {

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Switch, View } from "react-native";
 
 import {
@@ -18,6 +18,7 @@ import { useMoreFlagsState } from "@/features/more/flags-cache";
 import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n/messages";
 import { getLocale } from "@/i18n/store";
+import { amountKeyboard, amountReading } from "@/lib/amount-input";
 import { space } from "@/theme/tokens";
 import { CURRENCY_SCALE, isCurrency } from "../../../../web/shared/financial";
 import { addDays, isIsoDate, startingDueDate, upcomingDates } from "../../../../web/shared/recurrence";
@@ -117,6 +118,7 @@ function RecurringForm({ loaded }: { loaded: Loaded }) {
   const [draft, setDraft] = useState<RecurringDraft>(() => initialDraft(loaded, today));
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false); // a fast double tap adds one payment
   // Held after a successful insert so a retry of a later step can never add a second one.
   const [savedId, setSavedId] = useState<string | null>(null);
   const { existing, prefill, accounts } = loaded;
@@ -131,11 +133,13 @@ function RecurringForm({ loaded }: { loaded: Loaded }) {
   })() : null;
 
   async function save() {
+    if (inFlight.current) return;
     setProblem(null);
     // Made from a transaction: that one is already paid, so the first reminder is the next date after it.
     const parsed = parseRecurringDraft(draft, today, !existing && prefill ? addDays(prefill.date, 1) : null, existing !== null);
     if ("error" in parsed) { setProblem(parsed.error); return; }
     if (!session) { setProblem(f.signInAgain); return; }
+    inFlight.current = true;
     setSaving(true);
     try {
       if (existing) {
@@ -145,8 +149,9 @@ function RecurringForm({ loaded }: { loaded: Loaded }) {
       }
       if (router.canGoBack()) router.back(); else router.replace("/recurring");
     } catch (e) {
+      // Only a failure frees the button: once saved the screen is closing, and a late second tap must not save again.
       setProblem(e instanceof Error ? e.message : f.saveFailed);
-    } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   }
@@ -179,7 +184,8 @@ function RecurringForm({ loaded }: { loaded: Loaded }) {
         />
       ) : null}
       <TextField label={f.amount(draft.currency)} value={draft.amount} onChangeText={(v) => set("amount", v)}
-        keyboardType="decimal-pad" placeholder={f.amountPlaceholder} />
+        keyboardType={amountKeyboard(draft.currency)} placeholder={f.amountPlaceholder}
+        help={isCurrency(draft.currency) ? amountReading(draft.amount, draft.currency) : undefined} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
         <Text variant="body" style={{ flex: 1 }}>{f.varies}</Text>
         <Switch value={draft.amountVaries} onValueChange={(v) => set("amountVaries", v)}

@@ -100,3 +100,31 @@ export async function clearPendingCheck(): Promise<void> {
     // It expires on its own.
   }
 }
+
+// Who agreed to message text being sent to OneLedger. Asked before the first
+// setup step, and again for another account on this iPhone.
+const AGREED_KEY = "oneledger.ios.trackingAgreedBy";
+
+export async function saveTrackingAgreed(userId: string | null): Promise<void> {
+  try {
+    if (userId) await deviceStore.set(AGREED_KEY, userId);
+  } catch {
+    // Not remembered: it is asked again next time.
+  }
+}
+
+export async function loadTrackingAgreed(userId: string | null): Promise<boolean> {
+  try {
+    return !!userId && (await deviceStore.get(AGREED_KEY)) === userId;
+  } catch {
+    return false;
+  }
+}
+
+export async function clearTrackingAgreed(): Promise<void> {
+  try {
+    await deviceStore.remove(AGREED_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}

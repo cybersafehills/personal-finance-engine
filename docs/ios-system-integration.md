@@ -57,9 +57,9 @@ Shows what remains of the budget Home shows: small, medium, and two Lock Screen 
 
 - **Its own extension.** `OneLedgerBudget` (bundle ID `<app>.budget`, source in `plugins/ios-budget-widget.cjs`) carries `com.apple.developer.default-data-protection` = `NSFileProtectionComplete`. iOS then shows the placeholder, which has no amount, while the phone is locked. The setting covers a whole extension, so the action widgets stay in theirs and cannot read the figures.
 - **One file.** `modules/oneledger-widget` writes `left-to-spend.json` to the App Group `group.<app>`: complete file protection, no backup. It holds the formatted amount, total, up to three categories, the end date, the time of the figures and an opaque person and Space ID. The widget never goes online.
-- **Cleared** when turned off, on sign-out or an ended session, and on a Space change. An answer that arrives after that is dropped. With amounts hidden in OneLedger the file holds no amount.
+- **Cleared** when turned off, on sign-out or an ended session, and on a Space change. An answer that arrives after that is dropped. With amounts hidden in OneLedger the file holds no amount, even when the budget cannot be loaded.
 - **Freshness.** It updates while the app is open. A figure from an earlier day shows its date, and nothing is shown after the budget's last day.
-- **Before the next build.** EAS must register `<app>.budget` and the App Group, and add App Groups and Data Protection to the profiles. This needs an Apple sign-in once.
+- **Before the next build.** EAS registers `<app>.budget` and the App Group, and adds App Groups and Data Protection to the profiles, only when someone signs in with the Apple Account in a terminal. With an API key it skips App Groups. Steps: `ios-build4-release-checklist.md`, section 3.
 - **Check on a real iPhone.** The amount is hidden while locked, on the Lock Screen, in Today View and in StandBy, and comes back after unlocking. A tap opens Budgets, or the Left to spend page when it is off. Also check tinted and clear Home Screens and larger text.
 
 ## Build, validation and rollback

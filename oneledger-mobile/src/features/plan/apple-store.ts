@@ -2,7 +2,7 @@ import { requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
 
 import { bearerGet, bearerPost, type BearerResponse } from "@/api/bearer";
-import { getMessages } from "@/i18n";
+import { getLocale, getMessages, lookup } from "@/i18n";
 import { appleProductPurchasable, PRODUCTS, productByKey, type BillingProduct } from "../../../../web/shared/billing/products";
 import { TIER_BY_COMMERCIAL_PLAN } from "../../../../web/shared/billing/tiers";
 import { planHasTrial } from "../../../../web/shared/billing/trials";
@@ -35,9 +35,18 @@ type Submitted =
   | { kind: "confirmed" }
   /** The server kept the payment but could not give access (it is held for review). */
   | { kind: "held" }
+  /** A test (sandbox) payment for a Space that is not set up for tests: no real money, no plan. */
+  | { kind: "test_payment" }
   | { kind: "other_account" }
-  /** Not answered, or refused: leave the transaction unfinished and try again later. */
-  | { kind: "retry"; message: string | null };
+  /** The server could not check Apple's signature. Unfinished, so it is sent again on the next start. */
+  | { kind: "unverified" }
+  /** Two-step verification is owed. Unfinished, so it goes through once that is done. */
+  | { kind: "two_step" }
+  /** Not answered: leave the transaction unfinished and try again later. */
+  | { kind: "retry" };
+
+/** The server skipped it because it is a test payment. */
+const TEST_PAYMENT = new Set<unknown>(["sandbox_space_not_allowed", "sandbox_disabled"]);
 
 const messageOf = (r: BearerResponse): string | null => {
   const m = r.kind === "response" && typeof r.body === "object" && r.body !== null ? (r.body as { message?: unknown }).message : null;
@@ -48,6 +57,19 @@ const field = (r: BearerResponse, key: string): unknown =>
 
 // Read when a message is built, so it is in the language chosen at that moment.
 const storeWords = () => getMessages().paid.store;
+
+/** Why the server would not start a purchase, before Apple is asked for anything. The server writes English. */
+function refusal(r: BearerResponse): string {
+  const code = field(r, "error");
+  if (code === "mfa_required") return storeWords().twoStep;
+  const known = typeof code === "string" ? lookup(storeWords().refusals, code) : undefined;
+  return (getLocale() === "en" ? messageOf(r) ?? known : known ?? messageOf(r)) ?? storeWords().noAnswer;
+}
+/** What to say when Apple has the payment and the server did not give the plan. */
+function paidButNot(kind: Exclude<Submitted["kind"], "confirmed" | "retry">): string {
+  const w = storeWords();
+  return { held: w.held, test_payment: w.testPayment, other_account: w.otherAccount, unverified: w.unverified, two_step: w.paidTwoStep }[kind];
+}
 
 export type AppleStore = BillingProvider & {
   /** Asks the server whether it sells, then loads products. Safe to call again. */
@@ -92,14 +114,18 @@ export function createAppleStore(native: NativeStore, opts: {
       const r = await bearerPost("/api/mobile/billing/apple/transaction", { signedTransaction: t.signedTransaction });
       if (r.kind === "response" && r.status === 200) {
         await native.finish(t.transactionId);
-        const status = field(r, "status");
-        if (status === "skipped" && field(r, "detail") !== "upgraded_transaction") return { kind: "held" };
+        const status = field(r, "status"), detail = field(r, "detail");
+        // Finished all the same: Restore sends it again once the Space can take it.
+        if (status === "skipped" && TEST_PAYMENT.has(detail)) return { kind: "test_payment" };
+        if (status === "skipped" && detail !== "upgraded_transaction") return { kind: "held" };
         planChanged();
         return { kind: "confirmed" };
       }
       // Unfinished on purpose: the right person signing in on this phone can still claim it.
       if (field(r, "error") === "belongs_to_another_account") return { kind: "other_account" };
-      return { kind: "retry", message: messageOf(r) };
+      if (field(r, "error") === "rejected") return { kind: "unverified" };
+      if (field(r, "error") === "mfa_required") return { kind: "two_step" };
+      return { kind: "retry" };
     })().finally(() => { sending.delete(t.transactionId); });
     sending.set(t.transactionId, work);
     return work;
@@ -120,6 +146,7 @@ export function createAppleStore(native: NativeStore, opts: {
 
   const store: AppleStore = {
     ready: () => serverSells && loaded.size > 0,
+    canRestore: () => serverSells,
     offer(selection) {
       const p = find(selection);
       return p ? { price: p.displayPrice, trialDays: planHasTrial(selection.plan) ? p.trialDays : null } : null;
@@ -146,8 +173,7 @@ export function createAppleStore(native: NativeStore, opts: {
         });
         const token = field(intent, "appAccountToken");
         if (intent.kind !== "response" || intent.status !== 200 || typeof token !== "string") {
-          const owesCode = field(intent, "error") === "mfa_required";
-          return { status: "failed", message: owesCode ? storeWords().twoStep : messageOf(intent) ?? storeWords().noAnswer };
+          return { status: "failed", message: refusal(intent) };
         }
         let result: Awaited<ReturnType<NativeStore["purchase"]>>;
         try { result = await native.purchase(product.id, token); }
@@ -158,8 +184,7 @@ export function createAppleStore(native: NativeStore, opts: {
         if (result.status !== "purchased") return { status: result.status };
         const sent = await submit(result.transaction);
         // The server's refusal comes first: a held or wrong-account payment must never read as "changes at renewal".
-        if (sent.kind === "held") return { status: "processing", message: storeWords().held };
-        if (sent.kind === "other_account") return { status: "processing", message: storeWords().otherAccount };
+        if (sent.kind !== "confirmed" && sent.kind !== "retry") return { status: "processing", message: paidButNot(sent.kind) };
         // Apple answers a downgrade with the subscription that is still running.
         if (result.transaction.productId !== product.id) return { status: "scheduled" };
         if (sent.kind === "confirmed") return await confirmed(spaceId, selection);
@@ -178,8 +203,9 @@ export function createAppleStore(native: NativeStore, opts: {
       if (!owned.length) return { restored: false, message: storeWords().noneFound };
       const results = await Promise.all(owned.map(submit));
       if (results.some(r => r.kind === "confirmed")) return { restored: true, message: storeWords().restored };
-      if (results.some(r => r.kind === "other_account")) return { restored: false, message: storeWords().otherAccount };
-      if (results.some(r => r.kind === "held")) return { restored: false, message: storeWords().held };
+      for (const kind of ["other_account", "held", "test_payment", "unverified", "two_step"] as const) {
+        if (results.some(r => r.kind === kind)) return { restored: false, message: paidButNot(kind) };
+      }
       return { restored: false, message: storeWords().restoreNoAnswer };
     },
 

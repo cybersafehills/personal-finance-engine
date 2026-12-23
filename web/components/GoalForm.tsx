@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createGoal } from "../app/budgets/goals/actions";
 import { SUPPORTED_CURRENCIES, SupportedCurrency } from "../lib/money";
+import { amountReading } from "../lib/typed-amount";
 
 const GOAL_TYPE_OPTIONS = [
   { value: "emergency_fund", label: "Emergency fund" },
@@ -117,6 +118,9 @@ export function GoalForm({ defaultCurrency }: { defaultCurrency: string }) {
             required
             className="min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-sm text-text-primary"
           />
+          {amountReading(targetAmountText, currency) && (
+            <span className="text-xs text-text-muted">{amountReading(targetAmountText, currency)}</span>
+          )}
         </label>
       </div>
 

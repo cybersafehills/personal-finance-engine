@@ -9,7 +9,9 @@ const SERVER_UNREACHABLE = /^(TypeError: )?(fetch failed|failed to fetch|network
 
 export type SignInProblem =
   /** Shown under the password box. */
-  | { kind: "inline"; message: string }
+  | { kind: "inline"; message: string; needsCode?: boolean }
+  /** Registered on the website before opening day. Nothing is wrong and there is nothing to do. */
+  | { kind: "held"; title: string; message: string }
   /** The account or this phone has been paused for a while. No countdown: the server sends no time. */
   | { kind: "paused"; title: string; message: string }
   /** No usable answer. Also covers a server fault, so it never claims the phone is offline. */
@@ -17,6 +19,13 @@ export type SignInProblem =
 
 export function signInProblem(result: { message: string; code?: string }): SignInProblem {
   const m = getMessages().signIn;
+  if (result.code === "prelaunch_hold") {
+    const held = getMessages().account.session;
+    return { kind: "held", title: held.heldTitle, message: held.held };
+  }
+  if (/not confirmed/i.test(result.message)) {
+    return { kind: "inline", message: getMessages().account.session.confirmFirst, needsCode: true };
+  }
   if (result.code === "rate_limited") {
     return { kind: "paused", title: m.tooManyTitle, message: m.waitMinute };
   }

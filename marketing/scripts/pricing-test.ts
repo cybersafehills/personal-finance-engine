@@ -69,6 +69,11 @@ const caseValues = (column: string) => {
 };
 const planCredits = caseValues("plan_credits");
 const trialCredits = caseValues("trial_plan_credits");
+// 20270402000000 later gave Business a trial with its own credits.
+const trialSql = readFileSync(new URL("../../supabase/migrations/20270402000000_business_trial.sql", import.meta.url), "utf-8");
+const businessTrial = trialSql.match(/set trial_plan_credits = (\d+) where plan = 'business'/);
+assert.ok(businessTrial, "Missing Business trial credits");
+trialCredits.business = Number(businessTrial[1]);
 for (const plan of PUBLIC_PLAN_IDS) {
   assert.equal(planCredits[planMapping[plan]], PRICING_POLICY[plan].planCredits, `plan credits of ${plan}`);
   assert.equal(trialCredits[planMapping[plan]] ?? null, PRICING_POLICY[plan].trialPlanCredits, `trial credits of ${plan}`);

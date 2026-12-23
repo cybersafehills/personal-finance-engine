@@ -52,6 +52,11 @@ Deno.test("lifecycle: trial, auto-renew off, grace, retry, expiry, refund, revok
   assertEquals(status({ kind: "auto_renew_changed", autoRenew: true }), ["active", T("31")]);
   // Grace: access continues to the grace end, expressed as active with that end.
   assertEquals(status({ kind: "renewal_failed", occurredAt: T("31"), graceEnd: "2027-02-05T00:00:00.000Z" }), ["active", "2027-02-05T00:00:00.000Z"]);
+  // Changing auto-renew during grace must not end access: the paid period itself is already over.
+  const grace = { kind: "auto_renew_changed", occurredAt: "2027-02-02T00:00:00.000Z", graceEnd: "2027-02-05T00:00:00.000Z" } as const;
+  assertEquals(status({ ...grace, autoRenew: false }), ["cancelled", "2027-02-05T00:00:00.000Z"]);
+  assertEquals(status({ ...grace, autoRenew: true }), ["active", "2027-02-05T00:00:00.000Z"]);
+  assertEquals(status({ ...grace, autoRenew: false, occurredAt: "2027-02-06T00:00:00.000Z" }), ["cancelled", T("31")], "a grace that is over gives nothing");
   // No grace, or grace already over: billing retry holds the slot and grants nothing.
   assertEquals(status({ kind: "renewal_failed", occurredAt: T("31") }), ["past_due", T("31")]);
   assertEquals(status({ kind: "renewal_failed", occurredAt: T("31"), graceEnd: T("30") }), ["past_due", T("31")]);

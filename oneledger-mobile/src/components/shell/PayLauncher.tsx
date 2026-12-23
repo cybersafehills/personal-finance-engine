@@ -182,37 +182,29 @@ export function PayLauncher({
         ) : null}
 
         <GuideAnchor id="pay-services"><Animated.View entering={rise(step++)} style={styles.grid}>
-          {LAUNCHER_ACTIONS.map((action) => {
-            const available = actionAvailableHere(action, config);
+          {/* Only what works here: a tile that does nothing is a promise with no date. */}
+          {LAUNCHER_ACTIONS.filter((action) => actionAvailableHere(action, config)).map((action) => {
             const brand = action.kind === "ekash";
             return (
               <PressableScale
                 key={action.id}
                 accessibilityRole="button"
                 accessibilityLabel={action.label}
-                accessibilityState={{ disabled: !available }}
-                disabled={!available}
                 onPress={() => pick(action)}
                 style={(pressed) => [
                   styles.tile,
                   brand && styles.tileEkash,
-                  !available && styles.tileOff,
                   pressed && { borderColor: brand ? colors.ekashNavy : colors.accent },
                 ]}
               >
-                {brand && available
+                {brand
                   ? <IconTile name={TILE_ICONS[action.id]} size={30} deep/>
                   // Plain monochrome glyph: textPrimary is near-black on light and near-white on dark.
-                  : <View style={styles.mono}><Feather name={TILE_ICONS[action.id]} size={24} color={available ? colors.textPrimary : colors.textMuted} /></View>}
+                  : <View style={styles.mono}><Feather name={TILE_ICONS[action.id]} size={24} color={colors.textPrimary} /></View>}
                 <View style={styles.flex}>
                   <Text variant="bodyStrong" numberOfLines={3} style={brand ? { color: colors.ekashNavy } : undefined}>
                     {action.label}
                   </Text>
-                  {!available ? (
-                    <Text variant="caption" color="textMuted">
-                      {t.comingLater}
-                    </Text>
-                  ) : null}
                 </View>
               </PressableScale>
             );
@@ -405,7 +397,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   },
   // The eKash shortcut wears eKash's own teal (from its logo) so it stands apart from the other tiles.
   tileEkash: { borderColor: colors.ekash, backgroundColor: colors.ekashBg },
-  tileOff: { opacity: 0.55 },
   mono: { width: 30, height: 30, alignItems: "center", justifyContent: "center" },
   primary: {
     flexDirection: "row",

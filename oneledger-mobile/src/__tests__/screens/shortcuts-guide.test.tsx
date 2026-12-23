@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, AppState, Linking, Platform, StyleSheet } from "react-native";
+import { AccessibilityInfo, Alert, AppState, Linking, Platform, StyleSheet } from "react-native";
 
 import AutomaticTracking from "@/app/(app)/shortcuts";
+import { TrackingExit } from "@/features/tracking/exit";
 import { redirectSystemPath } from "@/app/+native-intent";
 import { resetRouterMock, router } from "@/test/router-mock";
 
@@ -10,11 +11,13 @@ const mockStartPairing = jest.fn();
 const mockPairingStatus = jest.fn();
 const mockDeviceStatus = jest.fn();
 const mockDeliveryStatus = jest.fn();
+const mockDisconnect = jest.fn();
 const mockLoadId = jest.fn();
 const mockSaveId = jest.fn();
 const mockClearId = jest.fn();
 const mockLoadDone = jest.fn();
 const mockSaveDone = jest.fn();
+const mockAgreed = { current: true };
 const mockPending = { current: null as null | { sessionId: string; expiresAtIso: string } };
 let iosVersion: jest.SpyInstance;
 const mockSettings = { url: "https://www.icloud.com/shortcuts/combined", bundled: false };
@@ -32,6 +35,7 @@ jest.mock("@/features/pairing/pairing", () => ({
   listPairableAccounts: () => mockListAccounts(),
   startPairingSession: (account: unknown) => mockStartPairing(account),
   getPairingSessionStatus: (id: string) => mockPairingStatus(id),
+  disconnectIphone: (id: string) => mockDisconnect(id),
   getDeviceStatus: (id: string) => mockDeviceStatus(id),
   getShortcutDeliveryStatus: (id: string) => mockDeliveryStatus(id),
 }));
@@ -44,6 +48,9 @@ jest.mock("@/features/ios-shortcuts/store", () => ({
   loadPendingCheck: async () => mockPending.current,
   savePendingCheck: async (check: typeof mockPending.current) => { mockPending.current = check; },
   clearPendingCheck: async () => { mockPending.current = null; },
+  loadTrackingAgreed: async () => mockAgreed.current,
+  saveTrackingAgreed: async () => { mockAgreed.current = true; },
+  clearTrackingAgreed: async () => { mockAgreed.current = false; },
 }));
 
 const account = { id: "a1", name: "MTN MoMo", provider: "mtn_momo", workspaceId: "w1" };
@@ -56,10 +63,11 @@ const runUrl = (input: string) =>
 beforeEach(() => {
   jest.useFakeTimers();
   resetRouterMock();
-  [mockListAccounts, mockStartPairing, mockPairingStatus, mockDeviceStatus, mockDeliveryStatus, mockLoadId, mockSaveId, mockClearId, mockLoadDone, mockSaveDone].forEach((m) => m.mockReset());
+  [mockListAccounts, mockStartPairing, mockPairingStatus, mockDeviceStatus, mockDeliveryStatus, mockDisconnect, mockLoadId, mockSaveId, mockClearId, mockLoadDone, mockSaveDone].forEach((m) => m.mockReset());
   mockSettings.url = "https://www.icloud.com/shortcuts/combined";
   mockSettings.bundled = false;
   mockPending.current = null;
+  mockAgreed.current = true;
   mockSaveId.mockResolvedValue(undefined);
   iosVersion = jest.spyOn(Platform, "Version", "get");
   iosVersion.mockReturnValue("27.0");
@@ -104,6 +112,47 @@ async function toTurnOn() {
 
 /** The picture is hidden from screen readers, so it is looked up as hidden. */
 const inPicture = (id: string) => screen.queryAllByTestId(id, { includeHiddenElements: true }).length;
+
+describe("before setup: what is sent to OneLedger", () => {
+  beforeEach(() => { mockAgreed.current = false; });
+
+  it("says the text is sent, links to the policy, and starts nothing until the person agrees", async () => {
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText(/sends its text to OneLedger, to read the amount, who it was with and the date/)).toBeTruthy();
+    expect(screen.getByText(/We don’t keep the others/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add the shortcut" })).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name: "Read our Privacy Policy" }));
+    expect(router.push).toHaveBeenCalledWith("/privacy-policy");
+    await press("I agree, continue");
+    expect(await screen.findByRole("button", { name: "Add the shortcut" })).toBeTruthy();
+    expect(mockAgreed.current).toBe(true);
+  });
+
+  it("can be left with Not now, wherever setup was opened from", async () => {
+    const exit = jest.fn();
+    await render(<TrackingExit.Provider value={exit}><AutomaticTracking /></TrackingExit.Provider>);
+    await press("Not now");
+    expect(exit).toHaveBeenCalled();
+    expect(mockAgreed.current).toBe(false);
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("is asked before a half-finished setup goes on", async () => {
+    mockLoadId.mockResolvedValue("cred-9");
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("Before you start")).toBeTruthy();
+    expect(screen.queryByText("Check your shortcut")).toBeNull();
+    await press("I agree, continue");
+    expect(await screen.findByText("Check your shortcut")).toBeTruthy();
+  });
+
+  it("does not interrupt tracking that is already set up", async () => {
+    mockLoadId.mockResolvedValue("cred-9");
+    mockLoadDone.mockResolvedValue("cred-9");
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
+  });
+});
 
 describe("step 1: add the shortcut", () => {
   it("opens the one shortcut, then asks for confirmation", async () => {
@@ -517,5 +566,47 @@ describe("coming back later", () => {
     mockDeviceStatus.mockResolvedValue({ ...active, status: "revoked" });
     await render(<AutomaticTracking />);
     expect(await screen.findByText("I already have it")).toBeTruthy();
+  });
+});
+
+describe("disconnecting this iPhone", () => {
+  /** Opens the question and answers it with the button named. */
+  async function answer(button: string) {
+    mockLoadId.mockResolvedValue("cred-9");
+    mockLoadDone.mockResolvedValue("cred-9");
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await render(<AutomaticTracking />);
+    await press("Disconnect this iPhone");
+    expect(mockDisconnect).not.toHaveBeenCalled();
+    const choice = alert.mock.calls[0][2]!.find((b) => b.text === button)!;
+    await act(async () => { choice.onPress?.(); });
+  }
+
+  it("asks first, turns the key off on the server, then says how to remove the Shortcut", async () => {
+    mockDisconnect.mockResolvedValue(true);
+    await answer("Disconnect");
+    expect(mockDisconnect).toHaveBeenCalledWith("cred-9");
+    expect(await screen.findByText("Tracking is off")).toBeTruthy();
+    expect(screen.getByText(/The shortcut is still on your iPhone/)).toBeTruthy();
+    expect(mockClearId).toHaveBeenCalled();
+    expect(mockAgreed.current).toBe(false);
+    await press("Open Shortcuts");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://");
+    await press("Done");
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it("does nothing on Cancel", async () => {
+    await answer("Cancel");
+    expect(mockDisconnect).not.toHaveBeenCalled();
+    expect(screen.getByText("You’re all set")).toBeTruthy();
+  });
+
+  it("keeps the connection on this phone when the server did not turn the key off", async () => {
+    mockDisconnect.mockResolvedValue(false);
+    await answer("Disconnect");
+    expect(await screen.findByText(/Couldn’t disconnect this iPhone/)).toBeTruthy();
+    expect(mockClearId).not.toHaveBeenCalled();
+    expect(screen.getByText("You’re all set")).toBeTruthy();
   });
 });

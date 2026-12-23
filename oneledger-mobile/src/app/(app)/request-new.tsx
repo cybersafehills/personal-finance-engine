@@ -18,6 +18,7 @@ import {
   type CreateInput,
   type FieldErrors,
 } from "@/features/requests/input";
+import { amountKeyboard, amountReading } from "@/lib/amount-input";
 import { type SupportedCurrency } from "@/lib/money";
 import { space } from "@/theme/tokens";
 import { useMessages } from "@/i18n/messages";
@@ -107,7 +108,7 @@ export default function RequestNew() {
 
       <FormSection title={m.requests.howMuch}>
       <SegmentedControl label={m.requests.amountType} value={input.openAmount ? "open" : "fixed"} onChange={(v) => set("openAmount", v === "open")} options={[{ value: "fixed", label: m.requests.fixed }, { value: "open", label: m.requests.payerChooses }]} />
-      {!input.openAmount ? <TextField label={m.requests.amount} value={input.amountText} onChangeText={(t) => set("amountText", t)} keyboardType="decimal-pad" autoComplete="off" error={errors.amount} /> : <Text variant="label" color="textSecondary">{m.requests.payerChoosesBody}</Text>}
+      {!input.openAmount ? <TextField label={m.requests.amount} value={input.amountText} onChangeText={(t) => set("amountText", t)} keyboardType={amountKeyboard(input.currency)} autoComplete="off" help={amountReading(input.amountText, input.currency)} error={errors.amount} /> : <Text variant="label" color="textSecondary">{m.requests.payerChoosesBody}</Text>}
       <SegmentedControl label={m.requests.currency} value={input.currency} onChange={(c) => set("currency", c)} options={CURRENCIES.map((c: SupportedCurrency) => ({ value: c, label: c }))} />
       </FormSection>
 

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { trackSpacesEvent } from "../../../lib/spaces/analytics";
 import { logSpacesError } from "../../../lib/spaces/monitoring";
 import { supabaseSession } from "../../../lib/supabase-session-server";
+import { voidErrorMessage } from "../../../lib/transaction-void-rules";
 
 export type AttributionActionResult = { ok: true } | { ok: false; error: string };
 
@@ -60,6 +61,39 @@ export async function setTransactionAttribution(
   trackSpacesEvent("transaction_attributed", { type });
   revalidatePath(`/transactions/${transactionId}`);
   revalidatePath("/transactions/review");
+  return { ok: true };
+}
+
+// --- Remove / put back (migration 20270409000000) ----------------------
+
+/** Every page can show a total this transaction was part of. */
+function transactionTotalsChanged() {
+  revalidatePath("/", "layout");
+}
+
+export async function voidTransactionAction(
+  transactionId: string,
+  reason: string,
+): Promise<AttributionActionResult> {
+  const supabase = await supabaseSession();
+  const { error } = await supabase.rpc("void_transaction", {
+    p_transaction_id: transactionId,
+    p_reason: reason,
+  });
+  if (error) return { ok: false, error: voidErrorMessage(error.message) };
+  transactionTotalsChanged();
+  return { ok: true };
+}
+
+export async function restoreTransactionAction(
+  transactionId: string,
+): Promise<AttributionActionResult> {
+  const supabase = await supabaseSession();
+  const { error } = await supabase.rpc("restore_transaction", {
+    p_transaction_id: transactionId,
+  });
+  if (error) return { ok: false, error: voidErrorMessage(error.message) };
+  transactionTotalsChanged();
   return { ok: true };
 }
 

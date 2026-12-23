@@ -47,11 +47,16 @@ export type Translation = { apply: true; args: VerifiedEventArgs } | { apply: fa
 
 const ms = (iso: string | null) => (iso ? Date.parse(iso) : NaN);
 
+/** The paid period is over but the provider still gives access while it retries the payment. */
+const inGrace = (ev: BillingEvent): boolean =>
+  ev.graceEnd !== null && ms(ev.graceEnd) > ms(ev.occurredAt) && (ev.periodEnd === null || ms(ev.graceEnd) > ms(ev.periodEnd));
+
 /**
  * How each provider fact becomes a database status. Choices worth knowing:
  *  - Grace period: access continues until the grace end, expressed as `active`
  *    with period_end = graceEnd, so the database's expiry sweep and tier logic
  *    need no new status. If Apple later renews, the new period replaces it.
+ *    Turning auto-renew on or off during grace keeps access until the grace end too.
  *  - Billing retry (no grace or grace over): `past_due`, which keeps the
  *    Space's single subscription slot but grants no paid tier.
  *  - Auto-renew off: `cancelled`, which the database treats as paid until period_end.
@@ -74,7 +79,7 @@ export function toVerifiedEvent(ev: BillingEvent): Translation {
     case "grace_expired":
       return withStatus("past_due", ev.periodEnd);
     case "auto_renew_changed":
-      return withStatus(ev.autoRenew === false ? "cancelled" : ev.isTrial ? "trialing" : "active", ev.periodEnd);
+      return withStatus(ev.autoRenew === false ? "cancelled" : ev.isTrial ? "trialing" : "active", inGrace(ev) ? ev.graceEnd : ev.periodEnd);
     case "expired":
       return withStatus("expired", ev.periodEnd);
     case "refund":

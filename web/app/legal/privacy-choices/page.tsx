@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyChoicesPage() {
   return (
-    <LegalPage title="Privacy choices and account deletion" updated="16 December 2026">
+    <LegalPage title="Privacy choices and account deletion" updated="22 December 2026">
       <LegalSection title="Delete your OneLedger account">
         <ul className={legalList}>
           <li>
@@ -71,7 +71,11 @@ export default function PrivacyChoicesPage() {
         <ul className={legalList}>
           <li>Phone alerts: in Notifications settings, or your phone&rsquo;s settings.</li>
           <li>Android message capture: disconnect in the app, or remove notification access.</li>
-          <li>iPhone message capture: delete the automation in Apple&rsquo;s Shortcuts app.</li>
+          <li>
+            iPhone message capture: delete OneLedger Capture and its automation
+            in Apple&rsquo;s Shortcuts app. Where the app offers it, also use
+            Disconnect this iPhone, in Automatic Tracking.
+          </li>
           <li>
             Usage sharing: in the app, open Settings, then Goals &amp;
             preferences. Turn it off and save. This also deletes what was
