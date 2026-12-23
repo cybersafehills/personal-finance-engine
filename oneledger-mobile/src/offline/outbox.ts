@@ -125,6 +125,13 @@ export async function holdConflict(db: SqlDb, op: OutboxOp, serverData: unknown)
 }
 
 /**
+ * After an edit is dropped. While it waited, downloads skipped its record and moved on, so
+ * anything else that changed there (the payment removed, for one) was missed and would never
+ * be sent again: start the next download from the beginning.
+ */
+const downloadAgain = (tx: SqlDb) => tx.run("UPDATE sync_state SET cursor_updated_at = NULL, cursor_id = NULL");
+
+/**
  * The user's decision on a conflicted edit. Nothing is discarded silently:
  *  keep_mine  re-sends the same change against the server's current values (force)
  *  use_server adopts the server's values locally and drops this edit (and later
@@ -153,6 +160,7 @@ export async function resolveConflict(db: SqlDb, opId: string, choice: "keep_min
     }
     const left = await tx.get<{ n: number }>("SELECT COUNT(*) AS n FROM outbox WHERE entity_id = ?", [op.entity_id]);
     await tx.run("UPDATE transactions SET sync_state = ?, sync_error = NULL WHERE id = ?", [(left?.n ?? 0) > 0 ? "pending" : "synced", op.entity_id]);
+    await downloadAgain(tx);
   });
   return true;
 }
@@ -198,6 +206,7 @@ export async function discardRejected(db: SqlDb, opId: string): Promise<boolean>
       await tx.run("UPDATE transactions SET category = ?, subcategory = ? WHERE id = ?", [p.base_category, p.base_subcategory, op.entity_id]);
       const left = await tx.get<{ n: number }>("SELECT COUNT(*) AS n FROM outbox WHERE entity_id = ?", [op.entity_id]);
       await tx.run("UPDATE transactions SET sync_state = ?, sync_error = NULL WHERE id = ?", [(left?.n ?? 0) > 0 ? "pending" : "synced", op.entity_id]);
+      await downloadAgain(tx);
       return;
     }
     // Anything that depended on it can never be delivered either.

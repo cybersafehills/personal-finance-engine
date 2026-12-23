@@ -92,6 +92,21 @@ describe("offline category edit", () => {
     expect(server.rows[0].category).toBe("Groceries");
   });
 
+  it.each(["use_server", "discard"] as const)("a payment removed elsewhere while an edit waited stops counting here once the edit is dropped (%s)", async (how) => {
+    const { db, server, sync, edit } = await setup();
+    server.rows.push(serverTx("t2", "2026-11-16T00:00:01.000Z"));
+    await edit("1", "Transport");
+    Object.assign(server.rows[0], { category: "Groceries", dedupe_state: "merged", updated_at: "2026-11-17T08:00:00.000Z" });
+    if (how === "discard") server.applyFaults = [new TransportError("permanent", "not_found_or_forbidden")];
+    await sync();
+    // Skipped while the edit waits, and the download has moved past it.
+    expect(await getLocalTransaction(db, "t1")).not.toBeNull();
+    expect(await (how === "discard" ? discardRejected(db, "e1") : resolveConflict(db, "e1", "use_server"))).toBe(true);
+    await sync();
+    expect(await getLocalTransaction(db, "t1")).toBeNull();
+    expect(await getLocalTransaction(db, "t2")).toMatchObject({ sync_state: "synced" });
+  });
+
   it("applies cleanly when the server already holds the wanted value", async () => {
     const { server, sync, edit } = await setup();
     await edit("1", "Transport");

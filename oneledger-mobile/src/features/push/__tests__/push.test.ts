@@ -110,6 +110,19 @@ describe("push registration", () => {
     expect(mockRequestPermissions).not.toHaveBeenCalled();
   });
 
+  it.each([["turning alerts on", enablePush], ["the refresh at launch", refreshPushRegistration]])("registers nobody when another person signs in while %s waits for the token", async (_, start) => {
+    await deviceStore.set("push.wanted.user-a", "1");
+    mockGetToken.mockImplementation(async () => {
+      mockGetSession.mockResolvedValue({ data: { session: { user: { id: "user-b" } } } });
+      return { data: A };
+    });
+    await start();
+    expect(mockGetToken).toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(await deviceStore.get("push.token")).toBeNull();
+    expect(await deviceStore.get("push.wanted.user-b")).toBeNull();
+  });
+
   it("does not prompt or register on launch when alerts were never turned on", async () => {
     await refreshPushRegistration();
     expect(mockGetToken).not.toHaveBeenCalled();
