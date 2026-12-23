@@ -1255,10 +1255,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Launch switch (20270414000000): console_launch_overview, _set, _opening_begin. 330 + 3 = 333.
 # 20270412000200 takes credit_release away from authenticated (credit_release_for is service_role only): 333 - 1 = 332.
 # 20270413000000 takes EXECUTE away from authenticated on should_notify: 332 - 1 = 331.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "331" ]; then
-  pass "authenticated holds EXECUTE on exactly the 331 functions expected, no more"
+# USSD codes in the console (20270415000000): six console_ussd_* RPCs, console_assert-gated;
+# the shared write path and the publish checks stay revoked. 331 + 6 = 337.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "337" ]; then
+  pass "authenticated holds EXECUTE on exactly the 337 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 331 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 337 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -12187,6 +12189,7 @@ source "$SCRIPT_DIR/account_deletion_rehearsal.sh"
 source "$SCRIPT_DIR/billing_workers_schedule.sh"
 source "$SCRIPT_DIR/similar_transactions.sh"
 source "$SCRIPT_DIR/auth_session.sh"
+source "$SCRIPT_DIR/ussd_console.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

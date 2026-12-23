@@ -120,16 +120,27 @@ describe("USSD directory", () => {
     expect(mockDirectory).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps cached entries read-only and avoids private online reads", async () => {
+  it("opens saved codes while offline, says how old they are and avoids private online reads", async () => {
     mockSnapshot.mockResolvedValue({ codes: [code()], cachedAt: Date.now() });
     await render(<UssdDirectory />);
     const entry = await screen.findByRole("link", { name: "Check balance" });
-    expect(entry.props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText(/You're offline\. These codes were last updated .*7 days/)).toBeTruthy();
     await fireEvent.press(entry);
-    expect(router.push).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/ussd/[slug]", params: { slug: "mtn-balance" } });
     expect(mockFavouriteIds).not.toHaveBeenCalled();
     expect(mockUsed).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Add Check balance to favourites" })).toBeNull();
+  });
+
+  it("draws a long directory a part at a time, and search still covers all of it", async () => {
+    mockDirectory.mockResolvedValue(Array.from({ length: 130 }, (_, i) => code({ id: `n${i}`, slug: `n${i}`, name: `Service ${i}` })));
+    await render(<UssdDirectory />);
+    await screen.findByText("Service 0");
+    expect(screen.queryByText("Service 60")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Show more services" }));
+    expect(screen.getByText("Service 60")).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Search"), "Service 129");
+    expect(screen.getByText("Service 129")).toBeTruthy();
   });
 
   it("says so when nothing matches", async () => {
@@ -214,6 +225,7 @@ const detail = (over: Partial<ServiceCodeDetail> = {}): ServiceCodeDetail => ({
   riskText: null,
   cautionText: null,
   replacementSlug: null,
+  networks: ["mtn"],
   parameters: [
     { key: "phone", kind: "phone", label: "Phone number", required: true, position: 1, formatRegex: "^07[2389]\\d{7}$", formatHint: null, minLength: null, maxLength: null },
     { key: "amount", kind: "amount", label: "Amount", required: true, position: 2, formatRegex: null, formatHint: null, minLength: null, maxLength: null },
@@ -339,6 +351,17 @@ describe("USSD code page", () => {
     expect(await screen.findByText(/deprecated/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Use the current code instead" }));
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/ussd/[slug]", params: { slug: "send-money-v2" } });
+  });
+
+  it("dials a saved code while offline, with no star or report", async () => {
+    mockBySlug.mockResolvedValue({ ...detail({ acceptsParameters: false, template: "*182*6*1#", parameters: [] }), cachedAt: Date.parse("2026-12-20T08:00:00Z") });
+    mockFavouriteIds.mockRejectedValue(new Error("offline"));
+    await render(<UssdCode />);
+    expect(await screen.findByText("You're offline. This code was last updated Dec 20, 10:00.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add to favourites" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Report incorrect information" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Dial this code" }));
+    await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith("tel:*182*6*1%23"));
   });
 
   it("stars and unstars", async () => {

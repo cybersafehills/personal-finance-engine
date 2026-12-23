@@ -13,6 +13,7 @@ import { firstSentence, friendlyTemplate, spokenTemplate } from "@/features/ussd
 import { categoryLabel } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n/messages";
+import { formatDateTime } from "@/lib/kigali-time";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -30,8 +31,9 @@ export default function UssdCode() {
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const load = useCallback(async () => {
     if (!slug) return null;
-    const [code, favouriteIds] = await Promise.all([getServiceCodeBySlug(slug), getFavouriteIds()]);
-    return code ? { code, favourite: favouriteIds.has(code.id) } : null;
+    // Without a connection there are no favourites to read, but the saved code still works.
+    const [code, favouriteIds] = await Promise.all([getServiceCodeBySlug(slug), getFavouriteIds().catch(() => null)]);
+    return code ? { code, favourite: favouriteIds?.has(code.id) ?? false, savedAt: code.cachedAt ?? null } : null;
   }, [slug]);
   const { data, loading, error, refresh } = useQuery(load);
 
@@ -71,7 +73,7 @@ export default function UssdCode() {
     );
   }
 
-  const { code, favourite } = data;
+  const { code, favourite, savedAt } = data;
   const needsDetails = code.acceptsParameters && code.parameters.length > 0;
   const filled = code.acceptsParameters
     ? fillUssdTemplate(code.template, values, specs)
@@ -125,7 +127,7 @@ export default function UssdCode() {
             {categoryLabel(code.category) ? <Badge>{categoryLabel(code.category) ?? ""}</Badge> : null}
           </View>
         </View>
-        <Pressable
+        {savedAt === null ? <Pressable
           accessibilityRole="button"
           accessibilityLabel={favourite ? words.removeFavourite : words.addFavourite}
           accessibilityState={{ selected: favourite }}
@@ -133,9 +135,10 @@ export default function UssdCode() {
           style={{ width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center" }}
         >
           <Feather name="star" size={24} color={favourite ? colors.accent : colors.textMuted} />
-        </Pressable>
+        </Pressable> : null}
       </View>
 
+      {savedAt !== null ? <Notice>{words.offlineCode(formatDateTime(new Date(savedAt).toISOString()))}</Notice> : null}
       {summary ? <Text color="textSecondary">{summary}</Text> : null}
 
       {deprecated ? (
@@ -250,7 +253,7 @@ export default function UssdCode() {
         ) : null}
       </View>
 
-      <ReportForm serviceCodeId={code.id} />
+      {savedAt === null ? <ReportForm serviceCodeId={code.id} /> : null}
     </Screen>
   );
 }

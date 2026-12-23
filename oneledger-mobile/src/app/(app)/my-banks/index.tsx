@@ -11,6 +11,7 @@ import { BANK_KINDS, bankProviders, KIND_TITLES, searchProviders } from "@/featu
 import { getDirectorySnapshot } from "@/features/ussd/queries";
 import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n/messages";
+import { formatDateTime } from "@/lib/kigali-time";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -26,9 +27,8 @@ export default function MyBanks() {
 
   const header = <ScreenHeader title={t.title} subtitle={t.subtitle} />;
 
-  // Codes must be current before they are dialed, so without a connection the
-  // pinned banks are only named.
-  if (!data || data.cachedAt !== null) {
+  // Offline with nothing saved (or a copy older than seven days): the pinned banks are only named.
+  if (!data || (data.cachedAt !== null && data.codes.length === 0)) {
     return (
       <Screen>
         {header}
@@ -71,6 +71,7 @@ export default function MyBanks() {
   return (
     <Screen>
       {header}
+      {data.cachedAt !== null ? <Text variant="label" color="textSecondary">{t.offlineSaved(formatDateTime(new Date(data.cachedAt).toISOString()))}</Text> : null}
       <TextField label={t.search} value={query} onChangeText={setQuery} placeholder={t.searchPlaceholder} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
       {mine.length === 0 && !searching && all.length > 0 ? (
         <Text variant="label" color="textMuted">{t.starHint}</Text>

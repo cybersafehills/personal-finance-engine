@@ -4,7 +4,7 @@ import { activeWorkspace } from "@/features/pay/payment-accounts";
 import { getMessages } from "@/i18n/messages";
 
 import { getOfflineRuntime } from "@/offline/runtime";
-import { readDirectoryCache, writeDirectoryCache } from "./directory-cache";
+import { readDirectoryCache, touchDirectoryCache, writeDirectoryCache } from "./directory-cache";
 import { filterDirectory, rankUsedServices } from "./directory";
 
 import type { ParamKind } from "./capability";
@@ -19,7 +19,7 @@ import {
 // their effective window, so there is no manual state filtering here.
 
 const LIST_COLUMNS =
-  "id, slug, category, intent, display_name_en, ussd_template, accepts_parameters, state, verified_at, description_en, caution_text, effective_to, provider:service_providers!inner(display_name, slug, kind)";
+  "id, slug, category, intent, display_name_en, ussd_template, accepts_parameters, state, verified_at, description_en, caution_text, effective_to, supported_networks, provider:service_providers!inner(display_name, slug, kind)";
 
 type ProviderRow = { display_name: string; slug?: string; kind?: string };
 type ListRow = {
@@ -35,6 +35,7 @@ type ListRow = {
   verified_at: string | null;
   description_en?: string | null;
   effective_to?: string | null;
+  supported_networks?: string[] | null;
   provider: ProviderRow | ProviderRow[];
 };
 
@@ -64,29 +65,75 @@ export function safeSearchTerm(term: string): string {
   return term.replace(/[%,()]/g, " ").trim();
 }
 
-export async function getDirectorySnapshot(): Promise<{ codes: ServiceCodeListItem[]; cachedAt: number | null }> {
+/** The phone could not reach the server. Any answer from the server, a refusal included, is not this. */
+function isOffline(message: string): boolean {
+  return /^TypeError: (?:Failed to fetch|Network request failed|fetch failed)/i.test(message);
+}
+function check(error: { message: string } | null) {
+  if (error) throw isOffline(error.message) ? new TypeError("Directory connection unavailable") : error;
+}
+
+/**
+ * Changes whenever anything in the published directory does: a new or edited code
+ * has a new date, a withdrawn or expired one lowers the count, and a renamed
+ * provider has a new date. Two tiny reads, so checking often stays cheap however
+ * long the directory gets.
+ */
+async function directoryStamp(): Promise<string> {
+  const newest = (table: "service_codes" | "service_providers") =>
+    supabase!.from(table).select("updated_at", { count: "exact" }).order("updated_at", { ascending: false }).limit(1);
+  const answers = await Promise.all([newest("service_codes"), newest("service_providers")]);
+  answers.forEach((a) => check(a.error));
+  return answers.map((a) => `${a.count}@${(a.data?.[0] as { updated_at: string } | undefined)?.updated_at ?? ""}`).join("|");
+}
+
+const PAGE = 500;
+/** Every published code with what it takes to dial it. Paged, because the server returns at most 1,000 rows. */
+async function fetchDirectory(): Promise<ServiceCodeDetail[]> {
+  const rows = new Map<string, DetailRow>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase!.from("service_codes").select(DETAIL_SELECT)
+      .order("display_name_en", { ascending: true }).order("id", { ascending: true }).range(from, from + PAGE - 1);
+    check(error);
+    const page = (data ?? []) as unknown as DetailRow[];
+    page.forEach((r) => rows.set(r.id, r));
+    if (page.length < PAGE) break;
+  }
+  const slugs = new Map([...rows.values()].map((r) => [r.id, r.slug]));
+  return [...rows.values()].map((r) => toDetail(r, (r.replacement_code_id && slugs.get(r.replacement_code_id)) || null));
+}
+
+export async function getDirectorySnapshot(): Promise<{ codes: ServiceCodeDetail[]; cachedAt: number | null }> {
   if (!supabase) throw new Error("not connected");
   const runtime = getOfflineRuntime();
+  // A finished sync replaces the runtime object, so compare whose database it is.
+  const sameAccount = () => { const now = getOfflineRuntime(); return now?.db === runtime?.db && now?.userId === runtime?.userId; };
   try {
-    const { data, error } = await supabase.from("service_codes").select(LIST_COLUMNS)
-      .order("display_name_en", { ascending: true }).limit(200);
-    if (error) {
-      // Do not resurrect revoked/unauthorized configuration from disk.
-      if (!/^TypeError: (?:Failed to fetch|Network request failed|fetch failed)/i.test(error.message)) throw error;
-      throw new TypeError("Directory connection unavailable");
+    // Read before the codes: a change made in between is then picked up next time.
+    const stamp = await directoryStamp();
+    const saved = runtime ? await readDirectoryCache(runtime.db).catch(() => null) : null;
+    if (runtime && !sameAccount()) throw new Error("account changed");
+    if (runtime && saved && saved.stamp === stamp) {
+      await touchDirectoryCache(runtime.db).catch(() => undefined);
+      return { codes: saved.codes, cachedAt: null };
     }
-    const codes = ((data ?? []) as unknown as ListRow[]).map(toListItem);
-    if (runtime && getOfflineRuntime() !== runtime) throw new Error("account changed");
-    if (runtime) await writeDirectoryCache(runtime.db, codes).catch(() => undefined);
+    const codes = await fetchDirectory();
+    if (runtime && !sameAccount()) throw new Error("account changed");
+    if (runtime) await writeDirectoryCache(runtime.db, codes, stamp).catch(() => undefined);
     return { codes, cachedAt: null };
   } catch (error) {
     // Only transport failures allow an offline read, never auth or server rejection.
-    if (!(error instanceof TypeError) || !runtime || getOfflineRuntime() !== runtime) throw error;
+    if (!(error instanceof TypeError) || !runtime || !sameAccount()) throw error;
     const cached = await readDirectoryCache(runtime.db);
-    if (getOfflineRuntime() !== runtime) throw error;
+    if (!sameAccount()) throw error;
     if (!cached) return { codes: [], cachedAt: Date.now() };
     return { codes: cached.codes, cachedAt: cached.fetchedAt };
   }
+}
+
+/** Part of every sync, so new codes are on the phone before anyone opens the directory. */
+export async function syncServiceDirectory(): Promise<void> {
+  if (supabase && getOfflineRuntime()) await getDirectorySnapshot().catch(() => undefined);
 }
 
 export async function getServiceDirectory(filters: { query?: string; category?: string; providerSlug?: string } = {}): Promise<ServiceCodeListItem[]> {
@@ -139,40 +186,30 @@ const DETAIL_SELECT = `${LIST_COLUMNS}, official_source_url, official_source_lab
   parameters:service_code_parameters(key, label_en, kind, required, position, format_regex, format_hint_en, min_length, max_length),
   steps:service_code_steps(position, instruction_en)`;
 
-export async function getServiceCodeBySlug(slug: string): Promise<ServiceCodeDetail | null> {
-  if (!supabase) throw new Error("not connected");
-  const { data, error } = await supabase.from("service_codes").select(DETAIL_SELECT).eq("slug", slug).maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) return null;
-  const row = data as unknown as ListRow & {
-    description_en: string | null;
-    official_source_url: string | null;
-    official_source_label: string | null;
-    risk_text: string | null;
-    replacement_code_id: string | null;
-    parameters: {
-      key: string;
-      label_en: string;
-      kind: ParamKind;
-      required: boolean;
-      position: number;
-      format_regex: string | null;
-      format_hint_en: string | null;
-      min_length: number | null;
-      max_length: number | null;
-    }[];
-    steps: { position: number; instruction_en: string }[];
-  };
+type DetailRow = ListRow & {
+  description_en: string | null;
+  official_source_url: string | null;
+  official_source_label: string | null;
+  risk_text: string | null;
+  replacement_code_id: string | null;
+  parameters: {
+    key: string;
+    label_en: string;
+    kind: ParamKind;
+    required: boolean;
+    position: number;
+    format_regex: string | null;
+    format_hint_en: string | null;
+    min_length: number | null;
+    max_length: number | null;
+  }[];
+  steps: { position: number; instruction_en: string }[];
+};
 
-  // No self-referential embed (PostgREST can't resolve it): a second query.
-  let replacementSlug: string | null = null;
-  if (row.replacement_code_id) {
-    const { data: r } = await supabase.from("service_codes").select("slug").eq("id", row.replacement_code_id).maybeSingle();
-    replacementSlug = (r as { slug: string } | null)?.slug ?? null;
-  }
-
+function toDetail(row: DetailRow, replacementSlug: string | null): ServiceCodeDetail {
   return {
     ...toListItem(row),
+    networks: row.supported_networks ?? [],
     description: row.description_en,
     sourceLabel: row.official_source_label,
     sourceUrl: row.official_source_url,
@@ -194,6 +231,29 @@ export async function getServiceCodeBySlug(slug: string): Promise<ServiceCodeDet
       .sort((a, b) => a.position - b.position),
     steps: (row.steps ?? []).sort((a, b) => a.position - b.position).map((s) => s.instruction_en),
   };
+}
+
+/** `cachedAt` is set when the phone is offline and this is its saved copy. */
+export async function getServiceCodeBySlug(slug: string): Promise<(ServiceCodeDetail & { cachedAt?: number | null }) | null> {
+  if (!supabase) throw new Error("not connected");
+  const runtime = getOfflineRuntime();
+  const { data, error } = await supabase.from("service_codes").select(DETAIL_SELECT).eq("slug", slug).maybeSingle();
+  if (error) {
+    const saved = runtime && isOffline(error.message) ? await readDirectoryCache(runtime.db) : null;
+    const code = saved?.codes.find((c) => c.slug === slug);
+    if (!saved || !code || getOfflineRuntime()?.db !== runtime?.db) throw new Error(error.message);
+    return { ...code, cachedAt: saved.fetchedAt };
+  }
+  if (!data) return null;
+  const row = data as unknown as DetailRow;
+
+  // No self-referential embed (PostgREST can't resolve it): a second query.
+  let replacementSlug: string | null = null;
+  if (row.replacement_code_id) {
+    const { data: r } = await supabase.from("service_codes").select("slug").eq("id", row.replacement_code_id).maybeSingle();
+    replacementSlug = (r as { slug: string } | null)?.slug ?? null;
+  }
+  return toDetail(row, replacementSlug);
 }
 
 /** Star or unstar a code. Returns the new state. Never executes a payment. */

@@ -252,14 +252,13 @@ as the Pay button's hold action.
 - **Content** comes from `service_codes` grouped by provider (kinds `bank`,
   `mfi`, `mno`). `intent = 'open_menu'` is the bank's main menu and comes first,
   then `ekash_transfer`, then everything else under its own name. A function
-  published in `/admin/ussd` appears without an app release.
+  published from the console appears without an app release.
 - **Main menu codes** are added only from a published source or after staff dial
   them. Never shorten an eKash code to guess one. A bank without one shows its
   other functions and says the menu code is missing.
 - **Codes with parameters** open the code's own page, which fills them in.
 - **Pins** are kept on the phone per signed-in person (`features/my-banks/pins.ts`).
-- **Offline**, pinned banks are named but nothing can be dialed: codes must be
-  current, as in the directory.
+- **Offline**, the saved directory works here too (see "How codes reach phones").
 - **Gate:** `USSD_DIRECTORY_ENABLED` (the `ussdDirectory` flag in the mobile
   config). The website does not have My Banks yet.
 
@@ -321,6 +320,37 @@ Enforced server-side in **every** action and query (`assertPayServicesEnabled` /
 the Pay action doesn't render when off. Disabling a flag blocks the
 backend, not just a button. The admin RPCs additionally re-check
 `is_platform_admin()` inside Postgres.
+
+## Adding codes from the platform console
+
+The usual way to add codes is **Platform Console → Platform → USSD codes**
+(`/platform/ussd`): one at a time, or up to 500 from a spreadsheet or CSV file.
+The console writes through the `console_ussd_*` functions
+(`20270415000000_console_ussd_codes.sql`), which check the role and the second
+step, audit every change, and refuse to publish a code nobody confirmed.
+
+- **Used for** (`service_codes.intent`) is how the apps find the code for a
+  payment, together with the network. For bills such as internet or TV the
+  provider counts too. Only one live code per network can hold a payment
+  purpose. A bill code needs exactly one customer-number field and at most one
+  amount, and nothing else. A TV code is filed under the TV company, not the
+  mobile network.
+- A new purpose needs an app that knows it. New codes, providers and changes to
+  existing ones do not.
+- `mtn-airtime-other` and `mtn-electricity` stay held by the phone utility
+  release switch and cannot be published from the console.
+- User reports are still handled in `/admin/ussd`.
+
+### How codes reach phones
+
+The app checks for changes on launch, on return to the foreground, on reconnect
+and when the directory opens. It downloads the whole published list only when
+something changed, and replaces its copy, so paused and removed codes go too.
+The copy includes the fields and steps, so codes open and dial **offline for up
+to 7 days** after the last sync, with that date shown
+(`oneledger-mobile/src/features/ussd/directory-cache.ts`). Favourites, history
+and reports need a connection. App builds from before this change show new codes
+only while online.
 
 ## Admin USSD verify & publish procedure
 

@@ -253,10 +253,12 @@ export function Pager({
   prevHref,
   nextHref,
   summary,
+  labels = ["Newer", "Older"],
 }: {
   prevHref?: string | null;
   nextHref?: string | null;
   summary?: string;
+  labels?: [string, string];
 }) {
   const btn = "inline-flex items-center gap-1 rounded-control border border-border px-3 py-1.5 text-xs font-medium";
   return (
@@ -265,12 +267,12 @@ export function Pager({
       <div className="flex gap-2">
         {prevHref ? (
           <Link href={prevHref} className={`${btn} text-text-2 hover:bg-surface-hover`}>
-            <Icon name="prev" size={14} /> Newer
+            <Icon name="prev" size={14} /> {labels[0]}
           </Link>
         ) : null}
         {nextHref ? (
           <Link href={nextHref} className={`${btn} text-text-2 hover:bg-surface-hover`}>
-            Older <Icon name="next" size={14} />
+            {labels[1]} <Icon name="next" size={14} />
           </Link>
         ) : null}
       </div>

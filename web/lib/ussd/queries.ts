@@ -85,38 +85,43 @@ export type DirectoryFilters = {
   providerSlug?: string;
 };
 
+/** The server returns at most 1,000 rows at once, so the directory is read in pages. */
+const PAGE = 500;
+
 export async function getServiceDirectory(
   filters: DirectoryFilters = {},
 ): Promise<ServiceCodeListItem[]> {
   const supabase = await supabaseSession();
-  let q = supabase
-    .from("service_codes")
-    .select(LIST_COLUMNS)
-    .order("display_name_en", { ascending: true })
-    .limit(200);
-
-  const term = filters.query?.trim();
-  if (term) {
-    const safe = term.replace(/[%,()]/g, " ").trim();
-    if (safe) {
+  const term = filters.query?.trim().replace(/[%,()]/g, " ").trim();
+  const page = (from: number) => {
+    let q = supabase
+      .from("service_codes")
+      .select(LIST_COLUMNS)
+      .order("display_name_en", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (term) {
       q = q.or(
-        `display_name_en.ilike.%${safe}%,description_en.ilike.%${safe}%,ussd_template.ilike.%${safe}%`,
+        `display_name_en.ilike.%${term}%,description_en.ilike.%${term}%,ussd_template.ilike.%${term}%`,
       );
     }
-  }
-  if (filters.category && (DIRECTORY_CATEGORIES as readonly string[]).includes(filters.category)) {
-    q = q.eq("category", filters.category);
-  }
-  if (filters.providerSlug) {
-    q = q.eq("provider.slug", filters.providerSlug);
-  }
+    if (filters.category && (DIRECTORY_CATEGORIES as readonly string[]).includes(filters.category)) {
+      q = q.eq("category", filters.category);
+    }
+    if (filters.providerSlug) q = q.eq("provider.slug", filters.providerSlug);
+    return q;
+  };
 
-  const { data, error } = await q;
-  if (error) {
-    console.error("getServiceDirectory failed:", error.message);
-    return [];
+  const codes: ServiceCodeListItem[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from);
+    if (error) {
+      console.error("getServiceDirectory failed:", error.message);
+      return [];
+    }
+    codes.push(...((data ?? []) as unknown as ServiceCodeListItem[]));
+    if ((data ?? []).length < PAGE) return codes;
   }
-  return (data ?? []) as unknown as ServiceCodeListItem[];
 }
 
 // No `replacement:service_codes!...(slug)` embed - PostgREST cannot
@@ -281,7 +286,12 @@ export async function getServiceCodeForPayment(
        steps:service_code_steps(position, instruction_en, instruction_rw)`,
     )
     .eq("intent", intent)
+    // Staff can see drafts too. The console allows one live payment code per
+    // network; oldest first keeps the answer steady if there are ever more.
+    .eq("state", "published")
     .contains("supported_networks", [providerNetwork])
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
     .limit(1)
     .maybeSingle();
 

@@ -11,6 +11,7 @@ import {
 import { AppState } from "react-native";
 
 import { useSession } from "@/features/auth/SessionProvider";
+import { syncServiceDirectory } from "@/features/ussd/queries";
 import { useLocale } from "@/i18n";
 import { config } from "@/lib/config";
 
@@ -76,6 +77,8 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
           const complete = (await getCursor(handle.db, TX_STREAM)).complete;
           if (opened.current !== handle) return;
           if (userId && complete) setOfflineRuntime({ db: handle.db, userId, bootstrapped: true });
+          // Launch, foreground and reconnect also bring the USSD codes up to date.
+          if (ignoreBackoff && report.stoppedFor !== "offline" && report.stoppedFor !== "auth") void syncServiceDirectory();
         } catch {
           if (opened.current === handle) setSyncFailed(true);
         } finally {

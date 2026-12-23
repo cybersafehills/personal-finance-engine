@@ -62,6 +62,7 @@ export const NAV: NavGroup[] = [
       { label: "Communications", icon: "mail", href: "/platform/communications", permission: "view_system_health", description: "Notification and email delivery" },
       { label: "Notifications", icon: "mail", href: "/platform/notifications", permission: "view_notification_analytics", description: "Campaigns, templates, approvals and safety switches" },
       { label: "Partners & Placements", icon: "gift", href: "/platform/partners", permission: "view_partners", description: "Sponsored offers, review and where they appear" },
+      { label: "USSD codes", icon: "hash", href: "/platform/ussd", permission: "view_ussd_codes", description: "Add, publish and pause the codes people dial" },
       { label: "Referrals", icon: "gift", href: "/platform/referrals", permission: "view_referrals", description: "Campaigns, rewards and review" },
       { label: "Launch", icon: "flag", href: "/platform/launch", permission: "view_launch", description: "End the pre-launch hold and email early sign-ups" },
       { label: "Feature Management", icon: "flag", href: "/platform/features", permission: "view_configuration", description: "Every platform switch and who can change it" },
