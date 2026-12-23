@@ -55,7 +55,7 @@ The same 99 checks were marked at the start and at the end of the session. A che
 | Testing, CI and release management | 3 | 50.0% | 85.0% | 2.55 | Below 95% |
 | **Overall** | **100** | **46%** | **52%** | **52.48** | **Below 95%** |
 
-Controls: 99. Verified by test or live read 51 (52%), partial 29 (29%), not run or missing 19 (19%).
+Evidence, 99 checks: fully verified 9 (9%); partly verified 71 (72%), mostly automated tests without an iPhone; not run or missing 19 (19%).
 
 Nothing reaches 95% because Build 4 does not exist, so no iPhone test has been run; the live sites are behind the code; and App Store Connect still holds the old listing. More code cannot raise these.
 
