@@ -27,7 +27,7 @@ Read about 22:00 to 23:00 Kigali from GitHub, App Store Connect, the live databa
 | Candidate content | `main` at `0d17ce69`, plus #542 and #544 |
 | Next build | 1.0.0 (4). No Build 4 exists |
 | Live database | 270 updates, latest `20270415000000`. #542 adds `20270416000000` |
-| Live website, console, public site | `413134cf`, `2b298026`, `77c2d9ab`: all older than the candidate |
+| Live website, console, public site | Website and public site `0f7cff7d`, both deployed that evening. Console `2b298026`. Website and console need one more deploy |
 
 ### Decisions by the owner, 23 December
 
@@ -42,27 +42,27 @@ The same 99 checks were marked at the start and at the end of the session. A che
 | Assessment Category | Weight | Initial Score | Current Score | Weighted Contribution | Status |
 |---|---|---|---|---|---|
 | Security, authentication and isolation | 12 | 61.1% | 63.9% | 7.67 | Below 95% |
-| Core functionality | 12 | 54.2% | 62.5% | 7.50 | Below 95% |
-| Financial accuracy | 10 | 57.5% | 62.5% | 6.25 | Below 95% |
-| Privacy | 10 | 52.8% | 55.6% | 5.56 | Below 95% |
-| Apple App Review compliance | 10 | 37.5% | 39.6% | 3.96 | Below 95% |
+| Core functionality | 12 | 56.2% | 64.6% | 7.75 | Below 95% |
+| Financial accuracy | 10 | 62.5% | 67.5% | 6.75 | Below 95% |
+| Privacy | 10 | 55.6% | 58.3% | 5.83 | Below 95% |
+| Apple App Review compliance | 10 | 39.6% | 41.7% | 4.17 | Below 95% |
 | Stability and performance | 10 | 32.1% | 35.7% | 3.57 | Below 95% |
 | Subscriptions, credits and monetization | 8 | 46.9% | 53.1% | 4.25 | Below 95% |
-| Backend and production | 8 | 37.5% | 53.1% | 4.25 | Below 95% |
+| Backend and production | 8 | 40.6% | 59.4% | 4.75 | Below 95% |
 | Native iOS | 6 | 33.3% | 33.3% | 2.00 | Below 95% |
 | UI, UX and accessibility | 6 | 45.8% | 58.3% | 3.50 | Below 95% |
 | App Store Connect and review materials | 5 | 25.0% | 28.6% | 1.43 | Below 95% |
 | Testing, CI and release management | 3 | 50.0% | 85.0% | 2.55 | Below 95% |
-| **Overall** | **100** | **46%** | **52%** | **52.48** | **Below 95%** |
+| **Overall** | **100** | **48%** | **54%** | **54.22** | **Below 95%** |
 
 Evidence, 99 checks: fully verified 9 (9%); partly verified 71 (72%), mostly automated tests without an iPhone; not run or missing 19 (19%).
 
-Nothing reaches 95% because Build 4 does not exist, so no iPhone test has been run; the live sites are behind the code; and App Store Connect still holds the old listing. More code cannot raise these.
+Nothing reaches 95% because Build 4 does not exist, so no iPhone test has been run; the website and console need one more deploy; and App Store Connect still holds the old listing. More code cannot raise these.
 
 ### Open before submission
 
 1. Merge #542 and #544, then freeze and tag one commit.
-2. Deploy the website, console and public site from it, and change the email code length to 6 at the same time.
+2. Deploy the website from it, deploy the console, and change the email code length to 6.
 3. Schedule the billing and credit jobs.
 4. Build, inspect the signed app, and upload to TestFlight.
 5. Run the 26 iPhone tests, the new tests and the update tests in the [test sheet](../ios-build4-submission/07-iphone-tests.md).

@@ -133,10 +133,11 @@ Delete the app, install it again. **Do not buy, add or delete anything.**
 |---|---|---|---|---|
 | **N-01** Shorter sign-up | During MT-02 | No country or currency question. Home shows RWF | Should pass | |
 | **N-02** Utilities | With no bill code live and no number saved, online: open Pay, then More | No Utilities or Electricity entry | Blocks | |
-| **N-03** Glass docks | In both styles, light and dark: scroll, open and close Pay and the keyboard, hold the theme button for 2 seconds | The bar's background always returns | Should pass | |
+| **N-03** Glass docks | In both styles, light and dark: scroll, open and close Pay and the keyboard, hold the theme button for 2 seconds. Repeat on iOS 26.0 to 26.2 if you have such an iPhone | The bar's background always returns | Should pass | |
 | **N-04** Removed payment, offline | On phone A, edit a payment in Airplane Mode. On phone B, remove it. Put A online and drop the edit | It is gone on A and the totals agree | Should pass | |
 | **N-05** Alerts, two people | Turn alerts on as one person, sign out, sign in as another | The second person gets nothing meant for the first | Blocks | |
 | **N-06** Face ID removed | App lock on. Remove Face ID in the iPhone's settings. Open the app | It still asks for the passcode | Blocks | |
+| **N-07** Phone alerts card | With alerts never turned on, open Home, tap Turn on and allow. On another account, close the card | It asks once only, the iPhone asks after the tap, and the card does not return | Should pass | |
 
 ## After the tests
 
@@ -158,4 +159,4 @@ Delete the app, install it again. **Do not buy, add or delete anything.**
 
 | | Name | Date |
 |---|---|---|
-| All 26 mandatory tests, U-02 to U-08 and N-01 to N-06 passed on the build named above | | |
+| All 26 mandatory tests, U-02 to U-08 and N-01 to N-07 passed on the build named above | | |
