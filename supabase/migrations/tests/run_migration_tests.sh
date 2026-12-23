@@ -4593,7 +4593,7 @@ rm -f $ARTIFACT_DIR/pfe_u_merge.log
 # ===========================================================================
 echo "=== Phase U PR3: duplicate review + dismiss ==="
 # Earlier fixtures typed and captured the same amount on one account, which
-# 20270410000000 rightly offers for review; settle that card so the counts
+# 20270410000050 rightly offers for review; settle that card so the counts
 # below see only this section's cluster.
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.transactions set dedupe_state = 'unique' where similar_transaction_id is not null and dedupe_state = 'possible_duplicate';" >/dev/null
 
