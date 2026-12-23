@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OneLedger Liquid Glass Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- A design board for the mobile app, not the app. Glass here is a browser's approximation; Apple's own glass runs only in the app. Names and amounts are invented. -->
+<style>
+/* ===== 1. TOKENS: copied from oneledger-mobile/src/theme/colors.ts. If one changes there, change it here. ===== */
+:root{
+  color-scheme:light;
+  --accent:#384717; --on-accent:#fff;
+  --board:#f2f0e9; --surface:#fff; --well:#eceadf; --ink:#18181b; --ink-2:#5b5b62; --hair:rgba(24,24,27,.14);
+  --lift:0 1px 2px rgba(0,0,0,.05),0 10px 26px rgba(0,0,0,.09);
+  --glass-tint:255,255,255; --glass-alpha:.3; --rim:rgba(255,255,255,.85);
+  --font:"Geist",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  --c-bg:#faf7ef;--c-surface:#fff;--c-line:#e2dfd0;--c-line2:#c9c6b4;--c-ink:#18181b;--c-ink2:#34343b;--c-mut:#484850;
+  --c-acc:#384717;--c-accbg:#eaf0d0;--c-nav:#eaf0d0;--c-navink:#384717;--c-solid:#384717;
+  --c-pay:#c2610c;--c-onpay:#fff;--c-amber:#c2610c;--c-onamber:#000;--c-hero1:#24471f;--c-hero2:#1b3617;
+  --c-in:#067a4d;--c-insolid:#067a4d;--c-req:#c2610c;--c-reqsolid:#c2610c;--c-ek:#1a95a1;--c-ekbg:#e5f4f5;--c-eknavy:#0e3d63;--c-badge:#c0392b;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --accent:#bed742; --on-accent:#16181d;
+  --board:#1b1c20; --surface:#24262c; --well:#34373f; --ink:#f3f4f6; --ink-2:#b1b4bf; --hair:rgba(255,255,255,.17);
+  --lift:0 1px 2px rgba(0,0,0,.4),0 12px 30px rgba(0,0,0,.45);
+  --glass-tint:22,24,29; --glass-alpha:.7; --rim:rgba(255,255,255,.28);
+  --c-bg:#0d0e11;--c-surface:#16181d;--c-line:#26282f;--c-line2:#3b3e48;--c-ink:#f3f4f6;--c-ink2:#d1d3db;--c-mut:#b1b4bf;
+  --c-acc:#bed742;--c-accbg:#262f12;--c-nav:#2b3515;--c-navink:#d8ea7e;--c-solid:#566b23;
+  --c-pay:#b85a0c;--c-onpay:#fff;--c-amber:#b85a0c;--c-onamber:#fff;--c-hero1:#24471f;--c-hero2:#325a2c;
+  --c-in:#3dd68c;--c-insolid:#0f7a50;--c-req:#f39a4a;--c-reqsolid:#b85a0c;--c-ek:#3bbac6;--c-ekbg:#0f2c30;--c-eknavy:#a8e0ea;--c-badge:#d4402f;
+}
+
+/* ===== base ===== */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--board);color:var(--ink);font:500 16px/1.35 var(--font);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+:is(button,input):focus-visible,[data-force=focus]{outline:3px solid var(--accent);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* ===== camera ===== */
+#view{position:fixed;inset:0;overflow:hidden}
+#world{position:absolute;left:0;top:0;width:1480px;height:1130px;transform-origin:0 0;transition:transform var(--t-camera) var(--e-camera)}
+.stage{position:absolute;width:390px;transition:opacity .35s}
+.stage.away{opacity:0;pointer-events:none}
+#s-classic{left:60px;top:70px;height:480px}#s-minimal{left:545px;top:70px;height:480px}#s-pay{left:1030px;top:70px;height:680px}
+#s-header{left:60px;top:640px;height:300px}#s-sheet{left:545px;top:640px;height:420px}
+@media (max-aspect-ratio:1/1){
+  #world{width:980px;height:1830px}
+  #s-classic{left:60px;top:70px}#s-minimal{left:530px;top:70px}#s-header{left:60px;top:640px}#s-sheet{left:530px;top:640px}#s-pay{left:295px;top:1120px}
+}
+
+/* ===== materials: glass only for controls that float over content ===== */
+.glass{position:relative;background:rgba(var(--glass-tint),var(--glass-alpha));
+  -webkit-backdrop-filter:blur(9px) saturate(1.7);backdrop-filter:blur(9px) saturate(1.7);
+  box-shadow:inset 0 1px 1px var(--rim),inset 0 0 0 1px color-mix(in srgb,var(--rim) 45%,transparent),0 8px 22px rgba(0,0,0,.16)}
+
+/* ===== 2. ONELEDGER PARTS. Every size below is read from oneledger-mobile/src (names in the comments) ===== */
+.screen{position:relative;height:100%;border-radius:30px;overflow:hidden;background:var(--c-bg);color:var(--c-ink);box-shadow:0 0 0 1px var(--hair);isolation:isolate;font-family:var(--font)}
+/* Minimal palette: MINIMAL_PALETTES in theme/colors.ts */
+.minimal{--c-bg:#ffffff;--c-surface:#ffffff;--c-line:#ebebe7;--c-line2:#d4d4ce;--c-ink:#111111;--c-ink2:#2e2e2e;--c-mut:#5f5f5f;--c-acc:#111111;--c-nav:#f4f4f1;--c-navink:#111111;--c-pay:#111111;--c-onpay:#ffffff;--c-hero1:#111111;--c-hero2:#111111;--glass-tint:255,255,255}
+[data-theme=dark] .minimal{--c-bg:#0b0b0c;--c-surface:#161618;--c-line:#232326;--c-line2:#3a3a3e;--c-ink:#f2f2f2;--c-ink2:#d4d4d8;--c-mut:#a1a1a6;--c-acc:#f2f2f2;--c-nav:#2a2a2e;--c-navink:#f2f2f2;--c-pay:#f2f2f2;--c-onpay:#0b0b0c;--c-hero1:#3a3a3e;--c-hero2:#3a3a3e;--glass-tint:22,22,24}
+.scroll{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:14px 16px 118px}.scroll::-webkit-scrollbar{display:none}
+.t-title{font-size:22px;line-height:28px;font-weight:600}.t-head{font-size:17px;line-height:22px;font-weight:600}.t-strong{font-size:15px;line-height:21px;font-weight:500}.t-cap{font-size:13px;line-height:18px;font-weight:500;color:var(--c-mut)}
+.balance{border-radius:24px;padding:18px 20px;color:#fff;background:linear-gradient(135deg,var(--c-hero1),var(--c-hero2));margin-bottom:12px}
+.balance b{display:block;font-size:30px;line-height:34px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+.list{background:var(--c-surface);border-radius:20px;border:1px solid var(--c-line);margin-bottom:12px;padding:2px 0}
+.tx{min-height:68px;display:flex;align-items:center;gap:12px;padding:8px 12px}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px;flex:none}
+.tx>div:nth-child(2){flex:1;min-width:0}.tx>div:last-child{text-align:right}.tx .amt{font-variant-numeric:tabular-nums;white-space:nowrap}.tx .in{color:var(--c-in)}
+.t-strong,.t-cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* the app's own press: PressableScale, 0.98, 90 ms in, 160 ms out, curve.enter */
+.tapp{transition:scale 160ms cubic-bezier(.23,1,.32,1),background-color .16s,opacity .16s}
+.tapp:is(:active,[data-force=press]){scale:.98;transition-duration:90ms}
+.tapp[data-force=swell]{scale:1.05;transition:scale var(--t-press) var(--e-press)}
+.screen :is(button):focus-visible,.screen [data-force=focus]{outline-color:var(--c-acc)}
+
+/* MotionTabBar: 64 to 56 high, radius 22, 8 below the top of its 72 body */
+.bar{position:absolute;border-radius:22px;z-index:5}
+.bar.glass{position:absolute}
+.pill{position:absolute;height:26px;border-radius:12px;background:var(--c-nav);pointer-events:none}
+.tab{position:absolute;top:10px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;line-height:14px;font-weight:500;color:var(--c-ink)}
+.tab .ic{width:40px;height:26px;display:grid;place-items:center;transition:translate 160ms}.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-selected=true]{color:var(--c-navink)}.tab[aria-selected=true] .ic{translate:0 -1px}
+.tab .lb{display:block;overflow:hidden;white-space:nowrap}
+/* PayTabButton: 48 round, scaled 56/48 in the middle */
+.pay{position:absolute;z-index:6;width:48px;height:48px;transform-origin:50% 50%}
+.pay button{width:48px;height:48px;border-radius:50%;background:var(--c-pay);color:var(--c-onpay);display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.16)}
+.pay svg.i{width:20px;height:20px}.pay .lb{position:absolute;top:54px;left:0;width:48px;text-align:center;font-size:11px;line-height:14px;font-weight:500;color:var(--c-ink)}
+.pay button[data-look=glass]{background:color-mix(in srgb,var(--c-pay) 82%,transparent);-webkit-backdrop-filter:blur(9px) saturate(1.7);backdrop-filter:blur(9px) saturate(1.7);box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.22),0 8px 22px rgba(0,0,0,.16)}
+/* MinimalDock: three tabs, a dot under the selected one */
+.mtab{position:absolute;top:8px;height:52px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--c-mut);font-size:12px;line-height:15px;font-weight:500}
+.mtab[aria-selected=true]{color:var(--c-ink)}.mtab .un{display:grid;justify-items:center;gap:3px}.mtab .dot{width:4px;height:4px;border-radius:2px}.mtab[aria-selected=true] .dot{background:var(--c-acc)}
+
+/* TabHeader: 60 high row, 44 round buttons */
+.head{position:absolute;z-index:4;left:0;right:0;top:0;min-height:60px;padding:8px 16px;display:flex;align-items:center;gap:8px;background:var(--c-bg);transition:background-color .2s}
+.head .t-title{flex:1}
+.hb{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--c-surface);color:var(--c-ink)}
+.hb svg.i{width:20px;height:20px}.hb[aria-pressed=true]{color:var(--c-acc);background:var(--c-accbg)}
+.hb .n{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--c-badge);color:#fff;font:600 11px/18px var(--font)}
+.head[data-look=glass]{background:transparent}
+.head[data-look=glass]::before{content:"";position:absolute;inset:0 0 -22px;background:linear-gradient(var(--c-bg) 35%,transparent);pointer-events:none}
+.head[data-look=glass]>*{position:relative}
+.head[data-look=glass] .hb{background:rgba(var(--glass-tint),var(--glass-alpha));-webkit-backdrop-filter:blur(9px) saturate(1.7);backdrop-filter:blur(9px) saturate(1.7);box-shadow:inset 0 1px 1px var(--rim),inset 0 0 0 1px color-mix(in srgb,var(--rim) 45%,transparent),0 4px 14px rgba(0,0,0,.14)}
+#s-header .scroll{padding-top:74px}
+
+/* sheets: PayLauncher (native form sheet, corner 20) and DynamicSheet (corner 28) */
+.scrim{position:absolute;inset:0;z-index:8;background:rgba(0,0,0,.45);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.sheet{position:absolute;z-index:9;left:0;right:0;bottom:0;background:var(--c-surface);translate:0 104%;visibility:hidden;transition:translate var(--t-sheet) var(--e-sheet),visibility .4s}
+[data-open] .scrim{opacity:1;visibility:visible}[data-open] .sheet{translate:0 var(--drag,0px);visibility:visible}
+#launcher{border-radius:20px 20px 0 0;padding:0 16px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--c-line2);margin:0 auto}
+.feat{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 12px;border-radius:10px;border:1px solid var(--k);width:100%;text-align:left}
+.feat .d{width:32px;height:32px;border-radius:50%;background:var(--ks);color:#fff;display:grid;place-items:center;flex:none}.feat .d svg.i,.feat>svg.i{width:16px;height:16px}.feat>span:nth-child(2){flex:1;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid var(--c-line);background:var(--c-bg);text-align:left;font-size:15px;line-height:20px;font-weight:500}
+.tile svg.i{width:24px;height:24px}.tile.ek{border-color:var(--c-ek);background:var(--c-ekbg);color:var(--c-eknavy)}
+.ussd{min-height:48px;padding:0 16px;border-radius:10px;background:var(--c-amber);color:var(--c-onamber);display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:500}.ussd svg.i{width:16px;height:16px}
+.closeb{height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:500;color:var(--c-ink2)}.closeb svg.i{width:16px;height:16px}
+#dsheet{border-radius:28px 28px 0 0;padding:0 20px 24px}
+#dsheet .hz{display:grid;place-items:center;width:88px;min-height:44px;margin:0 auto;cursor:grab}
+.stack{display:grid;gap:12px}.big{height:52px;border-radius:26px;background:var(--c-solid);color:#fff;font-size:15px;font-weight:500}.ghostb{height:52px;border-radius:26px;color:var(--c-acc);font-size:15px;font-weight:500}
+.lift{position:absolute;inset:0;padding:20px 16px;display:grid;align-content:start;gap:12px}
+:root[data-solid] .glass,:root[data-solid] .head[data-look=glass] .hb,:root[data-solid] .pay button[data-look=glass]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-solid] .bar.glass{background:var(--c-surface);box-shadow:0 0 0 .5px var(--c-line),0 4px 16px rgba(0,0,0,.10)}
+:root[data-solid] .minimal .bar.glass{background:var(--c-nav);box-shadow:0 0 0 1px var(--c-line2),0 8px 24px rgba(0,0,0,.35)}
+:root[data-solid] .head[data-look=glass]{background:var(--c-bg)}:root[data-solid] .head[data-look=glass]::before{display:none}
+:root[data-solid] .head[data-look=glass] .hb{background:var(--c-surface);box-shadow:none}:root[data-solid] .pay button[data-look=glass]{background:var(--c-pay)}
+@media (prefers-contrast:more){:root[data-theme=dark]{--glass-alpha:.94}}
+/* Minimal's own tint and edge: MINIMAL_GLASS_TINT in MinimalDock.tsx */
+.minimal{--glass-alpha:.6}
+:root:not([data-theme=dark]):not([data-solid]) .minimal .bar.glass{outline:1px solid var(--c-line2)}
+@media (prefers-contrast:more){.minimal{--glass-alpha:.94}}
+
+/* Minimal in dark: the page fades out under the bar, as it does today */
+[data-theme=dark] .minimal::after{content:"";position:absolute;z-index:4;left:0;right:0;bottom:0;height:142px;background:linear-gradient(transparent,color-mix(in srgb,var(--c-bg) 85%,transparent) 55%,var(--c-bg));pointer-events:none}
+
+/* ===== ANNOTATION LAYER ===== */
+#notes{position:absolute;inset:0;pointer-events:none}
+.bk{position:absolute;opacity:0;scale:1.06;transition:opacity .22s,scale var(--t-controls) var(--e-controls),left .3s,top .3s,width .3s,height .3s}
+.bk i{position:absolute;width:13px;height:13px;border:1.6px solid var(--accent)}
+.bk i:nth-child(1){left:0;top:0;border-width:1.6px 0 0 1.6px;border-radius:12px 0 0}
+.bk i:nth-child(2){right:0;top:0;border-width:1.6px 1.6px 0 0;border-radius:0 12px 0 0}
+.bk i:nth-child(3){right:0;bottom:0;border-width:0 1.6px 1.6px 0;border-radius:0 0 12px}
+.bk i:nth-child(4){left:0;bottom:0;border-width:0 0 1.6px 1.6px;border-radius:0 0 0 12px}
+.tag{position:absolute;display:flex;align-items:center;gap:7px;height:24px;padding:0 11px 0 9px;border-radius:12px;background:var(--surface);box-shadow:0 0 0 1px var(--hair),0 3px 9px rgba(0,0,0,.07);font-size:11px;white-space:nowrap;opacity:0;translate:0 5px;transition:opacity .22s,translate var(--t-controls) var(--e-controls)}
+.tag i{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2.5px color-mix(in srgb,var(--accent) 24%,transparent)}
+.tag b{font-weight:700}.tag span{color:var(--ink-2);opacity:0;transition:opacity .3s .25s}
+.show .bk{opacity:1;scale:1;transition-delay:calc(var(--n)*70ms)}.show .tag{opacity:1;translate:0 0}.show .tag span{opacity:1}
+
+/* ===== ENGINE CHROME ===== */
+#ui{position:fixed;z-index:20;left:50%;bottom:max(18px,env(safe-area-inset-bottom));translate:-50% 0;display:flex;align-items:center;gap:2px;height:56px;padding:0 6px;border-radius:28px;background:var(--surface);box-shadow:0 0 0 1px var(--hair),var(--lift);font-size:14px;font-weight:600;max-width:calc(100vw - 16px)}
+#ui button{height:44px;min-width:44px;padding:0 13px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+#ui button:hover{background:var(--well)}#ui [aria-pressed=true]{color:var(--accent)}#ui svg.i{width:18px;height:18px}
+#where{min-width:138px;text-align:center;white-space:nowrap}
+#panel{position:fixed;z-index:15;right:18px;top:18px;bottom:92px;width:344px;border-radius:28px;background:var(--surface);box-shadow:0 0 0 1px var(--hair),var(--lift);padding:24px;overflow:auto;translate:380px 0;visibility:hidden;transition:translate var(--t-camera) var(--e-camera),visibility .5s}
+#panel.on{translate:0 0;visibility:visible}
+#panel h1{font-size:21px;letter-spacing:-.01em}#panel h2{font-size:14px;margin:22px 0 8px}
+#panel p,#panel li{font-size:14px;font-weight:450;color:var(--ink-2)}#panel ul{padding-left:17px}#panel li{margin-bottom:5px}
+#panel table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}#panel th{text-align:left;color:var(--ink-2);font-weight:500;padding:0 0 5px}
+#panel td{padding:7px 0;border-top:1px solid var(--hair)}#panel :is(td,th)+:is(td,th){text-align:right}
+.spec-states{display:flex;flex-wrap:wrap;gap:7px}.spec-states button{min-height:44px;padding:0 15px;border-radius:22px;background:var(--well);font-size:14px;font-weight:600}.spec-states [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.curve{width:100%;height:82px;overflow:visible}.curve path{fill:none;stroke:var(--accent);stroke-width:2.5}.curve line{stroke:var(--hair)}
+#ghost{position:fixed;z-index:30;left:0;top:0;width:30px;height:30px;pointer-events:none;opacity:0;transition:transform .55s cubic-bezier(.3,.7,.2,1),opacity .2s;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+#ghost.on{opacity:1}
+@media (max-width:760px){
+  #ui button span{display:none}#ui button{padding:0}#where{min-width:116px;font-size:13px}#u-board,#u-theme,#u-solid{display:none!important}
+  #panel{left:8px;right:8px;top:auto;bottom:88px;width:auto;height:44vh;translate:0 60vh}
+}
+
+.status-line{display:inline-block;margin-top:10px;padding:5px 11px;border-radius:12px;background:var(--well);font-size:13px;font-weight:600}
+
+/* ===== ACCESSIBILITY MODES ===== */
+:root[data-motion=reduced] *{transition-duration:.12s!important;transition-delay:0s!important;transition-timing-function:linear!important;transition-property:opacity,color,background-color,visibility!important;animation:none!important}
+@media (prefers-contrast:more){:root{--hair:currentColor;--ink-2:var(--ink);--glass-alpha:.94}}
+</style>
+</head>
+<body>
+<!-- icon set and filters -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs">
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 119.5 5a6.5 6.5 0 009.5 9.5z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 012-2h3M15 4h3a2 2 0 012 2v3M20 15v3a2 2 0 01-2 2h-3M9 20H6a2 2 0 01-2-2v-3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h8"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.450 5.110 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.450-6.890A2 2 0 0 0 16.760 4H7.240a2 2 0 0 0-1.790 1.110z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.730 21a2 2 0 0 1-3.460 0"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.100.2-1.400.6L3 17"/><path d="m7 21 1.600-1.400c.3-.4.8-.6 1.400-.6h4c1.100 0 2.100-.4 2.800-1.200l4.600-4.400a2 2 0 0 0-2.750-2.910l-4.200 3.900M2 16l6 6"/><circle cx="16" cy="9" r="2.900"/><circle cx="6" cy="5" r="3"/></symbol>
+  <symbol id="i-fhome" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="i-flist" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-fmore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-solid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7.500M12 13h9M12 18h6"/></symbol>
+</defs></svg>
+<main id="view"><div id="world">
+  <section class="stage" id="s-classic" aria-label="Classic dock"><div class="screen"><div class="scroll" tabindex="-1" data-list="card"></div>
+    <div class="bar glass" id="cdock" role="tablist" aria-label="Main navigation"><span class="pill"></span></div>
+    <div class="pay" id="cpay"><button class="tapp" aria-label="Pay"><svg class="i"><use href="#i-send"/></svg></button><span class="lb" aria-hidden="true">Pay</span></div></div></section>
+
+  <section class="stage" id="s-minimal" aria-label="Minimal dock"><div class="screen minimal"><div class="scroll" tabindex="-1" data-list="card"></div>
+    <div class="bar glass" id="mdock" role="tablist" aria-label="Main navigation"></div>
+    <div class="pay" id="mpay"><button class="tapp" aria-label="Pay"><svg class="i"><use href="#i-send"/></svg></button></div></div></section>
+
+  <section class="stage" id="s-header" aria-label="Tab header"><div class="screen"><div class="scroll" tabindex="-1" data-list=""></div>
+    <div class="head" id="head"><span class="t-title">Transactions</span>
+      <button class="hb tapp" id="h-add" aria-label="Add transaction"><svg class="i"><use href="#i-plus"/></svg></button>
+      <button class="hb tapp" id="h-inbox" aria-label="Inbox, 4 to review" aria-pressed="false"><svg class="i"><use href="#i-inbox"/></svg><span class="n">4</span></button>
+      <button class="hb tapp" id="h-bell" aria-label="Notifications, 2 unread"><svg class="i"><use href="#i-bell"/></svg><span class="n">2</span></button></div></div></section>
+
+  <section class="stage" id="s-sheet" aria-label="Sheet"><div class="screen" id="sheetwrap" data-open><div class="lift"><span class="t-head">Send money</span><div class="list" data-list="rows"></div><button class="big tapp" id="sheetopen">Why no split?</button></div>
+    <div class="scrim"></div><div class="sheet" id="dsheet" role="dialog" aria-label="Every Franc"><button class="hz" aria-label="Close sheet"><span class="grab"></span></button>
+      <div class="stack"><span class="t-head">Every Franc</span><span style="font-size:15px;line-height:21px;font-weight:400">No split was suggested for RWF 12,000.</span><span class="t-cap" style="white-space:normal">Every Franc suggests a split only when the provider fee table shows a saving.</span><button class="big tapp" id="dagain">Check again</button><button class="ghostb tapp" id="dback">Back</button></div></div></div></section>
+
+  <section class="stage" id="s-pay" aria-label="Pay and launcher"><div class="screen" id="paywrap"><div class="scroll" tabindex="-1" data-list="card"></div>
+    <div class="pay" id="fpay" style="right:16px;bottom:50px"><button class="tapp" aria-label="Pay"><svg class="i"><use href="#i-send"/></svg></button></div>
+    <div class="scrim"></div><div class="sheet" id="launcher" role="dialog" aria-label="Pay &amp; Services"><span class="grab" style="margin-top:6px"></span>
+      <div><div class="t-head">Pay &amp; Services</div><div class="t-cap">Prepare a payment or find a USSD code.</div></div>
+      <button class="feat tapp" style="--k:var(--c-in);--ks:var(--c-insolid)"><span class="d"><svg class="i"><use href="#i-max"/></svg></span><span><span class="t-strong" style="display:block">Scan to pay</span><span class="t-cap" style="display:block">Scan a payment QR code or merchant poster.</span></span><svg class="i"><use href="#i-info"/></svg></button>
+      <button class="feat tapp" style="--k:var(--c-req);--ks:var(--c-reqsolid)"><span class="d"><svg class="i"><use href="#i-hand"/></svg></span><span><span class="t-strong" style="display:block">Request payment</span><span class="t-cap" style="display:block">Ask someone to pay you with a link.</span></span><svg class="i"><use href="#i-info"/></svg></button>
+      <div class="tiles"><button class="tile tapp"><svg class="i"><use href="#i-user"/></svg>Pay a person</button><button class="tile tapp"><svg class="i"><use href="#i-bag"/></svg>Pay a merchant</button><button class="tile tapp"><svg class="i"><use href="#i-zap"/></svg>Buy electricity</button><button class="tile tapp"><svg class="i"><use href="#i-phone"/></svg>Buy airtime or data</button><button class="tile tapp"><svg class="i"><use href="#i-flag"/></svg>Government services</button><button class="tile ek tapp"><svg class="i"><use href="#i-repeat"/></svg>Use eKash</button></div>
+      <button class="ussd tapp">Open USSD directory <svg class="i"><use href="#i-arrow"/></svg></button><button class="closeb tapp" id="lclose"><svg class="i"><use href="#i-x"/></svg>Close</button></div></div></section>
+
+  <div id="notes"></div>
+</div></main>
+
+<aside id="panel" aria-label="Specification"></aside>
+<nav id="ui" aria-label="Blueprint">
+  <button id="u-board" aria-label="Board" title="Board (0)"><svg class="i"><use href="#i-grid"/></svg><span>Board</span></button>
+  <button id="u-prev" aria-label="Previous group"><svg class="i"><use href="#i-left"/></svg></button><div id="where" aria-live="polite">Board</div><button id="u-next" aria-label="Next group"><svg class="i"><use href="#i-right"/></svg></button>
+  <button id="u-marks" aria-pressed="true" aria-label="Markings" title="Markings (B)"><svg class="i"><use href="#i-frame"/></svg><span>Markings</span></button>
+  <button id="u-spec" aria-pressed="false" aria-label="Spec" title="Spec (S)"><svg class="i"><use href="#i-list"/></svg><span>Spec</span></button>
+  <button id="u-play" aria-label="Play tour" title="Play (P)"><svg class="i"><use href="#i-play"/></svg><span>Play</span></button>
+  <button id="u-solid" aria-pressed="false" aria-label="Reduce Transparency" title="Reduce Transparency (R)"><svg class="i"><use href="#i-solid"/></svg><span>Solid</span></button>
+  <button id="u-theme" aria-label="Switch theme" title="Theme (T)"><svg class="i"><use href="#i-moon"/></svg></button>
+</nav>
+<svg id="ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l14 11-6.5 1L9 20z" fill="#111" stroke="#fff" stroke-width="1.6"/></svg>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)], root=document.documentElement;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ===== springs: response (s) + damping fraction -> CSS linear() ===== */
+function spring(response,damping){
+  const w=2*Math.PI/response,z=Math.min(damping,.9999),wd=w*Math.sqrt(1-z*z),T=6.2/(z*w);
+  const x=t=>1-Math.exp(-z*w*t)*(Math.cos(wd*t)+z*w/wd*Math.sin(wd*t));
+  const pts=Array.from({length:41},(_,i)=>i==40?1:+x(T*i/40).toFixed(4));
+  return {ms:Math.round(T*1000),pts,css:`linear(${pts.join(',')})`};
+}
+
+
+/* oneledger-mobile/src/motion/tokens.ts is the source of truth. These are its numbers; every tag and curve is worked out from them. */
+const SPRING={press:{mass:.6,stiffness:420,damping:30},indicator:{mass:.8,stiffness:320,damping:28},indicatorTrail:{mass:.9,stiffness:190,damping:26},sheet:{mass:1,stiffness:300,damping:32}};
+const feel=({mass:m,stiffness:k,damping:c})=>[2*Math.PI*Math.sqrt(m/k),c/(2*Math.sqrt(k*m))];
+const say=s=>(([r,z])=>`${r.toFixed(2)} · ${z.toFixed(2)}`)(feel(SPRING[s]));
+const words=s=>(([r,z])=>`response ${r.toFixed(2)} s, damping ${z.toFixed(2)}`)(feel(SPRING[s]));
+/* A pair is a spring. {ms,bezier} is a timing: the app uses one there, so the board does not invent a spring for it. */
+const PRESS={ms:160,bezier:[.23,1,.32,1],text:'160 ms'};
+const MOTION={controls:[.35,.80],camera:[.6,.95],indicator:feel(SPRING.indicator),press:feel(SPRING.press),sheet:feel(SPRING.sheet),compact:{ms:180,bezier:[.455,.03,.515,.955]},tap:PRESS};
+const timing=m=>!Array.isArray(m);
+for(const [k,v] of Object.entries(MOTION)){if(timing(v))continue;const s=spring(...v);root.style.setProperty(`--t-${k}`,s.ms+'ms');root.style.setProperty(`--e-${k}`,CSS.supports('transition-timing-function','linear(0,1)')?s.css:'cubic-bezier(.3,1.2,.4,1)')}
+const rm=matchMedia('(prefers-reduced-motion:reduce)'),setRM=()=>rm.matches?root.dataset.motion='reduced':delete root.dataset.motion;setRM();rm.onchange=setRM;
+
+/* ===== invented data ===== */
+const PEOPLE=[['Keza Uwase','Send money · 09:41','−','RWF 18,450','#e58a4b'],['Mugisha Traders','Merchant payment · 08:12','−','RWF 7,200','#3b7dd8'],['Salary, Imena Studio','Money in · Yesterday','+','RWF 640,000','#1d9a6c'],['Ineza Bakery','Merchant payment · Yesterday','−','RWF 3,900','#c94f7c'],['Electricity','Bills · Monday','−','RWF 10,000','#e0b020'],['Gasana Eric','Received · Monday','+','RWF 25,000','#7a5bd0'],['Airtime','Bills · Sunday','−','RWF 2,000','#c0392b'],['Umutoni Aline','Send money · Sunday','−','RWF 41,300','#1a95a1'],['Kigali Greens','Merchant payment · Saturday','−','RWF 12,650','#5d8f2f'],['Refund, Mugisha Traders','Received · Saturday','+','RWF 1,800','#3b7dd8'],['Bus card','Transport · Friday','−','RWF 5,000','#6b7280'],['Shema Yves','Received · Friday','+','RWF 9,500','#e58a4b']];
+const row=([n,d,s,a,c])=>`<div class="tx"><span class="av" style="background:${c}26;color:${c};color:color-mix(in srgb,${c} 72%,var(--c-ink))">${n.split(' ').slice(0,2).map(w=>w[0]).join('')}</span><div><div class="t-strong">${n}</div><div class="t-cap">${d}</div></div><div class="t-strong amt${s=='+'?' in':''}">${s} ${a}</div></div>`;
+$$('[data-list]').forEach(e=>{const k=e.dataset.list;e.innerHTML=k=='rows'?PEOPLE.slice(0,4).map(row).join(''):(k=='card'?'<div class="balance"><span style="font-size:13px">Total balance</span><b>RWF 1,284,300</b></div>':'')+`<div class="list">${PEOPLE.map(row).join('')}</div><div class="list">${PEOPLE.slice().reverse().map(row).join('')}</div>`});
+
+/* ===== the docks: the same arithmetic as MotionTabBar, TabIndicator, MinimalDock and NavigationChrome, on a 390 pt screen with a 22 pt bottom gap ===== */
+const W=366,TIGHT=320,GAP=22,ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+function dock(stage,bar,pay,draw,homes,start=0){
+  const list=$('.scroll',$(stage)),tabs=$$('[role=tab]',$(bar));let c=0,from=0,to=0,t0=0,sel=start,anchor=0,frame=0,last=0;
+  const edge={lead:{x:homes[sel],v:0,s:SPRING.indicator},trail:{x:homes[sel],v:0,s:SPRING.indicatorTrail}};
+  const paint=()=>draw({c,lead:edge.lead.x,trail:edge.trail.x,bar:$(bar),pay:$(pay),tabs});
+  const tick=now=>{frame=0;const dt=Math.min(.032,(now-(last||now-16))/1000);last=now;let live=false;
+    if(c!=to){const p=Math.min(1,(now-t0)/MOTION.compact.ms);c=p<1?from+(to-from)*ease(p):to;live=c!=to}
+    for(const e of Object.values(edge)){const goal=homes[sel];for(let i=0;i<4;i++){const a=(-e.s.stiffness*(e.x-goal)-e.s.damping*e.v)/e.s.mass;e.v+=a*dt/4;e.x+=e.v*dt/4}
+      if(Math.abs(e.x-goal)<.001&&Math.abs(e.v)<.01){e.x=goal;e.v=0}else live=true}
+    paint();if(live)frame=requestAnimationFrame(tick);else last=0};
+  const run=()=>{if(!frame){last=0;frame=requestAnimationFrame(tick)}};
+  const compact=on=>{const n=on?1:0;if(to==n)return;from=c;to=n;t0=performance.now();if(root.dataset.motion){c=to;paint()}else run()};
+  const pick=(n,jump)=>{sel=n;tabs.forEach((t,i)=>{t.setAttribute('aria-selected',i==n);t.tabIndex=i==n?0:-1});if(jump||root.dataset.motion){for(const e of Object.values(edge)){e.x=homes[n];e.v=0}paint()}else run()};
+  /* scrollChromeMode, from useChromeScroll.ts */
+  list.addEventListener('scroll',()=>{const y=Math.max(0,list.scrollTop),next=y<16||y-anchor<-12?false:y>32&&y-anchor>12?true:null;if(next!==null){anchor=y;compact(next)}},{passive:true});
+  tabs.forEach((t,i)=>{t.onclick=()=>pick(i);t.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=(i+d+tabs.length)%tabs.length;pick(n);tabs[n].focus();e.stopPropagation()}}});
+  pick(sel,true);
+  return{pick,scroll:(y,smooth)=>list.scrollTo({top:y,behavior:smooth&&!root.dataset.motion?'smooth':'auto'}),
+    reset(){force([`${stage} button`]);list.scrollTop=0;anchor=0;compact(false);pick(start)}};
+}
+const NAV={home:'<path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/>',list:'<path d="M8 5H21M8 12H21M8 19H21"/><circle cx="3.500" cy="5" r=".8"/><circle cx="3.500" cy="12" r=".8"/><circle cx="3.500" cy="19" r=".8"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',grid:'<rect x="3" y="3" width="6" height="6"/><rect x="15" y="3" width="6" height="6"/><rect x="3" y="15" width="6" height="6"/><rect x="15" y="15" width="6" height="6"/>'};
+$('#cdock').insertAdjacentHTML('beforeend',[['Home','home'],['Transactions','list'],['Plan','target'],['More','grid']].map(([l,i])=>`<button class="tab tapp" role="tab" aria-label="${l}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${NAV[i]}</svg></span><span class="lb">${l}</span></button>`).join(''));
+$('#mdock').innerHTML=[['Home','fhome'],['Activity','flist'],['More','fmore']].map(([l,i])=>`<button class="mtab tapp" role="tab" aria-label="${l}"><svg class="i"><use href="#i-${i}"/></svg><span class="un"><span>${l}</span><i class="dot"></i></span></button>`).join('');
+const HOMES=[0,1,3,4];
+const classic=dock('#s-classic','#cdock','#cpay',({c,lead,trail,bar,pay,tabs})=>{
+  const w=W+(TIGHT-W)*c,slot=w/5,at=n=>slot*n+(slot-40)/2,a=at(lead),b=at(trail),s=Math.min(28,Math.abs(a-b));
+  Object.assign(bar.style,{left:(390-w)/2+'px',width:w+'px',height:64-8*c+'px',bottom:GAP+'px'});
+  Object.assign($('.pill',bar).style,{left:(a>=b?a-s:a)+'px',width:40+s+'px',top:10+7*c+'px'});
+  tabs.forEach((t,i)=>{t.style.left=slot*HOMES[i]+'px';t.style.width=slot+'px';const l=$('.lb',t);l.style.height=14*(1-c)+'px';l.style.opacity=1-c});
+  Object.assign(pay.style,{left:'171px',bottom:GAP+28-8*c+'px',transform:`scale(${56/48*(1-.06*c)})`});$('.lb',pay).style.opacity=1-c},HOMES,1);
+const minimal=dock('#s-minimal','#mdock','#mpay',({c,bar,pay,tabs})=>{
+  Object.assign(bar.style,{left:'12px',width:W+'px',height:'64px',bottom:GAP+'px',transform:`translateX(${-32*c}px) scale(${1-64/W*c})`});
+  tabs.forEach((t,i)=>{t.style.left=W/3*i+'px';t.style.width=W/3+'px';$('svg',t).style.translate=`0 ${11*c}px`;$('.un',t).style.opacity=1-c});
+  const rest=GAP+72+16;Object.assign(pay.style,{left:171+(322-171)*c+'px',bottom:rest+(30-rest)*c+'px',transform:`scale(${1+(56/48-1)*(1-c)})`})},[0,1,2],1);
+
+/* ===== header, launcher and sheet ===== */
+const head=$('#head'),inbox=$('#h-inbox'),fpay=$('#fpay button'),launcher=$('#paywrap'),sheet=$('#sheetwrap'),dsheet=$('#dsheet');
+inbox.onclick=()=>inbox.setAttribute('aria-pressed',inbox.getAttribute('aria-pressed')!='true');
+const look=(el,on)=>on?el.dataset.look='glass':delete el.dataset.look;
+const open=(el,on)=>{el.toggleAttribute('data-open',on);$('.sheet',el).inert=!on};
+fpay.onclick=()=>open(launcher,true);$('#lclose').onclick=()=>open(launcher,false);$('.scrim',launcher).onclick=()=>open(launcher,false);
+const drag=y=>{dsheet.style.transition=y===null?'':'none';dsheet.style.setProperty('--drag',(y||0)+'px')};
+$('#sheetopen').onclick=()=>open(sheet,true);for(const b of ['#dback','#dagain'])$(b).onclick=()=>open(sheet,false);$('.scrim',sheet).onclick=()=>open(sheet,false);
+{const hz=$('.hz');let y0=null,moved=0;const k=()=>world.getBoundingClientRect().width/world.offsetWidth;
+ hz.onpointerdown=e=>{y0=e.clientY;moved=0;hz.setPointerCapture(e.pointerId)};hz.onpointermove=e=>{if(y0===null)return;moved=Math.max(0,(e.clientY-y0)/k());drag(moved)};
+ hz.onpointerup=hz.onpointercancel=()=>{if(y0===null)return;y0=null;drag(null);if(moved>96)open(sheet,false)};hz.onclick=()=>{if(moved<8)open(sheet,false)}}
+open(launcher,false);
+
+const force=(sels,v)=>sels.forEach(s=>$$(s).forEach(e=>v?e.dataset.force=v:delete e.dataset.force));
+/* Reduce Transparency: the whole board, from the toolbar, or one group, from its states */
+let solidAll=false;const solid=on=>root.toggleAttribute('data-solid',on||solidAll||matchMedia('(prefers-reduced-transparency:reduce)').matches);
+
+/* ===== 3. BLUEPRINT ===== */
+const DOCK_TAG=`lead ${say('indicator')} · trail ${say('indicatorTrail')}`;
+const BLUEPRINT=[
+ {name:'Classic dock',status:'Built in this slice',motion:'indicator',tag:DOCK_TAG,stage:'#s-classic',cam:'#s-classic',
+  why:'MotionTabBar with TabIndicator. The one bar that always floats over a moving list, so glass has something to show. The tint keeps every label readable: 30% of the surface colour in light, 70% in dark, checked on the iPhone simulator (GLASS_TINT).',
+  how:['The selected pill is two edges. Front: '+words('indicator')+'. Back: '+words('indicatorTrail')+'. The gap between them is the stretch, at most 28.','Compact on scroll is a 180 ms timing, not a spring.'],
+  parts:[['#cdock','Dock, glass'],['#cpay button','Pay, solid']],reset(){solid(false);classic.reset()},
+  states:[['Transactions',()=>{}],['Home',()=>classic.pick(0)],['Plan',()=>classic.pick(2)],['More',()=>classic.pick(3)],['Compact',()=>classic.scroll(230)],['Pressed',()=>force(['#cdock .tab:nth-of-type(3)'],'press')],['Focus',()=>force(['#cdock .tab:nth-of-type(3)'],'focus')],['Reduce Transparency',()=>solid(true)]],
+  a11y:['Glass sits behind the tabs as its own layer. Labels, icons and the pill are drawn on top at full strength.','Reduce Transparency, older iPhones and Android get the solid bar the app has today.','Reduce Motion places the pill without the slide.','Selection is said by the tab itself, and shown by pill, color and a 1 pt lift.','The app shrinks to 0.98 when pressed. That stays.'],
+  walk:[['tap','#cdock .tab:nth-of-type(1)'],['hold',300],['tap','#cdock .tab:nth-of-type(4)'],['hold',300],['tap','#cdock .tab:nth-of-type(2)'],['do',()=>classic.scroll(260,true)],['hold',1500],['do',()=>classic.scroll(0,true)],['hold',900]]},
+ {name:'Minimal dock',status:'Built',motion:'compact',stage:'#s-minimal',cam:'#s-minimal',
+  why:'MinimalDock floats over the same lists. It uses the same glass as Classic with its own tint, 60% of the surface colour in light and dark, checked on the iPhone simulator (MINIMAL_GLASS_TINT).',
+  how:['The bar shrinks and Pay moves beside it on the same 180 ms timing.','Minimal has no sliding pill, so no spring is involved.'],
+  parts:[['#mdock','Dock, glass'],['#mpay button','Pay, solid']],reset(){solid(false);minimal.reset()},
+  states:[['Activity',()=>{}],['Home',()=>minimal.pick(0)],['More',()=>minimal.pick(2)],['Compact',()=>minimal.scroll(230)],['Pressed',()=>force(['#mdock .mtab:nth-of-type(3)'],'press')],['Focus',()=>force(['#mdock .mtab:nth-of-type(3)'],'focus')],['Reduce Transparency',()=>solid(true)]],
+  a11y:['Uses the same shared surface as the Classic dock.','Unselected labels are grey, so light needs twice the tint of Classic. Worst case 4.66:1 in light, 5.13:1 in dark.','In light a thin ring gives the bar its edge, because white glass on a white page has none.','Reduce Transparency shows the solid raised grey strip.'],
+  walk:[['tap','#mdock .mtab:nth-of-type(1)'],['hold',300],['tap','#mdock .mtab:nth-of-type(3)'],['hold',300],['tap','#mdock .mtab:nth-of-type(2)'],['do',()=>minimal.scroll(260,true)],['hold',1500],['do',()=>minimal.scroll(0,true)],['hold',900]]},
+ {name:'Pay and launcher',status:'Recommendation: keep solid',motion:'tap',tag:'press 0.98 · 90 ms in, 160 ms out',stage:'#s-pay',cam:'#s-pay',
+  why:'PayTabButton and PayLauncher. Pay is the one orange action, so it stays solid and unmissable. The launcher is a list of choices to read, so it stays solid too.',
+  how:['Press today: scale 0.98, 90 ms in, 160 ms out, curve.enter.','Swell proposal: scale 1.05 on spring.press, '+words('press')+'. The spring exists; using it here would be new.'],
+  parts:[['#paywrap:not([data-open]) #fpay button,#paywrap[data-open] #launcher','Pay, or its launcher']],reset(){solid(false);force(['#s-pay button']);look(fpay,false);open(launcher,false)},
+  states:[['Rest, solid',()=>{}],['Pressed',()=>force(['#fpay button'],'press')],['Focus',()=>force(['#fpay button'],'focus')],['Launcher open',()=>open(launcher,true)],['Proposal: tinted glass',()=>look(fpay,true)],['Proposal: swell',()=>force(['#fpay button'],'swell')],['Reduce Transparency',()=>{look(fpay,true);solid(true)}]],
+  a11y:['Orange already means Pay. Letting a list show through would weaken it.','In the app the launcher is a system sheet. This board draws its content, not the system animation.','Every launcher row is at least 44 pt high.'],
+  walk:[['tap','#fpay button'],['hold',1700],['tap','#lclose'],['hold',700]]},
+ {name:'Tab header',status:'Proposal, needs a layout change',motion:'tap',tag:'press 0.98 · 90 ms in, 160 ms out',stage:'#s-header',cam:'#s-header',
+  why:'TabHeader and HeaderButton. Today the header is an opaque row and nothing passes behind it, so glass there would show plain background. It earns glass only if lists scroll under it.',
+  how:['Press: scale 0.98, 90 ms in, 160 ms out, curve.enter.'],
+  parts:[['#h-add','Add'],['#h-inbox','Inbox'],['#h-bell','Notifications']],reset(){solid(false);look(head,false);inbox.setAttribute('aria-pressed',false);force(['#s-header button']);$('#s-header .scroll').scrollTop=0},
+  states:[['Today, solid',()=>{}],['Inbox selected',()=>inbox.setAttribute('aria-pressed',true)],['Pressed',()=>force(['#h-add'],'press')],['Focus',()=>force(['#h-add'],'focus')],['Proposal: glass buttons',()=>{look(head,true);$('#s-header .scroll').scrollTop=52}],['Reduce Transparency',()=>{look(head,true);$('#s-header .scroll').scrollTop=52;solid(true)}]],
+  a11y:['Only the round buttons would be glass. The title keeps a fade behind it.','The count is part of the button name.','Every screen with this header would need its list to start below it. That is a separate change.'],
+  walk:[['tap','#h-inbox'],['hold',500],['do',()=>{look(head,true);$('#s-header .scroll').scrollTo({top:120,behavior:root.dataset.motion?'auto':'smooth'})}],['hold',1600],['tap','#h-inbox'],['hold',400]]},
+ {name:'Sheet',status:'Recommendation: keep solid',motion:'sheet',stage:'#s-sheet',cam:'#s-sheet',
+  why:'DynamicSheet holds forms, amounts and confirmations. Money details must never compete with what is behind them, so it stays solid.',
+  how:['Opens on spring.sheet. Dragged more than 96, or flicked, it closes.'],
+  parts:[['#sheetwrap[data-open] #dsheet,#sheetwrap:not([data-open]) #sheetopen','Sheet, or its opener']],reset(){solid(false);drag(null);force(['#s-sheet button']);open(sheet,true)},
+  states:[['Open',()=>{}],['Dragged',()=>drag(64)],['Closed',()=>open(sheet,false)],['Pressed',()=>force(['#dagain'],'press')],['Focus',()=>force(['#dagain'],'focus')]],
+  a11y:['The handle has a 44 pt touch area and a name.','Content behind is dimmed, not blurred.','Nothing changes with Reduce Transparency, because nothing is see-through.'],
+  walk:[['tap','#dback'],['hold',800],['tap','#sheetopen'],['hold',1100]]},
+];
+
+/* ===== 4. ENGINE ===== */
+let cur=-1,marks=true,spec=false,tour=0;const world=$('#world'),notes=$('#notes');
+const local=el=>{const a=el.getBoundingClientRect(),b=world.getBoundingClientRect(),k=b.width/world.offsetWidth;return{x:(a.left-b.left)/k,y:(a.top-b.top)/k,w:a.width/k,h:a.height/k}};
+function camera(){const small=innerWidth<=760,g=BLUEPRINT[cur];const r=g?local($(g.cam)):{x:0,y:0,w:world.offsetWidth,h:world.offsetHeight};
+  const open=spec&&g,L=0,T=g?26:0,R=innerWidth-(open&&!small?362:0),B=innerHeight-(open&&small?innerHeight*.44+88:86),pad=g?(small?26:70):0;
+  const k=Math.min((R-L-pad*2)/r.w,(B-T-pad*2)/r.h,g?1.9:1.25);world.style.transform=`translate(${(L+R)/2-(r.x+r.w/2)*k}px,${(T+B)/2-(r.y+r.h/2)*k}px) scale(${k})`}
+/* above the first part, but never past the edge of its stage */
+const placeTag=r=>{const t=$('.tag',notes),g=BLUEPRINT[cur];if(!t||!g)return;const s=local($(g.stage));t.style.left=Math.max(s.x-6,Math.min(r.x-6,s.x+s.w+6-t.offsetWidth))+'px';t.style.top=r.y-38+'px'};
+let trackTimer;const track=()=>{clearTimeout(trackTimer);trackTimer=setTimeout(()=>{measure();const g=BLUEPRINT[cur],b=$$('.bk',notes);if(!g||!marks||tour)return;g.parts.forEach(([s],n)=>{if(!b[n])return;const r=local($(s)),o=6;if(!n)placeTag(r);Object.assign(b[n].style,{left:r.x-o+'px',top:r.y-o+'px',width:r.w+o*2+'px',height:r.h+o*2+'px'})})},620)};
+function annotate(){notes.innerHTML='';notes.className='';const g=BLUEPRINT[cur];if(!g||!marks)return;const o=6;let first;
+  g.parts.forEach(([s],n)=>{const r=local($(s));first??=r;const b=document.createElement('div');b.className='bk';b.style.cssText=`--n:${n};left:${r.x-o}px;top:${r.y-o}px;width:${r.w+o*2}px;height:${r.h+o*2}px`;b.innerHTML='<i></i><i></i><i></i><i></i>';notes.append(b)});
+  const t=document.createElement('div');t.className='tag';t.innerHTML='<i></i><b></b><span></span>';$('b',t).textContent=g.name;$('span',t).textContent=g.tag||(m=>timing(m)?`timing ${m.ms} ms`:`spring ${m[0].toFixed(2)} · damping ${m[1].toFixed(2)}`)(MOTION[g.motion]);notes.append(t);
+  placeTag(first);notes.offsetWidth;notes.className='show'}
+/* smallest visible target inside each part; a dash means the part is not interactive */
+function measure(){const g=BLUEPRINT[cur],t=$('#panel tbody:last-child');if(!g||!t)return;t.innerHTML=g.parts.map(([sel,n])=>{const e=$(sel),q='button,a[href],input,select,textarea,[role=button],[tabindex="0"]',hits=(e.matches(q+',.field')?[e]:$$(q,e)).filter(x=>x.offsetWidth&&getComputedStyle(x).visibility!='hidden').map(x=>Math.min(x.offsetWidth,x.offsetHeight));return`<tr><td>${n}</td><td>${e.offsetWidth} × ${e.offsetHeight}</td><td>${hits.length?Math.min(...hits):'–'}</td></tr>`}).join('')}
+function panel(){const p=$('#panel'),g=BLUEPRINT[cur];p.classList.toggle('on',spec&&!!g);p.inert=!(spec&&g);if(!g)return;const m=MOTION[g.motion],s=timing(m)?null:spring(...m),d=s?`M${s.pts.map((v,i)=>`${i*7.4} ${(80-v*63).toFixed(1)}`).join('L')}`:`M0 80C${m.bezier[0]*296} ${80-m.bezier[1]*63} ${m.bezier[2]*296} ${80-m.bezier[3]*63} 296 17`;
+  p.innerHTML=`<h1>${g.name}</h1><span class="status-line">${g.status}</span><p style="margin-top:10px">${g.why}</p><h2>Motion</h2><svg class="curve" viewBox="0 0 296 82" aria-hidden="true"><line x1="0" x2="296" y1="17" y2="17"/><path d="${d}"/></svg><p>${s?`Response ${m[0].toFixed(2)} s, damping ${m[1].toFixed(2)}. Settles in ${s.ms} ms.`:`A ${m.ms} ms timing, not a spring.`}</p><ul style="margin-top:8px">${g.how.map(a=>`<li>${a}</li>`).join('')}</ul><h2>Parts, measured live</h2><table><tr><th>Part</th><th>Size, px</th><th>Min. target</th></tr><tbody></tbody></table><h2>States</h2><div class="spec-states"></div><h2>Rules</h2><ul>${g.a11y.map(a=>`<li>${a}</li>`).join('')}</ul>`;p.scrollTop=0;measure();
+  g.states.forEach(([n,fn],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',i==0);b.onclick=()=>{stop();g.reset();fn();$$('#panel .spec-states button').forEach(x=>x.setAttribute('aria-pressed',x==b));track()};$('#panel .spec-states').append(b)})}
+function go(n){if(cur>=0)BLUEPRINT[cur].reset();cur=n;const g=BLUEPRINT[n];$$('.stage').forEach(s=>{const off=!!g&&s!==$(g.stage);s.classList.toggle('away',off);s.inert=off});$('#where').textContent=g?g.name:'Board';panel();camera();annotate()}
+const step=d=>{const n=BLUEPRINT.length;go(((cur+1+d+n+1)%(n+1))-1)};
+const ghost=$('#ghost'),aim=el=>{const r=el.getBoundingClientRect();ghost.style.transform=`translate(${r.left+r.width/2-5}px,${r.top+r.height/2-2}px)`};
+function stop(){if(!tour)return;tour=0;ghost.classList.remove('on');$('#u-play use').setAttribute('href','#i-play');$('#u-play').setAttribute('aria-label','Play tour')}
+async function play(){const id=tour=Date.now(),ok=()=>tour==id,only=cur;$('#u-play use').setAttribute('href','#i-stop');$('#u-play').setAttribute('aria-label','Stop tour');
+  for(let n=only<0?0:only;n<(only<0?BLUEPRINT.length:only+1);n++){go(n);await wait(2300);if(!ok())return;notes.className='';ghost.classList.add('on');
+    for(const [a,b,c] of BLUEPRINT[n].walk){if(!ok())return;if(a=='hold')await wait(b);else if(a=='do')b();else{const el=$(b);aim(el);await wait(620);if(!ok())return;
+      if(a=='tap'){el.dataset.force='press';await wait(150);delete el.dataset.force;if(ok())el.click()}
+      else{el.focus({preventScroll:true});el.value='';for(const ch of c){if(!ok())return;el.value+=ch;el.dispatchEvent(new Event('input',{bubbles:true}));await wait(70)}el.blur()}await wait(480)}}
+    ghost.classList.remove('on');await wait(700);if(!ok())return}
+  stop();if(only<0)go(-1);else annotate()}
+$('#u-board').onclick=()=>{stop();go(-1)};$('#u-prev').onclick=()=>{stop();step(-1)};$('#u-next').onclick=()=>{stop();step(1)};
+$('#u-marks').onclick=e=>{marks=!marks;$('#u-marks').setAttribute('aria-pressed',marks);annotate()};
+$('#u-spec').onclick=()=>{spec=!spec;$('#u-spec').setAttribute('aria-pressed',spec);if(spec&&cur<0)go(0);else{panel();camera()}};
+$('#u-play').onclick=()=>tour?stop():play();$('#u-theme').onclick=()=>root.dataset.theme=root.dataset.theme=='dark'?'light':'dark';
+$('#u-solid').onclick=()=>{solidAll=!solidAll;$('#u-solid').setAttribute('aria-pressed',solidAll);solid(false)};
+addEventListener('keydown',e=>{if(e.target.matches('input')||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase(),m={b:'#u-marks',s:'#u-spec',p:'#u-play',t:'#u-theme',r:'#u-solid',arrowright:'#u-next',arrowleft:'#u-prev',escape:'#u-board',0:'#u-board'}[k];if(m)$(m).click();else if(BLUEPRINT[+k-1]){stop();go(+k-1)}});
+world.addEventListener('click',track);
+addEventListener('resize',()=>{world.style.transition='none';camera();annotate();requestAnimationFrame(()=>world.style.transition='')});
+solid(false);root.dataset.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+$('#panel').inert=true;world.style.transition='none';
+const start=+location.hash.slice(1);go(BLUEPRINT[start-1]?start-1:-1);world.offsetWidth;requestAnimationFrame(()=>world.style.transition='');
+
+</script>
+</body>
+</html>

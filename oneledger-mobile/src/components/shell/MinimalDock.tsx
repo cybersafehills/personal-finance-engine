@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
+import { GlassSurface } from "@/components/ds/GlassSurface";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { Text } from "@/components/ds/Text";
 import { haptic } from "@/motion/haptics";
@@ -33,6 +34,9 @@ export const MINIMAL_TABS: readonly { path: "/" | "/transactions" | "/more"; id:
 
 /** Room the shrunk bar leaves on its right for the Pay button (48) and a gap. */
 export const MINIMAL_PAY_ROOM = 64;
+
+/** More tint than Classic's dock in light: the unselected labels here are grey. Measured, see docs/design/liquid-glass.md. */
+export const MINIMAL_GLASS_TINT = { light: 0.6, dark: 0.6 } as const;
 
 const isSelected = (tab: string, path: string) => (tab === "/" ? path === "/" || path === "/index" : path === tab);
 
@@ -76,7 +80,10 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
         <Rect x={0} y={0} width={1} height={1} fill="url(#minimal-dock-fade)" />
       </Svg> : null}
       <Animated.View pointerEvents="box-none" style={[styles.frame, { left: dockSide(insets), right: dockSide(insets) }, shrink]}>
-      <Animated.View pointerEvents="none" entering={arriving ? surfaceIn(reduced) : undefined} style={styles.surface} />
+      {/* White glass on a white page has no edge of its own, so light gets a ring. Dark glass draws its own rim. */}
+      <Animated.View pointerEvents="none" entering={arriving ? surfaceIn(reduced) : undefined} style={StyleSheet.absoluteFill}>
+        <GlassSurface radius={22} tint={MINIMAL_GLASS_TINT} shadow={isDark ? undefined : `0 0 0 1px ${colors.borderStrong}, 0 4px 16px rgba(0, 0, 0, 0.12)`} testID="dock-surface" solid={styles.surface} />
+      </Animated.View>
       {/* Arriving from Classic: Plan has no place here, so it shrinks away where it stood. */}
       {arriving && !reduced ? (
         <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -130,10 +137,9 @@ const useStyles = makeStyles((colors) =>
   StyleSheet.create({
     frame: { position: "absolute", top: 8, height: 64 },
     bar: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, flexDirection: "row", paddingTop: 8 },
-    // Solid, like Classic's dock: content passing behind must not read through as clutter.
-    // A raised grey pill with a visible edge: the page and its rows use the darker surface,
-    // so the bar no longer melts into them.
-    surface: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: 22, borderCurve: "continuous", backgroundColor: colors.navSelectedBg, borderWidth: 1, borderColor: colors.borderStrong, boxShadow: "0 8px 24px rgba(0, 0, 0, 0.35)" },
+    // Without glass (older iOS, Android, Reduce Transparency): a raised grey pill with a visible
+    // edge. The page and its rows use another surface colour, so the bar does not melt into them.
+    surface: { backgroundColor: colors.navSelectedBg, borderWidth: 1, borderColor: colors.borderStrong, boxShadow: "0 8px 24px rgba(0, 0, 0, 0.35)" },
     fade: { position: "absolute", left: 0, right: 0, top: -48, bottom: 0 },
     ghost: { position: "absolute", top: 12, width: 60, alignItems: "center", gap: 3 },
     slot: { flex: 1 },

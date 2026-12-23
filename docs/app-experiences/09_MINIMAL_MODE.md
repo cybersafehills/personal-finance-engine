@@ -318,7 +318,7 @@ launch, and no prices appear while pricing is on hold.
   - a plain Recent list;
   - the bank-menu link as quiet text.
   Next shows only once something is typed.
-- **Bottom bar.** It floats as a rounded bar, like Classic's dock. Switching styles animates:
+- **Bottom bar.** It floats as a rounded bar, like Classic's dock, in Liquid Glass where the phone has it (`docs/design/liquid-glass.md`) and as a solid raised grey pill elsewhere. Switching styles animates:
   - Pay rises or settles;
   - shared tabs slide between their slots;
   - Plan shrinks away or grows back.
