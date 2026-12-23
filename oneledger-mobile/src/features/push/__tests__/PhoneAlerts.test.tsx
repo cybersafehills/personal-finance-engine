@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { PhoneAlerts } from "../PhoneAlerts";
 
 const mockState = jest.fn();
@@ -10,7 +10,7 @@ jest.mock("../push", () => ({
   get pushSupported() { return support.on; },
   isPushEnabled: () => mockState(),
   enablePush: () => mockEnable(),
-  disablePush: () => mockDisable(),
+  turnOffPush: () => mockDisable(),
 }));
 beforeEach(() => {
   support.on = true;
@@ -35,6 +35,24 @@ it("turns alerts off using the existing unregister operation", async () => {
   await fireEvent(toggle, "valueChange", false);
   await waitFor(() => expect(mockDisable).toHaveBeenCalledTimes(1));
   expect(mockEnable).not.toHaveBeenCalled();
+});
+it("moves the switch at once, before registration finishes", async () => {
+  let finish!: (r: { ok: true }) => void;
+  mockEnable.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  await render(<PhoneAlerts />);
+  const theSwitch = () => screen.getByRole("switch", { name: "Phone alerts" });
+  await waitFor(() => expect(theSwitch().props.disabled).toBe(false));
+  // Not returned from act: the tap's own promise ends only when registration does.
+  const tap = async () => { await act(async () => { theSwitch().props.onChange({ nativeEvent: { value: true } }); }); };
+  await tap();
+  expect(theSwitch().props.value).toBe(true);
+  // A second tap while it works does not start a second registration.
+  await tap();
+  expect(mockEnable).toHaveBeenCalledTimes(1);
+  mockState.mockResolvedValue(true);
+  await act(async () => { finish({ ok: true }); });
+  await waitFor(() => expect(mockState).toHaveBeenCalledTimes(2));
+  expect(theSwitch().props.value).toBe(true);
 });
 it("keeps alerts off and explains a permission or registration refusal", async () => {
   mockEnable.mockResolvedValue({ ok: false, message: "Notifications are not allowed." });
