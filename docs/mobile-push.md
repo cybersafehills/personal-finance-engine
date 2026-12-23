@@ -82,6 +82,14 @@ producer or add a generic-body option here.
   (`IGNORED_NOTIFICATION_PACKAGES`), so a push is never captured as a
   transaction message.
 
+## Asking on Home
+
+A build with push on asks once, on Home (Classic and Minimal): "Turn on phone alerts?"
+(`PhoneAlertsCard`). The phone's own permission question comes only after "Turn on". It is
+not shown when alerts are on or coming back after signing in, when the person turned them
+off themselves, when the phone has blocked them, or while Home is still introducing
+Automatic Tracking. Closed or answered, it stays away for that account on that phone.
+
 ## Signing out
 
 A signed-out phone must not show the previous person's alerts, online or not.

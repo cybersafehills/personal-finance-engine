@@ -1,5 +1,5 @@
 import { deviceStore } from "@/lib/device-store";
-import { disablePush, enablePush, isPushEnabled, refreshPushRegistration, releasePushToken, turnOffPush } from "../push";
+import { disablePush, enablePush, isPushEnabled, refreshPushRegistration, releasePushToken, shouldOfferPush, turnOffPush } from "../push";
 import { flushPushRevocations } from "../push-revocation";
 
 const mockGetPermissions = jest.fn();
@@ -57,7 +57,7 @@ beforeEach(async () => {
   mockGetSession.mockResolvedValue({ data: { session: { user: { id: "user-a" } } } });
   mockUnregister.mockReset().mockResolvedValue(undefined);
   mockFetch.mockReset().mockResolvedValue({ ok: true, status: 204 });
-  for (const key of ["push.token", "push.owner", "push.secret", "push.revoke", "push.wanted.user-a", "push.wanted.user-b"]) await deviceStore.remove(key);
+  for (const key of ["push.token", "push.owner", "push.secret", "push.revoke", "push.wanted.user-a", "push.wanted.user-b", "push.declined.user-a"]) await deviceStore.remove(key);
 });
 
 describe("push registration", () => {
@@ -268,5 +268,40 @@ describe("leaving an account", () => {
     await disablePush();
     expect(mockFetch).not.toHaveBeenCalled();
     expect(mockRpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("asking on Home", () => {
+  const fresh = { status: "undetermined", canAskAgain: true };
+
+  it("asks someone who never chose, without prompting", async () => {
+    mockGetPermissions.mockResolvedValue(fresh);
+    expect(await shouldOfferPush()).toBe(true);
+    expect(mockRequestPermissions).not.toHaveBeenCalled();
+  });
+
+  it("does not ask when alerts are on, or will come back after signing in", async () => {
+    await turnOn();
+    expect(await shouldOfferPush()).toBe(false);
+    await disablePush();
+    expect(await isPushEnabled()).toBe(false);
+    expect(await shouldOfferPush()).toBe(false);
+  });
+
+  it("does not ask someone who turned alerts off", async () => {
+    await turnOn();
+    await turnOffPush();
+    expect(await shouldOfferPush()).toBe(false);
+  });
+
+  it("does not ask when the phone would refuse without a question", async () => {
+    mockGetPermissions.mockResolvedValue({ status: "denied", canAskAgain: false });
+    expect(await shouldOfferPush()).toBe(false);
+  });
+
+  it("does not ask when signed out", async () => {
+    mockGetPermissions.mockResolvedValue(fresh);
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    expect(await shouldOfferPush()).toBe(false);
   });
 });

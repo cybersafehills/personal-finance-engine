@@ -24,6 +24,7 @@ import { useSession } from "@/features/auth/SessionProvider";
 import { HeroBalance, TodayStats, Spending, WalletPanel, HomeSection, HomeLink } from "@/features/home/HomeCards";
 import { BudgetRing } from "@/features/home/BudgetRing";
 import { QuickTransfer } from "@/features/home/QuickTransfer";
+import { PhoneAlertsCard } from "@/features/push/PhoneAlertsCard";
 import { ReportBanner } from "@/features/home/ReportBanner";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import type { Wallet } from "@/features/wallets/types";
@@ -133,6 +134,7 @@ function ClassicHome() {
       {currencyOptions.length > 1 ? <View style={styles.currencies}>{currencyOptions.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setChoice({ space: activeId, currency: c })} />)}</View> : null}
       <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} hideAdd={quickOn} onWalletChange={setShownWallet} cornerCurrency={currency} corner={<BudgetRing result={budget.data} currency={currency} now={now} error={budget.error} />} />
       {/* New here: Automatic Tracking first, on its own; then the next steps. Each page offers its own guide when it is opened. */}
+      {!recording.first ? <PhoneAlertsCard /> : null}
       {config.growthOnboarding && !recording.first ? <GrowthHomeCard /> : null}
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
       {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}
