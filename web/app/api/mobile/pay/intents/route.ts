@@ -65,7 +65,9 @@ export function POST(request: NextRequest) {
 
     const utility = req.paymentType === "buy_airtime" ||
       req.paymentType === "buy_electricity";
-    if (utility && providerNetworkForAccount(accountProvider) !== "mtn") {
+    // A payment that names its code is matched against the account's own network
+    // in createPaymentIntent, so it isn't limited to MTN.
+    if (utility && !req.utilityService && providerNetworkForAccount(accountProvider) !== "mtn") {
       throw new MobileApiError(
         422,
         "invalid_account",
@@ -83,6 +85,8 @@ export function POST(request: NextRequest) {
         recipientMsisdn: req.recipientMsisdn,
         merchantCode: req.merchantCode,
         meterNumber: req.meterNumber,
+        billingReference: req.billingReference,
+        utilityService: req.utilityService,
         sourceAccountId: req.sourceAccountId,
         idempotencyKey: req.idempotencyKey,
       },

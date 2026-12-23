@@ -11,6 +11,7 @@ import { TrackingConsole } from "@/features/tracking/TrackingConsole";
 import { InviteRow } from "@/features/referrals/InviteRow";
 import { MorePromo } from "@/features/referrals/MorePromo";
 import { HELP_GROUP, INVITE_GROUP, visibleGroups, type MoreLink } from "@/features/more/groups";
+import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { MORE_ICONS } from "@/features/more/icons";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
@@ -25,6 +26,7 @@ export default function More() {
   const { mode: partnerMode } = usePartnerPreview();
   const minimal = useMinimalMode();
   const { flags, ready } = useMoreFlagsState();
+  const { utilities } = useNavigationChrome();
   // Redraws on a language change; visibleGroups reads the same catalog.
   useMessages();
   const [message, setMessage] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export default function More() {
   const query = search.trim().toLocaleLowerCase();
   const matches = (text: string) => !query || text.toLocaleLowerCase().includes(query);
   const groups = visibleGroups(flags ?? null).map((group) => ({
-    ...group, links: group.links.filter((link) => (link.route !== "/partner-offers" || partnerMode !== "off") && matches(`${link.label} ${link.hint}${link.route === "/referrals" ? t.more.searchReferral : ""}`)),
+    ...group, links: group.links.filter((link) => (link.route !== "/partner-offers" || partnerMode !== "off") && (link.route !== "/utilities" || utilities?.any !== false) && matches(`${link.label} ${link.hint}${link.route === "/referrals" ? t.more.searchReferral : ""}`)),
   })).filter((group) => group.links.length > 0);
   const tools = groups.filter((group) => group.key !== HELP_GROUP && group.key !== INVITE_GROUP);
   const invite = groups.find((group) => group.key === INVITE_GROUP)?.links[0];

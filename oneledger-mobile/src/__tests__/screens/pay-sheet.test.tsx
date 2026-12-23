@@ -1,6 +1,7 @@
 import * as Linking from "expo-linking";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
+import { NavigationChromeContext, type NavigationChromeValue } from "@/components/shell/NavigationChromeContext";
 import { PayLauncher } from "@/components/shell/PayLauncher";
 import { resetRouterMock, router } from "@/test/router-mock";
 
@@ -37,7 +38,6 @@ describe("Pay launcher", () => {
   });
 
   it.each([
-    ["Buy electricity", "utilities"],
     ["Buy airtime or data", "airtime_data"],
     ["Government services", "government"],
   ])("%s opens the in-app directory on %s, not the web", async (label, category) => {
@@ -67,6 +67,34 @@ describe("Pay launcher", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Buy electricity" }));
     expect(Linking.openURL).toHaveBeenCalledWith("https://www.example.test/pay/new/buy_electricity");
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("opens Utilities and the electricity form in the app, only where the directory is on", async () => {
+    const view = await render(<PayLauncher onClose={onClose} config={ON} />);
+    await fireEvent.press(screen.getByRole("button", { name: "Utilities" }));
+    expect(router.push).toHaveBeenCalledWith("/utilities");
+    await fireEvent.press(screen.getByRole("button", { name: "Buy electricity" }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/pay-utility", params: { type: "buy_electricity" } });
+    await view.unmount();
+    await render(<PayLauncher onClose={onClose} config={{ pay: true }} />);
+    expect(screen.queryByRole("button", { name: "Utilities" })).toBeNull();
+  });
+
+  it.each([
+    ["nothing can be paid or is saved", { any: false, electricity: false }, false, false],
+    ["only another utility can be paid", { any: true, electricity: false }, true, false],
+    ["electricity can be paid or a meter is saved", { any: true, electricity: true }, true, true],
+    // Loading, offline or a failed read.
+    ["it isn't known", null, true, true],
+  ])("Utilities and electricity when %s", async (_when, utilities, list, electricity) => {
+    await render(
+      <NavigationChromeContext.Provider value={{ utilities } as NavigationChromeValue}>
+        <PayLauncher onClose={onClose} config={ON} />
+      </NavigationChromeContext.Provider>,
+    );
+    expect(!!screen.queryByRole("button", { name: "Utilities" })).toBe(list);
+    expect(!!screen.queryByRole("button", { name: "Buy electricity" })).toBe(electricity);
+    expect(screen.getByRole("button", { name: "Buy airtime or data" })).toBeTruthy();
   });
 
   it("opens the directory in the app where it is on", async () => {

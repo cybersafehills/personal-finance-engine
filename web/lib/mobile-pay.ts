@@ -5,17 +5,20 @@
 
 import type { FillResult } from "./ussd/capability.ts";
 import { buildTelHref } from "./ussd/capability.ts";
+import { isUtilityService } from "../shared/utility-services.ts";
 
 /**
  * The intent types the app can create: the ones with a verified USSD route.
  * Airtime and electricity have their own directory codes, chosen on the server
- * (lib/pay/create-intent.ts); bill and government payments have no route yet.
+ * (lib/pay/create-intent.ts). A bill is paid only from a saved utility ID and
+ * the published code for it; government payments have no route yet.
  */
 export const MOBILE_PAYMENT_TYPES = [
   "pay_person",
   "pay_merchant",
   "buy_airtime",
   "buy_electricity",
+  "pay_bill",
 ] as const;
 export type MobilePaymentType = (typeof MOBILE_PAYMENT_TYPES)[number];
 
@@ -27,6 +30,9 @@ export type CreateIntentRequest = {
   recipientMsisdn?: string;
   merchantCode?: string;
   meterNumber?: string;
+  billingReference?: string;
+  /** What is paid, which company, and the code the person was shown. */
+  utilityService?: { service: string; provider: string; codeId: string };
   sourceAccountId?: string;
 };
 
@@ -42,6 +48,19 @@ const optionalText = (v: unknown, max: number): string | undefined | null => {
   const t = v.trim();
   return t.length > 0 && t.length <= max ? t : null;
 };
+
+const BILL_ID = /^[A-Za-z0-9-]{3,40}$/;
+
+/** undefined = not a utility payment; null = malformed. */
+function parseUtilityService(v: unknown): CreateIntentRequest["utilityService"] | null {
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== "object") return null;
+  const { service, provider, codeId } = v as Record<string, unknown>;
+  if (!isUtilityService(service) || typeof provider !== "string" || !/^[a-z0-9][a-z0-9_-]{0,79}$/.test(provider) || !isUuid(codeId)) {
+    return null;
+  }
+  return { service, provider, codeId };
+}
 
 export type ParsedCreate =
   | { ok: true; value: CreateIntentRequest }
@@ -96,6 +115,25 @@ export function parseCreateIntent(body: unknown): ParsedCreate {
     return { ok: false, message: "One of the recipient details isn't valid." };
   }
 
+  const billingReference = optionalText(b.billingReference, 40);
+  if (billingReference === null || (billingReference && !BILL_ID.test(billingReference))) {
+    return { ok: false, message: "That customer number isn't valid." };
+  }
+  const utilityService = parseUtilityService(b.utilityService);
+  if (utilityService === null) {
+    return { ok: false, message: "That service isn't valid." };
+  }
+  // The number and the service must be for the same kind of payment.
+  if (
+    utilityService &&
+    paymentType !== (utilityService.service === "buy_electricity" ? "buy_electricity" : "pay_bill")
+  ) {
+    return { ok: false, message: "That service isn't valid." };
+  }
+  if (paymentType === "pay_bill" && (!billingReference || !utilityService)) {
+    return { ok: false, message: "A customer number is needed for this payment." };
+  }
+
   if (paymentType === "pay_person" && !recipientMsisdn) {
     return { ok: false, message: "A phone number is needed for this payment." };
   }
@@ -119,7 +157,8 @@ export function parseCreateIntent(body: unknown): ParsedCreate {
   // The code is dialled on the paying SIM, so both need to know which it is.
   // Airtime with no number is for that phone.
   if (
-    (paymentType === "buy_airtime" || paymentType === "buy_electricity") &&
+    (paymentType === "buy_airtime" || paymentType === "buy_electricity" ||
+      paymentType === "pay_bill") &&
     typeof b.sourceAccountId !== "string"
   ) {
     return { ok: false, message: "Choose the account you're paying from." };
@@ -135,6 +174,8 @@ export function parseCreateIntent(body: unknown): ParsedCreate {
       recipientMsisdn,
       merchantCode,
       ...(meterNumber ? { meterNumber } : {}),
+      ...(billingReference ? { billingReference } : {}),
+      ...(utilityService ? { utilityService } : {}),
       sourceAccountId: typeof b.sourceAccountId === "string"
         ? b.sourceAccountId
         : undefined,

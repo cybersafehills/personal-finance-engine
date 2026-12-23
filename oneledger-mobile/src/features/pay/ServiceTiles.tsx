@@ -4,9 +4,10 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
+import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { getPayConfigCache } from "@/features/pay/config-cache";
 import { launchPayAction } from "@/features/pay/launch-action";
-import { LAUNCHER_ACTIONS, LAUNCHER_LINKS, opensInApp, type LauncherAction } from "@/features/pay/launcher";
+import { actionAvailableHere, LAUNCHER_ACTIONS, LAUNCHER_LINKS, opensInApp, showUtilities, type LauncherAction } from "@/features/pay/launcher";
 import { config as appConfig } from "@/lib/config";
 import { radii } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -19,10 +20,12 @@ export function ServiceTiles() {
   const styles = useStyles();
   const { colors } = useTheme();
   const config = getPayConfigCache() ?? {};
+  const { utilities } = useNavigationChrome();
   const m = useMessages().pay;
   const open = (action: LauncherAction) => void launchPayAction(action, config);
   const rows = [
-    ...LAUNCHER_ACTIONS.filter((a) => a.kind !== "native").map((a) => ({ label: a.label, icon: ICONS[a.id] ?? ("grid" as const), press: () => open(a) })),
+    ...(showUtilities(config, utilities) ? [{ label: m.tiles.utilities, icon: "droplet" as const, press: () => router.push("/utilities") }] : []),
+    ...LAUNCHER_ACTIONS.filter((a) => a.kind !== "native" && actionAvailableHere(a, config, utilities)).map((a) => ({ label: a.label, icon: ICONS[a.id] ?? ("grid" as const), press: () => open(a) })),
     { label: m.tiles.allCodes, icon: "grid" as const, press: () => (opensInApp(config) ? router.push("/ussd") : void Linking.openURL(`${appConfig.apiBaseUrl}${LAUNCHER_LINKS.ussd.path}`)) },
   ];
   return (

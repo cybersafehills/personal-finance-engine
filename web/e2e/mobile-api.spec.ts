@@ -380,6 +380,7 @@ test.describe("mobile API", () => {
         "recurring",
         "referrals",
         "scanToPay",
+        "servicePayments",
         "spaces",
         "statements",
         "subscriptions",

@@ -12,6 +12,7 @@ import {
   providerNetworkForAccount,
 } from "./phone";
 import { airtimeRoute, METER_RE, UTILITY_CODE_SLUGS } from "./utility";
+import { findUtilityCode } from "./utility-code";
 
 // Creating a draft payment intent, shared by the web server action
 // (app/pay/assisted-actions.ts, which adds the cookie MFA step-up, the feature
@@ -51,6 +52,11 @@ export type DraftInput = {
   meterNumber?: string;
   billingReference?: string;
   governmentReference?: string;
+  /**
+   * Paying a utility from a saved ID number: what is paid, which company, and
+   * the code the person was shown. The code must still be the one that fits.
+   */
+  utilityService?: { service: string; provider: string; codeId: string };
   serviceCodeId?: string;
   ussdTemplate?: string;
   ussdParamSpecs?: ParamSpec[];
@@ -77,6 +83,26 @@ function recipientKindFor(type: string): string | null {
     default:
       return "other";
   }
+}
+
+function toParamSpecs(
+  parameters: readonly {
+    key: string;
+    kind: ParamSpec["kind"];
+    required: boolean;
+    format_regex: string | null;
+    min_length: number | null;
+    max_length: number | null;
+  }[],
+): ParamSpec[] {
+  return parameters.map((p) => ({
+    key: p.key,
+    kind: p.kind,
+    required: p.required,
+    formatRegex: p.format_regex,
+    minLength: p.min_length,
+    maxLength: p.max_length,
+  }));
 }
 
 /** The paying account's Space and network, or null if unknown / not readable. */
@@ -133,15 +159,15 @@ export async function createPaymentIntent(args: {
 
   const account = await payingAccount(supabase, input.sourceAccountId);
   const utility = input.paymentType === "buy_airtime" ||
-    input.paymentType === "buy_electricity";
+    input.paymentType === "buy_electricity" || input.utilityService !== undefined;
 
   const meterNumber = input.meterNumber?.replace(/\s/g, "") || null;
   if (input.paymentType === "buy_electricity" && !(meterNumber && METER_RE.test(meterNumber))) {
     return { ok: false, error: "Enter your meter number (6 to 20 digits)." };
   }
 
-  // Airtime and electricity are dialled on the paying SIM, so its network
-  // decides the code - never the receiver's number.
+  // Airtime, electricity and other utilities are dialled on the paying SIM, so
+  // its network decides the code - never the receiver's number.
   const providerGuess = utility
     ? providerNetworkForAccount(account?.provider ?? accountProvider) ??
       input.provider ?? "mtn"
@@ -182,12 +208,15 @@ export async function createPaymentIntent(args: {
     directoryIntent = route.intent;
   }
   if (
+    !input.utilityService &&
     !serviceCodeId &&
     directoryIntent &&
     (providerGuess === "mtn" || providerGuess === "airtel")
   ) {
     let code;
-    if (utility) {
+    if (directoryIntent === "buy_electricity") {
+      code = await findUtilityCode("buy_electricity", "reg", providerGuess);
+    } else if (utility) {
       // Published for MTN only.
       const found = providerGuess === "mtn"
         ? await getServiceCodeBySlug(UTILITY_CODE_SLUGS[directoryIntent as keyof typeof UTILITY_CODE_SLUGS])
@@ -201,18 +230,19 @@ export async function createPaymentIntent(args: {
     }
     if (code) {
       serviceCodeId = code.id;
-      ussdRedacted = redactUssdForAnalytics(
-        code.ussd_template,
-        code.parameters.map((p) => ({
-          key: p.key,
-          kind: p.kind,
-          required: p.required,
-          formatRegex: p.format_regex,
-          minLength: p.min_length,
-          maxLength: p.max_length,
-        })),
-      );
+      ussdRedacted = redactUssdForAnalytics(code.ussd_template, toParamSpecs(code.parameters));
     }
+  }
+
+  if (input.utilityService) {
+    const { service, provider, codeId } = input.utilityService;
+    const network = providerNetworkForAccount(account?.provider ?? accountProvider);
+    const code = await findUtilityCode(service, provider, network);
+    if (!code || code.id !== codeId) {
+      return { ok: false, error: "The code for this payment has changed. Go back and try again." };
+    }
+    serviceCodeId = code.id;
+    ussdRedacted = redactUssdForAnalytics(code.ussd_template, toParamSpecs(code.parameters));
   }
 
   // The intent MUST live in the same Space as the paying account's

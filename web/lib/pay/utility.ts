@@ -1,4 +1,5 @@
-// Which directory code an airtime or electricity payment dials. Pure.
+// Which directory code an airtime payment dials. Pure. (Electricity and other
+// utilities are matched by purpose, company and network: shared/utility-services.ts.)
 //
 // A missing recipient means the user chose the dialing SIM. Any explicitly
 // named number uses the code that names the receiver, including the primary.
@@ -7,7 +8,6 @@
 export const UTILITY_CODE_SLUGS = {
   buy_airtime: "mtn-airtime-self",
   buy_airtime_other: "mtn-airtime-other",
-  buy_electricity: "mtn-electricity",
 } as const;
 
 export const METER_RE = /^\d{6,20}$/;

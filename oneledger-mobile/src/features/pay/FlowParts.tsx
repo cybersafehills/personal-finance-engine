@@ -39,15 +39,15 @@ export function initialsOf(name: string): string {
 }
 
 /** Who is being paid: the first thing to check, with the full number under the name. */
-export function Payee({ name, detail, merchant = false }: { name: string; detail?: string | null; merchant?: boolean }) {
+export function Payee({ name, detail, merchant = false, bill = false }: { name: string; detail?: string | null; merchant?: boolean; /** A utility, not a person: never drawn with a face. */ bill?: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const initials = initialsOf(name);
   return (
     <View style={styles.payee}>
-      {merchant || !initials ? (
+      {merchant || bill || !initials ? (
         <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Feather name={merchant ? "shopping-bag" : "user"} size={20} color={colors.accent} />
+          <Feather name={merchant ? "shopping-bag" : bill ? "file-text" : "user"} size={20} color={colors.accent} />
         </View>
       ) : <ContactAvatar name={name} size={48} />}
       <View style={styles.grow}>
