@@ -62,7 +62,7 @@ At 0.6 in light the glass can no longer be seen. Apple can change the material i
 
 - **Tint with `surface`, not the bar's old grey.** The grey (`navSelectedBg`) kept more of the glass look, but in light it reached only 3.22 at 0.8.
 - **Light has a 1 pt ring, drawn as a shadow.** White glass on a white page has no edge, and iOS hides a normal border on glass. Dark glass draws its own rim.
-- Over a plain white list the light bar therefore looks white. The glass shows when colour or dark content passes behind it.
+- Over a plain white list the light bar therefore looks white. The glass shows when colour or dark content passes behind it. The owner chose this over keeping the grey pill in light (2026-12-23).
 
 ## Limits
 
