@@ -10,6 +10,7 @@ import { useMotionReduced } from "@/motion/preferences";
 import { DOCK_SLOTS, classicCentre, minimalCentre, popIn, slideFrom, surfaceIn, type DockTab } from "./dockMorph";
 import { duration } from "@/motion/tokens";
 import { TabIndicator } from "./TabIndicator";
+import { GlassSurface } from "@/components/ds/GlassSurface";
 import { Text } from "@/components/ds/Text";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -20,6 +21,7 @@ import { useMessages } from "@/i18n/messages";
 type TabProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 /** Narrowest comfortable dock: ~60pt per slot plus a little padding, never wider than the full dock. */
 export const tightDockWidth = (full: number, payOn: boolean) => Math.min(full, (payOn ? 5 : 4) * 60 + 20);
+const DOCK_RADIUS = 22;
 const routes = [
   { name: "index", key: "home", icon: "home", home: 0 },
   { name: "transactions", key: "transactions", icon: "list", home: 1 },
@@ -27,7 +29,11 @@ const routes = [
   { name: "more", key: "more", icon: "grid", home: 4 },
 ] as const;
 
-/** A floating dock. Only the pill is solid: the page shows around it, with no band behind. */
+/**
+ * A floating dock: a pill with the page visible around it and no band behind. The pill is Liquid Glass,
+ * by the owner's choice, tinted enough that a busy list behind never competes with the labels. Without
+ * glass (older iOS, Android, Reduce Transparency) it is the solid pill it always was. See GlassSurface.
+ */
 export function MotionTabBar({ arriving = false, ...props }: Partial<TabProps> & { arriving?: boolean } = {}) {
   const { colors } = useTheme();
   const reduced = useMotionReduced();
@@ -56,12 +62,13 @@ export function MotionTabBar({ arriving = false, ...props }: Partial<TabProps> &
   });
   return (
     <Animated.View pointerEvents={keyboardHeight > 0 ? "none" : "box-none"} accessibilityLabel={useMessages().insights.shell.mainNavigation} style={frameStyle}>
-      <Animated.View entering={arriving ? surfaceIn(reduced) : undefined} style={[styles.dock, {
-        // Solid: content passing behind must not read through as clutter.
-        backgroundColor: colors.surface,
-        borderColor: colors.borderSubtle,
-        boxShadow: "0 4px 16px rgba(0, 0, 0, 0.10)",
-      }, dockStyle]}>
+      <Animated.View entering={arriving ? surfaceIn(reduced) : undefined} style={[styles.dock, dockStyle]}>
+        <GlassSurface radius={DOCK_RADIUS} testID="dock-surface" solid={{
+          backgroundColor: colors.surface,
+          borderColor: colors.borderSubtle,
+          borderWidth: StyleSheet.hairlineWidth,
+          boxShadow: "0 4px 16px rgba(0, 0, 0, 0.10)",
+        }} />
         <TabIndicator selected={selected} home={routes[selected]?.home ?? 0} dockWidth={dockWidth} tightWidth={tightWidth} />
         {routes.map((item, position) => (
           <MotionTab key={item.name} item={item} position={position} dockWidth={dockWidth} tightWidth={tightWidth} arriving={arriving} navigation={props.state ? props as TabProps : undefined} />
@@ -141,7 +148,7 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation, arriving
   );
 }
 const styles = StyleSheet.create({
-  dock: { position: "absolute", top: 8, borderRadius: 22, borderCurve: "continuous", borderWidth: StyleSheet.hairlineWidth },
+  dock: { position: "absolute", top: 8 },
 });
 
 /** Tabs reserve the same space; the visible dock persists above the signed-in Stack. */
