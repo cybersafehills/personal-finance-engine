@@ -24,4 +24,15 @@ describe("payment flow pieces", () => {
     expect(screen.queryByTestId(/^fold-/, { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByTestId("status-tick")).toBeNull();
   });
+
+  it("never draws a utility with a person's face", async () => {
+    // Only the sticker face is a drawn emoji; the bill icon is a plain symbol.
+    const face = /"imageUri"|"source"|\p{Extended_Pictographic}/u;
+    const person = await render(<Payee name="WASAC 4567" detail="customer number 1234567" />);
+    const asPerson = JSON.stringify(person.toJSON());
+    await person.unmount();
+    const bill = await render(<Payee name="WASAC 4567" detail="customer number 1234567" bill />);
+    expect(asPerson).toMatch(face);
+    expect(JSON.stringify(bill.toJSON())).not.toMatch(face);
+  });
 });

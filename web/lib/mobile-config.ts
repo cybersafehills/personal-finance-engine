@@ -42,6 +42,9 @@ export type MobileConfig = {
   /** The server prepares airtime and electricity payments and keeps meters.
    *  An app talking to an older server falls back to the USSD directory. */
   utilityPayments: boolean;
+  /** The server prepares payments from saved utility ID numbers (water, internet,
+   *  TV, electricity). Without it the app opens the dialer itself. */
+  servicePayments: boolean;
   /** Mobile numbers can be verified by text message (/api/mobile/phones). */
   phoneVerification: boolean;
   scanToPay: boolean;
@@ -83,6 +86,7 @@ export function mobileConfig(workspaceId: string | null, phoneVerification = fal
     assistedPay: isAssistedPayEnabled(workspaceId),
     ussdDirectory: isUssdDirectoryEnabled(workspaceId),
     utilityPayments: process.env.UTILITY_FIXED_CODES_ENABLED === "true" && isAssistedPayEnabled(workspaceId),
+    servicePayments: isAssistedPayEnabled(workspaceId),
     phoneVerification,
     scanToPay: isScanToPayEnabled(workspaceId),
     paySplits: isPaySplitsEnabled(workspaceId),

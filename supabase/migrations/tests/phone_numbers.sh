@@ -89,6 +89,22 @@ pn_refused 'a meter number with a star' "$PN_B" "select public.save_meter('$PN_W
 PN_C="$(pn_user pn-c@example.com)"
 pn_refused "saving a meter into another person's Space" "$PN_C" "select public.save_meter('$PN_WS', '04333333333', null, true);"
 
+# Utility ID numbers live beside the meters (20270416000000).
+pn_bill_sql() { printf '%s' "insert into public.trusted_recipients (workspace_id, created_by, display_name, kind, account_reference, bill_service, bill_provider) values ('$PN_WS', '$1', 'Home', 'biller', '$2', '$3', '$4') returning account_reference;"; }
+pn_bill() { pn_as "$1" "$(pn_bill_sql "$@")"; }
+pn_check 'a water number is saved' "$(pn_bill "$PN_B" 1234567 pay_water wasac)" 1234567
+pn_check 'the same number at another company is separate' "$(pn_bill "$PN_B" 1234567 pay_tv startimes-rwanda)" 1234567
+pn_refused 'the same number twice at one company' "$PN_B" "$(pn_bill_sql "$PN_B" 1234567 pay_water wasac)"
+pn_refused "saving a utility number into another person's Space" "$PN_C" "$(pn_bill_sql "$PN_C" 7654321 pay_water wasac)"
+pn_check 'another person cannot read the numbers' "$(pn_as "$PN_C" "select count(*) from public.trusted_recipients where workspace_id = '$PN_WS';")" 0
+pn_check 'a meter remembers its usual amount' "$(pn_as "$PN_B" "update public.trusted_recipients set usual_amount = 5000 where workspace_id = '$PN_WS' and account_reference = '04111111111' returning usual_amount;")" 5000
+pn_check 'another person cannot change it' "$(pn_as "$PN_C" "with changed as (update public.trusted_recipients set usual_amount = 1 where workspace_id = '$PN_WS' returning 1) select count(*) from changed;")" 0
+pn_check 'saving a meter again still finds the same row' "$(pn_meter 04111111111 House false >/dev/null; pn_q "select count(*) || ':' || max(usual_amount) from public.trusted_recipients where workspace_id = '$PN_WS' and account_reference = '04111111111';")" '1:5000'
+pn_refused 'a meter filed as a bill' "$PN_B" "insert into public.trusted_recipients (workspace_id, created_by, display_name, kind, account_reference, bill_service, bill_provider) values ('$PN_WS', '$PN_B', 'x', 'meter', '0499', 'pay_water', 'wasac');"
+PN_COMPANIES="$(sed -n '/^insert into public.service_providers/,$p' "$SCRIPT_DIR/../20270416000000_utility_service_ids.sql")"
+pn_check 'a company staff already added by name is not added twice' "$(pn_q "begin; delete from public.service_providers where slug in ('canalbox-rwanda', 'dstv-rwanda'); insert into public.service_providers (slug, display_name, kind) values ('canalbox', 'Canalbox', 'telecom'); $PN_COMPANIES select 'got ' || string_agg(slug, ',' order by slug collate \"C\") from public.service_providers where display_name ilike 'canalbox%' or display_name ilike 'dstv%'; rollback;" | grep '^got')" 'got canalbox,dstv-rwanda'
+pn_check 'no utility code was published with the companies' "$(pn_q "select count(*) from public.service_codes c join public.service_providers p on p.id = c.provider_id where p.slug in ('reg','wasac','canalbox-rwanda','liquid-home-rwanda','canal-plus-rwanda','startimes-rwanda','dstv-rwanda');")" 0
+
 pn_code() { pn_q "select ussd_template from public.service_codes where slug = '$1' and state = 'published';"; }
 pn_check 'legacy airtime menu retained while fixed utility codes are held' "$(pn_code mtn-airtime-self)" '*182*2*1#'
 pn_check 'other airtime held before carrier approval' "$(pn_code mtn-airtime-other)" ''

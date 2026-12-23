@@ -312,13 +312,17 @@ const intentFailure = (result: Exclude<Awaited<ReturnType<typeof bearerGet>>, { 
 
 export type CreatePayIntentBody = {
   networkSlug?: "ekash";
-  paymentType: "pay_person" | "pay_merchant" | "buy_airtime" | "buy_electricity";
+  paymentType: "pay_person" | "pay_merchant" | "buy_airtime" | "buy_electricity" | "pay_bill";
   amountMinor: number;
   idempotencyKey: string;
   recipientName?: string;
   recipientMsisdn?: string;
   merchantCode?: string;
   meterNumber?: string;
+  /** The customer number a bill is paid with. */
+  billingReference?: string;
+  /** A utility paid from a saved ID: the server checks this is still the code that fits. */
+  utilityService?: { service: string; provider: string; codeId: string };
   sourceAccountId?: string;
 };
 

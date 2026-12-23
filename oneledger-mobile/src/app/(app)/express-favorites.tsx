@@ -24,7 +24,7 @@ export default function ExpressFavorites() {
   const { session } = useSession();
   const userId = session?.user.id ?? null;
   const list = useFavorites();
-  const { payConfig } = useNavigationChrome();
+  const { payConfig, utilities } = useNavigationChrome();
   const [error, setError] = useState<string | null>(null);
   const m = useMessages().pay;
 
@@ -36,7 +36,7 @@ export default function ExpressFavorites() {
 
   const label = (id: FavoriteId) => LAUNCHER_ACTIONS.find((a) => a.id === id)?.label ?? id;
   // Paying a person has its own row on the start screen, so it is never one of the tiles.
-  const available = LAUNCHER_ACTIONS.filter((a) => a.id !== "pay_person" && !list.includes(a.id) && (!payConfig || actionAvailableHere(a, payConfig)));
+  const available = LAUNCHER_ACTIONS.filter((a) => a.id !== "pay_person" && !list.includes(a.id) && (!payConfig || actionAvailableHere(a, payConfig, utilities)));
   const full = list.length >= MAX_FAVORITES;
 
   return (

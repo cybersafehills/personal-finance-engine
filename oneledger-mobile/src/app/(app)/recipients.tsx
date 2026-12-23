@@ -78,6 +78,7 @@ export default function Recipients() {
               name={r.name}
               detail={r.msisdn ? formatLocalMsisdn(r.msisdn) : r.merchantCode ? m.common.merchantNumber(r.merchantCode) : r.accountReference ? m.recipients.account(r.accountReference) : ""}
               merchant={!!r.merchantCode}
+              bill={r.kind === "meter" || r.kind === "biller"}
             />
             {r.trusted ? <Badge variant="positive">{m.recipients.trustedBadge}</Badge> : null}
             <View style={{ flexDirection: "row", gap: space[2] }}>

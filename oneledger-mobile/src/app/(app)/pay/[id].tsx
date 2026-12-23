@@ -105,7 +105,7 @@ export default function PayReview() {
   }
 
   const instruction = intent.instruction;
-  const recipient = intent.recipientName ?? (intent.merchantCode ? m.review.merchantName(intent.merchantCode) : intent.meterNumber ? m.review.meterName(intent.meterNumber) : null);
+  const recipient = intent.recipientName ?? (intent.merchantCode ? m.review.merchantName(intent.merchantCode) : intent.meterNumber ? m.review.meterName(intent.meterNumber) : intent.billingReference ? m.review.customerNumber(intent.billingReference) : null);
 
   const offerShare = photoShare?.canShare === true;
   const sharing = offerShare && shareFor === intent.id;
@@ -185,11 +185,12 @@ export default function PayReview() {
 
   // Who and how much, in one card: the two things worth checking.
   const merchant = !!intent.merchantCode;
-  const number = [recipientNumber(intent), intent.merchantCode ? m.review.code(intent.merchantCode) : null, intent.meterNumber ? m.review.meterName(intent.meterNumber) : null].filter(Boolean).join(" · ");
-  const fallbackName = merchant ? m.review.merchant : intent.paymentType === "buy_airtime" ? m.review.airtime : intent.paymentType === "buy_electricity" ? m.review.electricity : m.review.recipient;
+  const bill = intent.paymentType === "pay_bill" || intent.paymentType === "buy_electricity";
+  const number = [recipientNumber(intent), intent.merchantCode ? m.review.code(intent.merchantCode) : null, intent.meterNumber ? m.review.meterName(intent.meterNumber) : null, intent.billingReference ? m.review.customerNumber(intent.billingReference) : null].filter(Boolean).join(" · ");
+  const fallbackName = merchant ? m.review.merchant : intent.paymentType === "buy_airtime" ? m.review.airtime : intent.paymentType === "buy_electricity" ? m.review.electricity : intent.paymentType === "pay_bill" ? m.review.bill : m.review.recipient;
   const summary = (
     <Card style={{ gap: space[3], paddingVertical: space[4] }}>
-      <Payee name={intent.recipientName ?? fallbackName} detail={number} merchant={merchant} />
+      <Payee name={intent.recipientName ?? fallbackName} detail={number} merchant={merchant} bill={bill} />
       <Text variant="hero" tabular adjustsFontSizeToFit numberOfLines={1}>
         {amountText(intent)}
       </Text>
@@ -309,7 +310,7 @@ export default function PayReview() {
       <Screen>
         <ScreenHeader title={m.minimal.confirmTitle} />
         <View style={{ alignItems: "center", gap: space[2], paddingTop: space[4] }}>
-          <Payee name={intent.recipientName ?? fallbackName} detail={number} merchant={merchant} />
+          <Payee name={intent.recipientName ?? fallbackName} detail={number} merchant={merchant} bill={bill} />
           <Text variant="hero" tabular adjustsFontSizeToFit numberOfLines={1}>{amountText(intent)}</Text>
           <Text variant="caption" color="textMuted">{stateLabel(intent.state, { verified: intent.verified, manuallyConfirmed: !intent.verified })}</Text>
           {photoShare ? (

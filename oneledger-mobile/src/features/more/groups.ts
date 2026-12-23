@@ -38,6 +38,7 @@ export type MoreRoute =
   | "/statements"
   | "/support"
   | "/ussd"
+  | "/utilities"
   | "/wallets";
 
 /** A page on the web, opened in the browser (the person may need to sign in). */
@@ -98,6 +99,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
       link("paymentActivity", { route: "/payment-activity", showHint: true, requires: "assistedPay", onlyWhenOn: true }),
       link("paymentTemplates", { route: "/payment-templates", requires: "assistedPay", onlyWhenOn: true }),
       link("saveOn", { route: "/save-on", showHint: true, requires: "paySplits", onlyWhenOn: true }),
+      link("utilities", { route: "/utilities", showHint: true, requires: "ussdDirectory", onlyWhenOn: true }),
       link("myBanks", { route: "/my-banks", showHint: true, requires: "ussdDirectory", onlyWhenOn: true }),
       link("ussd", { route: "/ussd", showHint: true, requires: "ussdDirectory", onlyWhenOn: true }),
     ],
