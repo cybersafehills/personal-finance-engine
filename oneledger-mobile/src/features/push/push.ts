@@ -28,6 +28,8 @@ const SECRET_KEY = "push.secret";
 // The person's own choice, kept per account and through sign-out: signing out stops alerts,
 // signing back in to the same account brings them back. Only the switch forgets it.
 const choiceKey = (userId: string) => `push.wanted.${userId}`;
+// Set when the person turns the switch off themselves, so Home never asks them to turn it on.
+const declinedKey = (userId: string) => `push.declined.${userId}`;
 // Apple's or Expo's token service can leave a request unanswered.
 const TOKEN_TIMEOUT_MS = 20_000;
 
@@ -200,8 +202,28 @@ export async function disablePush(): Promise<void> {
 export async function turnOffPush(): Promise<void> {
   const userId = await currentUserId();
   // First, and not swallowed: if it fails the switch must not claim that alerts are off for good.
-  if (userId) await deviceStore.remove(choiceKey(userId));
+  if (userId) {
+    await deviceStore.remove(choiceKey(userId));
+    // Best effort: at worst Home asks once.
+    await deviceStore.set(declinedKey(userId), "1").catch(() => undefined);
+  }
   await disablePush();
+}
+
+/**
+ * Whether Home may ask this person to turn alerts on. Not when they are on or coming back by
+ * themselves after signing in, not when the person turned them off, and not when the phone
+ * would refuse without asking. Never prompts.
+ */
+export async function shouldOfferPush(): Promise<boolean> {
+  if (!pushSupported) return false;
+  const userId = await currentUserId();
+  if (!userId) return false;
+  if ((await deviceStore.get(choiceKey(userId))) !== null) return false;
+  if ((await deviceStore.get(declinedKey(userId))) !== null) return false;
+  if (await isPushEnabled()) return false;
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  return status === "granted" || canAskAgain;
 }
 
 /**

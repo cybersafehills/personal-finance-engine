@@ -506,6 +506,9 @@ const en = {
     blocked: "Notifications are blocked for OneLedger. Allow them in your phone's settings, then try again.",
     notConfigured: "Phone alerts aren't set up in this version of the app yet.",
     generic: "Couldn't turn notifications on. Try again.",
+    offerTitle: "Turn on phone alerts?",
+    offerBody: "Know when a payment is due or a budget is running low, even when OneLedger is closed.",
+    offerAction: "Turn on",
   },
   experience: APP_EXPERIENCE_COPY as Words<typeof APP_EXPERIENCE_COPY>,
   experienceScreen: {
@@ -686,6 +689,7 @@ const en = {
     plans: "Dismiss plans card",
     suggestion: "Dismiss suggestion",
     monthlyReport: "Dismiss monthly report",
+    phoneAlerts: "Dismiss phone alerts",
   },
   launcher: {
     title: "Pay & Services",
@@ -1206,6 +1210,9 @@ const fr: typeof en = {
     blocked: "Les notifications de OneLedger sont bloquées. Autorisez-les dans les réglages du téléphone, puis réessayez.",
     notConfigured: "Les alertes ne sont pas encore configurées dans cette version de l'application.",
     generic: "Impossible d'activer les notifications. Réessayez.",
+    offerTitle: "Activer les alertes du téléphone\u00a0?",
+    offerBody: "Sachez quand un paiement approche ou qu'un budget s'épuise, même quand OneLedger est fermé.",
+    offerAction: "Activer",
   },
   experience: {
     settingTitle: "Expérience de l'application",
@@ -1424,6 +1431,7 @@ const fr: typeof en = {
     plans: "Fermer la carte des formules",
     suggestion: "Fermer la suggestion",
     monthlyReport: "Fermer le rapport mensuel",
+    phoneAlerts: "Fermer les alertes du téléphone",
   },
   launcher: {
     title: "Paiements et services",
