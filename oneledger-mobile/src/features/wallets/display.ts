@@ -1,8 +1,8 @@
+import { readAmount } from "../../../../web/shared/amount-input";
 import { amountText } from "@/features/bills/server-words";
 import { liveTable } from "@/features/spaces/live-words";
 import { getMessages } from "@/i18n/messages";
 import { formatDateTime } from "@/lib/kigali-time";
-import { cleanAmountText } from "@/lib/money";
 
 import type { BalanceReason, BalanceStatus, Wallet } from "./types";
 
@@ -38,12 +38,8 @@ export const PROVIDER_LABEL: Record<string, string> = liveTable(
   (w, provider) => w.wallets.provider[provider],
 );
 
-/** Typed amount -> minor units for recording a balance; null when not a plain non-negative number. */
+/** Typed amount -> minor units for recording a balance; null when it can't be read with certainty. */
 export function parseBalanceInput(text: string, decimals: number): bigint | null {
-  const cleaned = cleanAmountText(text);
-  const m = /^(\d+)(?:\.(\d+))?$/.exec(cleaned);
-  if (!m) return null;
-  const frac = (m[2] ?? "").padEnd(decimals, "0").slice(0, decimals);
-  if ((m[2] ?? "").length > decimals && /[1-9]/.test((m[2] ?? "").slice(decimals))) return null; // never silently round a balance
-  return BigInt(m[1] + frac);
+  const read = readAmount(text, decimals);
+  return read.ok ? read.minor : null;
 }

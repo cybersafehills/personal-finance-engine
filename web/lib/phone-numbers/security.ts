@@ -4,7 +4,7 @@ import { isIP } from "node:net";
 import { supabaseSession } from "../supabase-session-server";
 import { mfaSatisfied, tokenAal } from "../mobile-api";
 import { owesReenrollment } from "../auth/step-up";
-import { mustStayOnCountdown } from "../prelaunch";
+import { mustStayOnLaunchingSoon } from "../launch-state";
 
 export const uuid = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
@@ -35,7 +35,7 @@ export async function phoneActor(headers: Headers, bearer?: string): Promise<Pho
   const { data, error } = await db.auth.getUser(token);
   const user = data.user;
   if (error || !user || !mfaSatisfied(tokenAal(token), user.factors) ||
-    owesReenrollment(token, user.app_metadata) || mustStayOnCountdown(user.app_metadata)) return null;
+    owesReenrollment(token, user.app_metadata) || await mustStayOnLaunchingSoon(user.app_metadata)) return null;
   const { data: verified, error: claimsError } = await db.auth.getClaims(token);
   if (claimsError || verified?.claims.sub !== user.id) return null;
   const claims = verified.claims;

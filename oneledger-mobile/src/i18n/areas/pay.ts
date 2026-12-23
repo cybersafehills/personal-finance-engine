@@ -260,6 +260,8 @@ const en = {
   again: {
     cannotTitle: "We can't prepare this payment",
     cannotBody: "Open the transaction and try again.",
+    unreachableTitle: "We couldn't reach OneLedger",
+    unreachableBody: "Check your internet connection, then try again. Nothing was sent.",
     // "Pay now" on a recurring payment whose payee can't be paid again from here.
     recurringTitle: "We can't pay the same person again from here",
     recurringBody: "Enter their number on the pay form. The amount is filled in.",
@@ -547,7 +549,6 @@ const en = {
     reviewTitle: "Review this payment",
     openMenu: "Open USSD menu",
     openDialer: "Open phone dialer",
-    iphone: "On iPhone, copy the code and dial it in the Phone app.",
     amountToPay: "Amount to pay (RWF)",
     amountHelp: "This code didn't include an amount — enter it, then check it against the merchant.",
     preparing: "Preparing…",
@@ -996,6 +997,8 @@ const fr: typeof en = {
   again: {
     cannotTitle: "Impossible de préparer ce paiement",
     cannotBody: "Ouvrez la transaction et réessayez.",
+    unreachableTitle: "Impossible de joindre OneLedger",
+    unreachableBody: "Vérifiez votre connexion internet, puis réessayez. Rien n’a été envoyé.",
     recurringTitle: "Impossible de repayer cette personne d’ici",
     recurringBody: "Saisissez son numéro dans le formulaire de paiement. Le montant est déjà rempli.",
     openPayForm: "Ouvrir le formulaire de paiement",
@@ -1282,7 +1285,6 @@ const fr: typeof en = {
     reviewTitle: "Vérifiez ce paiement",
     openMenu: "Ouvrir le menu USSD",
     openDialer: "Ouvrir le clavier",
-    iphone: "Sur iPhone, copiez le code et composez-le dans l’application Téléphone.",
     amountToPay: "Montant à payer (RWF)",
     amountHelp: "Ce code ne contient pas de montant — saisissez-le puis vérifiez avec le marchand.",
     preparing: "Préparation…",

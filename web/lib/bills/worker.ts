@@ -1,7 +1,7 @@
 import "server-only";
 import { reserveCredit, finishCredit } from "../pricing-credits";
 import { supabaseServer } from "../supabase-server";
-import { classifyAndExtract } from "./extraction/provider";
+import { classifyAndExtract, resolveExtractionProvider } from "./extraction/provider";
 import { buildExtractionRecordPayload } from "./extraction";
 import {
   createExtractionBudget,
@@ -10,6 +10,7 @@ import {
   extractionLimits,
   MAX_GLOBAL_LIMIT,
 } from "./extraction-budget";
+import { pickReadableBills } from "./reading-consent";
 import { revalidateBillDocument } from "./revalidate";
 import { scoreDuplicates, type Fingerprint } from "./duplicates/detect";
 import { scoreTransactionMatches, type TxnCandidate } from "./matching/score";
@@ -29,9 +30,12 @@ import { logBillError } from "./analytics";
 // record_bill_validation flips is_current so this is safe to repeat.
 //
 // Not wired to a scheduler yet (supabase/scheduling/). Does nothing
-// unless BILLS_ENABLED and BILLS_EXTRACTION_ENABLED are both "true".
+// unless BILLS_ENABLED and BILLS_EXTRACTION_ENABLED are both "true", and never
+// sends a document whose uploader has not agreed (reading-consent.ts).
 
 const DEFAULT_BATCH = 5;
+// Queued documents looked at per tick, so ones without consent do not fill the batch.
+const QUEUE_LOOKAHEAD = 200;
 const ORIGINAL_BUCKET = "bill-documents";
 
 function configuredBatch(): number {
@@ -79,17 +83,17 @@ export async function runBillProcessingTick(
   const commercialCaps = await admin.rpc("pricing_extraction_capped_spaces");
   if (commercialCaps.error) summary.errors.push("pricing_budget_query_failed");
 
-  const queue = (status: "queued" | "validating") =>
+  const queue = (status: "queued" | "validating", limit: number) =>
     admin
       .from("bill_documents")
-      .select("id, workspace_id, storage_key, mime_type, status, uploaded_at")
+      .select("id, workspace_id, storage_key, mime_type, status, uploaded_at, created_by")
       .eq("status", status)
       .order("uploaded_at", { ascending: true })
-      .limit(batchSize);
+      .limit(limit);
 
   let queuedQuery = null;
   if (budget && !budget.globalExhausted() && !commercialCaps.error) {
-    queuedQuery = queue("queued");
+    queuedQuery = queue("queued", QUEUE_LOOKAHEAD);
     // Leave capped workspaces out of the query, so their backlog cannot fill
     // the batch and starve everyone else.
     const capped = Array.from(new Set([...budget.exhaustedWorkspaces(), ...((commercialCaps.data ?? []) as string[])]));
@@ -101,23 +105,29 @@ export async function runBillProcessingTick(
     console.warn("[bill-worker] extraction limit reached");
   }
 
-  const [validating, queued] = await Promise.all([queue("validating"), queuedQuery]);
+  const [validating, queued] = await Promise.all([queue("validating", batchSize), queuedQuery]);
   const error = validating.error ?? queued?.error;
-  const candidates = [...(validating.data ?? []), ...(queued?.data ?? [])]
-    .sort((a, b) => String(a.uploaded_at).localeCompare(String(b.uploaded_at)))
-    .slice(0, batchSize);
-
   if (error) {
     logBillError("record", error);
     summary.errors.push("queue_query_failed");
     return summary;
   }
 
-  for (const doc of candidates) {
+  const readable = await pickReadableBills(
+    queued?.data ?? [],
+    batchSize,
+    resolveExtractionProvider(),
+    async (userId) => (await admin.auth.admin.getUserById(userId)).data.user?.user_metadata,
+  );
+  const candidates = [...(validating.data ?? []).map((doc) => ({ doc, allowed: null })), ...readable]
+    .sort((a, b) => String(a.doc.uploaded_at).localeCompare(String(b.doc.uploaded_at)))
+    .slice(0, batchSize);
+
+  for (const { doc, allowed } of candidates) {
     let creditReserved = false;
     let creditCommitted = false;
     try {
-      if (doc.status === "queued") {
+      if (allowed) {
         if (!budget?.take(doc.workspace_id)) {
           summary.skipped += 1;
           continue;
@@ -145,7 +155,7 @@ export async function runBillProcessingTick(
         }
         const bytes = new Uint8Array(await blob.arrayBuffer());
 
-        const call = await classifyAndExtract({ bytes, mimeType: doc.mime_type });
+        const call = await classifyAndExtract({ bytes, mimeType: doc.mime_type, allowed });
         const payload = buildExtractionRecordPayload({
           billDocumentId: doc.id,
           workspaceId: doc.workspace_id,

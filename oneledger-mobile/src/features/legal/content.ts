@@ -5,7 +5,7 @@ export type LegalDocument = { title: string; updated: string; sections: { title:
 export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 export const PRIVACY_POLICY = {
   "title": "OneLedger Privacy Policy",
-  "updated": "21 December 2026",
+  "updated": "22 December 2026",
   "sections": [
     {
       "title": null,
@@ -192,7 +192,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "iPhone Shortcuts:",
-          "text": " iOS does not let the app read your messages. If you set up our Shortcut in Apple’s Shortcuts app, it sends the text of matching messages to your account. Delete the automation to stop it."
+          "text": " iOS does not let the app read your messages. If you set up our Shortcut in Apple’s Shortcuts app, it sends the text of each message containing “RWF” to OneLedger. We keep the ones we recognise as money messages in your account and do not keep the others. Delete the Shortcut and its automation to stop sending. Where the app offers Disconnect this iPhone, it also stops us accepting them."
         },
         {
           "kind": "bullet",
@@ -232,7 +232,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "An external AI provider",
-          "text": " (Anthropic or OpenAI), only if you use an AI feature. Report commentary, which you switch on, sends the figures and category names in your report. It does not send the names of people or businesses you pay, phone numbers or message text; a category you named yourself is sent as you wrote it. Where reading of uploaded bills is available, the document you upload is sent."
+          "text": " (Anthropic or OpenAI), only if you use an AI feature. Report commentary, which you switch on, sends the figures and category names in your report. It does not send the names of people or businesses you pay, phone numbers or message text; a category you named yourself is sent as you wrote it. A bill you upload is not sent unless you have agreed to have it read this way."
         },
         {
           "kind": "bullet",
@@ -329,7 +329,7 @@ export const PRIVACY_POLICY = {
 } as LegalDocument;
 export const PRIVACY_CHOICES = {
   "title": "Privacy choices and account deletion",
-  "updated": "16 December 2026",
+  "updated": "22 December 2026",
   "sections": [
     {
       "title": "Delete your OneLedger account",
@@ -385,7 +385,7 @@ export const PRIVACY_CHOICES = {
         {
           "kind": "bullet",
           "term": "",
-          "text": "iPhone message capture: delete the automation in Apple’s Shortcuts app."
+          "text": "iPhone message capture: delete OneLedger Capture and its automation in Apple’s Shortcuts app. Where the app offers it, also use Disconnect this iPhone, in Automatic Tracking."
         },
         {
           "kind": "bullet",

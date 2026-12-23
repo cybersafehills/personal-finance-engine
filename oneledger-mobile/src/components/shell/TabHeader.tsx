@@ -145,9 +145,10 @@ function SpaceSheet({ visible, onClose }: { visible: boolean; onClose(): void })
   const go = (path: "/create-space" | "/space-members") => { onClose(); router.push(path); };
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={t.closeMenu}>
-        {/* Taps inside the sheet must not reach the scrim. */}
-        <Pressable style={styles.sheet} onPress={() => {}}>
+      <View style={styles.scrim} onAccessibilityEscape={onClose}>
+        {/* Behind the sheet, never around it: iOS reads a button and everything inside it as one item. */}
+        <Pressable accessibilityRole="button" accessibilityLabel={t.closeMenu} style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={styles.sheet}>
           <Text variant="heading" accessibilityRole="header">{t.chooseSpace}</Text>
           <View style={styles.spaces} accessibilityRole="radiogroup">
             {spaces.map((item) => {
@@ -171,8 +172,8 @@ function SpaceSheet({ visible, onClose }: { visible: boolean; onClose(): void })
             <ListRow icon="users" label={t.spaceMembers} onPress={() => go("/space-members")} />
             <ListRow icon="plus-circle" label={t.createSpace} onPress={() => go("/create-space")} />
           </ListGroup>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

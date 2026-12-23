@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createDraftIntent, saveMeter } from "../../app/pay/assisted-actions";
 import { messages } from "../../lib/ussd/messages";
+import { isSupportedCurrency } from "../../lib/money";
+import { readTypedAmount, typedAmount } from "../../lib/typed-amount";
 import {
   guessProvider,
   normalizeRwandaMsisdn,
@@ -115,10 +117,9 @@ export function PaymentDraftForm({
   const providerGuess = providerNetworkForAccount(account?.provider);
 
   function parsedAmountMinor(): number | null {
-    const amountNumber = Number(amount.replace(/[,\s]/g, ""));
-    if (!Number.isFinite(amountNumber) || amountNumber <= 0) return null;
-    // RWF is a zero-decimal currency in this app (lib/money.ts).
-    return currency === "RWF" ? Math.round(amountNumber) : Math.round(amountNumber * 100);
+    if (!isSupportedCurrency(currency)) return null;
+    const read = readTypedAmount(amount, currency);
+    return read.ok && read.minor > 0n && read.minor <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(read.minor) : null;
   }
 
   function buildDraft(amountMinor: number) {
@@ -158,7 +159,9 @@ export function PaymentDraftForm({
 
     const amountMinor = parsedAmountMinor();
     if (amountMinor === null) {
-      setError("Enter an amount greater than zero.");
+      const invalid = "Enter an amount greater than zero.";
+      const typed = isSupportedCurrency(currency) ? typedAmount(amount, currency, invalid) : null;
+      setError(typed && !typed.ok ? typed.error : invalid);
       return;
     }
 
@@ -382,7 +385,7 @@ export function PaymentDraftForm({
         </span>
         <input
           type="text"
-          inputMode="decimal"
+          inputMode={currency === "RWF" ? "numeric" : "decimal"}
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           placeholder="0"

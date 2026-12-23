@@ -36,7 +36,7 @@ test("Profile & region is editable from Settings", async ({ page }) => {
   await expect(page.getByRole("button", { name: /save changes/i })).toBeVisible();
 });
 
-test("Billing & Plan shows Free access and the four-plan catalogue with checkout unavailable", async ({
+test("Billing & Plan shows Free access and the four plans, without prices, and where they are sold", async ({
   page,
 }) => {
   await page.goto("/settings");
@@ -48,11 +48,10 @@ test("Billing & Plan shows Free access and the four-plan catalogue with checkout
   for (const plan of ["Free", "Personal", "Personal Plus", "Business"]) {
     await expect(page.getByRole("heading", { name: plan, exact: true })).toBeVisible();
   }
-  for (const price of ["$0.99", "$2.49", "$5.99"]) {
-    await expect(page.getByText(`Monthly: ${price} per month`, { exact: true })).toBeVisible();
-  }
-  await expect(page.getByText("Paid plans aren’t available to buy yet.", { exact: false })).toBeVisible();
-  await expect(page.getByText("Checkout has not launched. No payment is taken here.")).toHaveCount(3);
+  // Sold only in the iPhone app; the App Store shows the price, so the website shows none.
+  await expect(page.getByText("Paid plans are sold only in the iPhone and iPad app", { exact: false })).toBeVisible();
+  await expect(page.getByText("The App Store shows the price before you confirm.", { exact: false })).toHaveCount(3);
+  await expect(page.locator("main")).not.toContainText(/\$\d/);
 });
 
 test("Security and Privacy are one group with two distinct pages", async ({

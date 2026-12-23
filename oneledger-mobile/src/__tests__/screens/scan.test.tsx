@@ -183,12 +183,15 @@ describe("Scan to pay", () => {
     expect(screen.queryByRole("button", { name: "Prepare payment" })).toBeNull();
   });
 
-  it("on iPhone offers share/copy, not a dial button", async () => {
+  it("opens the phone dialer on iPhone too, like Pay does", async () => {
     Platform.OS = "ios";
     await scan();
     await fireEvent.press(await screen.findByRole("button", { name: "Prepare payment" }));
-    expect(await screen.findByText(/dial it in the Phone app/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Open phone dialer" })).toBeNull();
+    const dial = await screen.findByRole("button", { name: "Open phone dialer" });
+    expect(screen.getByRole("button", { name: "Share or copy code" })).toBeTruthy();
+    expect(screen.queryByText(/On iPhone/)).toBeNull();
+    await fireEvent.press(dial);
+    await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith(expect.stringMatching(/^tel:/)));
   });
 
   it("puts its title in the navigation header (the back arrow is native)", async () => {

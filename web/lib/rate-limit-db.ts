@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 
+import { clientIp } from "./client-ip";
 import { supabaseServer } from "./supabase-server";
 
 // Database-backed, shared across serverless instances (see migration
@@ -19,12 +20,7 @@ function hashKey(value: string): string {
 }
 
 export async function requestIp(): Promise<string> {
-  const h = await headers();
-  return (
-    (h.get("x-forwarded-for") ?? "").split(",")[0].trim() ||
-    h.get("x-real-ip") ||
-    "unknown"
-  );
+  return clientIp(await headers());
 }
 
 /** true = allowed. `subject` is an IP or email; it is hashed before use. */

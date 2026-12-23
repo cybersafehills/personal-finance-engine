@@ -135,7 +135,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     paddingVertical: space[2],
     borderRadius: radii.control,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.fieldBorder,
     backgroundColor: colors.surface,
   },
   fieldActive: { borderColor: colors.accentSolid },

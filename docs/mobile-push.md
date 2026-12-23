@@ -165,8 +165,9 @@ From here every person who has turned Phone alerts on gets their real alerts.
 
 **F. Test.** Outside quiet hours, put your address in
 `supabase/scheduling/send_test_push.sql`, run it and lock the phone. It should arrive
-within about a minute. By default it reads only "You have a new notification."; set
-Lock-screen detail to Detailed to see the text. Tapping it opens the forecast.
+within about a minute. Lock-screen detail decides the words: Private (the default) says
+only "You have a new notification.", Standard names the topic, Detailed shows the full
+text. Tapping it opens the forecast.
 
 If `push_sent_at` is filled but nothing arrives, Expo accepted the alert and Apple did
 not: check step A. The sender does not read Expo's delivery receipts, so this failure is

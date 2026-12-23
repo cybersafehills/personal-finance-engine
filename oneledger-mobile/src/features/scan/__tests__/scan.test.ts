@@ -65,8 +65,9 @@ describe("parseUserAmount", () => {
   it("accepts whole RWF with separators", () => {
     expect(parseUserAmount("5,000")).toEqual({ ok: true, minor: 5000 });
     expect(parseUserAmount("5 000")).toEqual({ ok: true, minor: 5000 });
+    expect(parseUserAmount("5.000")).toEqual({ ok: true, minor: 5000 });
   });
-  it.each([["", "required"], ["abc", "not_a_number"], ["12.5", "not_a_number"], ["0", "not_positive"], ["1000000000000", "too_large"]])(
+  it.each([["", "required"], ["abc", "not_a_number"], ["12.5", "not_a_number"], ["12,50", "not_a_number"], ["0", "not_positive"], ["1000000000000", "too_large"]])(
     "rejects %j as %s",
     (text, reason) => expect(parseUserAmount(text)).toEqual({ ok: false, reason }),
   );

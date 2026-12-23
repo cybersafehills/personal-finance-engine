@@ -5,6 +5,7 @@ import {
   compare,
   computeOverview,
   computeTrend,
+  type DrilldownFilter,
   type InsightFact,
   type InsightScope,
 } from "./insights-math.ts";
@@ -333,12 +334,13 @@ Deno.test("property: invariants hold on 300 seeded random datasets", () => {
     );
     // recompute is deterministic (I6)
     assertEquals(computeOverview(facts, scope, linked).currencies[0], o);
-    // linked/pending/failed rows never reach totals
+    // pending/failed rows never reach totals; a linked one only for its fee
     const counted = applyDrilldown(facts, o.drilldowns.money_in, linked)
       .concat(applyDrilldown(facts, o.drilldowns.money_out, linked));
     for (const r of counted) {
       assertEquals(
-        ["income", "spend", "cash_out", "refund"].includes(classify(r, linked)),
+        ["income", "spend", "cash_out", "refund"].includes(classify(r, linked)) ||
+          (classify(r, linked) === "transfer" && r.direction === "out" && r.feeEffectRwf !== 0),
         true,
       );
     }
@@ -387,4 +389,24 @@ Deno.test("finding: legacy report snapshot counts a linked transfer pair, insigh
   const o = computeOverview(pair, scope, new Set(["x_out", "x_in"]));
   assertEquals(o.currencies[0].moneyInMinor, 0n);
   assertEquals(o.currencies[0].moneyOutMinor, 0n);
+});
+
+Deno.test("OL-IOS-028: the fee of an own transfer is spending; the money moved is not", () => {
+  const rows = [
+    f({ id: "m_out", principalEffectRwf: -30000, feeEffectRwf: -250, category: "Transfer", accountId: "acc1" }),
+    f({ id: "m_in", direction: "in", principalEffectRwf: 30000, transactionType: "money_received", accountId: "acc2" }),
+  ];
+  const linked = new Set(["m_out", "m_in"]);
+  const o = computeOverview(rows, scope, linked).currencies[0];
+  assertEquals([o.moneyInMinor, o.moneyOutMinor], [0n, 250n]);
+  assertEquals(o.transfersExcluded, { amountMinor: 30000n, count: 2 });
+  assertEquals(o.byCategory.map((c) => [c.category, c.amountMinor]), [["Transfer", 250n]]);
+  // The rows behind the figures are the same rows (I5).
+  const ids = (d: DrilldownFilter) => applyDrilldown(rows, d, linked).map((r) => r.id);
+  assertEquals(ids(o.drilldowns.money_out), ["m_out"]);
+  assertEquals(ids(o.byCategory[0].drilldown), ["m_out"]);
+  assertEquals(
+    computeTrend(rows, scope, "RWF", linked, "month", "Africa/Kigali").map((b) => [b.moneyInMinor, b.moneyOutMinor]),
+    [[0n, 250n]],
+  );
 });

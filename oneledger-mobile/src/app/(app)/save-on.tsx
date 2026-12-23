@@ -253,7 +253,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   level: { flexDirection: "row", alignItems: "flex-start", gap: space[3], padding: space[3], minHeight: 64, borderRadius: radii.card, borderWidth: 1.5, borderColor: c.borderSubtle },
   levelOn: { borderColor: c.accent, backgroundColor: c.accentBg },
   levelHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.borderStrong, alignItems: "center", justifyContent: "center" },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.fieldBorder, alignItems: "center", justifyContent: "center" },
   radioOn: { borderColor: c.accent },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: c.accent },
   disclosure: { paddingVertical: space[1] },

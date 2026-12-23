@@ -1,6 +1,6 @@
 import { getCurrentBalance, getTodayTotals, getTransactionById, getTransactions } from "@/features/transactions/queries";
 
-import { applyServerPage, recordManualTransaction } from "../local-store";
+import { applyServerPage, recordManualTransaction, setCategoryLocally } from "../local-store";
 import { setOfflineRuntime } from "../runtime";
 import { openTestDb } from "../test-db";
 import { ACCOUNT, args, serverTx } from "../test-fixtures";
@@ -61,6 +61,12 @@ describe("offline reads", () => {
     await seeded();
     const balance = await getCurrentBalance();
     expect(balance).toMatchObject({ amountRwf: 52_000, pendingEffectRwf: -4300, pendingCount: 1 });
+  });
+
+  it("OL-IOS-030: giving the newest record a category leaves the balance alone", async () => {
+    const db = await seeded();
+    await setCategoryLocally(db, { transactionId: "in", category: "Gift", subcategory: null, opId: "op-cat", nowIso: "x" });
+    expect(await getCurrentBalance()).toMatchObject({ amountRwf: 52_000, pendingEffectRwf: -4300, pendingCount: 1 });
   });
 
   it("includes pending entries in today's totals", async () => {

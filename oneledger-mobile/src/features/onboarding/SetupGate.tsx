@@ -45,7 +45,9 @@ const SetupGateContext = createContext<Gate | null>(null);
  * preferences). If it can't be read after a few tries they are let in, never locked
  * out, and it is checked again until it is known: "unread" is never "finished".
  */
-export function SetupGateProvider({ userId, children }: { userId: string | null; children: ReactNode }) {
+export function SetupGateProvider({ userId, offline = false, children }: { userId: string | null; offline?: boolean; children: ReactNode }) {
+  // Without a connection the answer can't come, so the person is let in at once and checked later.
+  const [startedOffline] = useState(offline);
   const [state, setState] = useState<SetupState | null>(null);
   const [loading, setLoading] = useState(!!userId);
 
@@ -96,6 +98,7 @@ export function SetupGateProvider({ userId, children }: { userId: string | null;
     void Promise.resolve().then(async () => {
       if (!active) return;
       if (!userId) { setState(null); setLoading(false); return; }
+      if (startedOffline) { setLoading(false); keepChecking(userId); return; }
       setLoading(true);
       const read = await readSetupState(userId, () => !active);
       if (!active) return;
@@ -103,7 +106,7 @@ export function SetupGateProvider({ userId, children }: { userId: string | null;
       if (!read && active) keepChecking(userId);
     });
     return () => { active = false; stop(); };
-  }, [userId]);
+  }, [userId, startedOffline]);
 
   const value = useMemo(() => ({ loading, needed: needsSetup(state), state, refresh }), [loading, state, refresh]);
   return <SetupGateContext.Provider value={value}>{children}</SetupGateContext.Provider>;

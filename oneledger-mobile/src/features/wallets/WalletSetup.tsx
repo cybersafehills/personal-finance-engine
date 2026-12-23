@@ -6,6 +6,7 @@ import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Button, Card, Chip, Text, TextField } from "@/components/ds";
 import { buildTelHref } from "@/features/ussd/capability";
 import { getMessages, useMessages } from "@/i18n/messages";
+import { amountReading, amountRefusal } from "@/lib/amount-input";
 import { space } from "@/theme/tokens";
 
 import { addWallet } from "./actions";
@@ -17,7 +18,7 @@ import { FREE_WALLETS, missingKinds, SETUP_KINDS, type SetupKind } from "./setup
 import type { Wallet } from "./types";
 
 /** One wallet on the page: a kind to add, or a wallet already here that has no balance yet. */
-type Row = { key: string; provider: string; name: string; currency: string; kind: SetupKind | null; id: string | null };
+type Row = { key: string; provider: string; name: string; currency: Wallet["currency"]; kind: SetupKind | null; id: string | null };
 
 /**
  * Adds the wallets a person uses, each with its balance, in one go: MTN MoMo, Airtel Money, a
@@ -60,7 +61,7 @@ export function WalletSetup({ existing, said, free, finish = false, finishing = 
   const nameOf = (kind: SetupKind) => (kind === "bank" && bankName.trim()) || w.kinds[kind];
   const rows: Row[] = [
     ...(finish ? before.filter((wallet) => wallet.balance.status === "unavailable") : []).map((wallet) => ({ key: wallet.id, provider: wallet.provider, name: wallet.name, currency: wallet.currency, kind: null, id: wallet.id })),
-    ...picked.map((kind) => ({ key: kind, provider: kind, name: nameOf(kind), currency: "RWF", kind, id: made[kind] ?? null })),
+    ...picked.map((kind) => ({ key: kind, provider: kind, name: nameOf(kind), currency: "RWF" as const, kind, id: made[kind] ?? null })),
   ];
   const room = Math.max(0, FREE_WALLETS - before.length);
   const overFree = free && picked.length > room;
@@ -91,7 +92,7 @@ export function WalletSetup({ existing, said, free, finish = false, finishing = 
       const text = (amounts[row.key] ?? "").trim();
       const decimals = row.currency === "RWF" ? 0 : 2;
       typed[row.key] = text ? parseBalanceInput(text, decimals) : null;
-      if (text && typed[row.key] === null) wrong[row.key] = decimals === 0 ? w.wholeNumber : w.amountCents;
+      if (text && typed[row.key] === null) wrong[row.key] = decimals === 0 ? w.wholeNumber : amountRefusal(text, row.currency, w.amountCents);
     }
     setErrors(wrong);
     setRefused(null);
@@ -167,7 +168,7 @@ export function WalletSetup({ existing, said, free, finish = false, finishing = 
               autoComplete="off"
               placeholder={row.currency === "RWF" ? w.placeholderWhole : w.placeholderCents}
               error={errors[row.key] || undefined}
-              help={w.blankOk}
+              help={amountReading(amounts[row.key] ?? "", row.currency) ?? w.blankOk}
             />
             {code && !done ? <Button label={w.checkWith(code)} variant="ghost" size="sm" onPress={() => void dial(code)} accessibilityHint={w.dialHint} /> : null}
           </Card>

@@ -105,6 +105,7 @@ capability-aware control — advisory only, never the boundary).
 | Transaction | categorize / correct | `transaction.categorize` | W | ✔ | – | ✔ | audited |
 | Transaction | split / transfer-link / attribute | `transaction.categorize` (+ owner for attribution) | W+S | ✔ | RPC | ✔ | partial |
 | Transaction | duplicate merge / dismiss | `transaction.categorize` | W | – | `resolve_duplicate*` | ✔ | partial |
+| Transaction | void / restore | `is_workspace_member(_, 'member')` + source visible | W+S | – | `void_transaction` / `restore_transaction` | ✔ | audited (`void_transactions.sh`) |
 | Category | read | membership | W | ✔ | – | ✔ | audited |
 | Category | manage (create/archive/restore) | `category.manage` | W | ✔ | RPC | ✔ | audited (Phase F) |
 | Categorization rule | manage | `rule.manage` | W | ✔ | RPC | ✔ | partial |

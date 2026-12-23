@@ -1,14 +1,39 @@
 # App Review demo account
 
-`seed-demo-account.mjs` creates the account Apple's reviewer signs in with: verified,
-two-step verification off, invented data only (two franc accounts, 18 transactions, a
-budget and two goals). It does not go through the website, so the pre-launch hold on
-web sign-ups does not affect it.
+`seed-demo-account.mjs` creates the account Apple's reviewer signs in with: email
+confirmed, two-step verification off, invented data only. It does not go through the
+website, so the pre-launch hold on web sign-ups does not affect it.
 
-## Production (owner runs this)
+| Space | Always | Only when its plan allows it |
+|---|---|---|
+| Demo Personal | One wallet with a balance, 18 records over three months | A cash wallet (first run only), a budget, two goals |
+| Demo Business | One wallet with a balance, 18 records over three months | One goal |
 
-Once, in `web/`: `npm ci`. Put the production URL and keys in your shell without
-saving them in the repository, then from the repository root:
+Both Spaces start on Free, which has one wallet and no budgets or goals. That is
+deliberate: a Space that already has a plan cannot be sold one, so the reviewer could not
+test buying. The script never gives a plan.
+
+## Local (the default)
+
+With a local Supabase running, set `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`
+from `supabase status`, then:
+
+```bash
+node scripts/demo-account/seed-demo-account.mjs --dry-run
+node scripts/demo-account/seed-demo-account.mjs
+```
+
+Plan limits are off in a new local database, so everything is added. To see what the live
+service gives on Free, first run
+`update public.plan_enforcement_controls set enforce = true, four_plan_enabled = true;`
+
+## Live (the owner runs this)
+
+The script refuses any database that is not local unless it gets both
+`--allow-production` and `--confirm <the demo email>`.
+
+Once, in `web/`: `npm ci`. Put the live address and keys in your shell without saving them
+in the repository, then from the repository root:
 
 ```bash
 read -r "SUPABASE_URL?Supabase URL: " && read -rs "SUPABASE_ANON_KEY?Anon key: " && read -rs "SUPABASE_SERVICE_ROLE_KEY?Service role key: " && export SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY
@@ -22,24 +47,24 @@ node scripts/demo-account/seed-demo-account.mjs --dry-run --allow-production --c
 node scripts/demo-account/seed-demo-account.mjs --allow-production --confirm contact+appreview@cybersafehills.com
 ```
 
-The password is generated and written to `~/oneledger-demo-account-password.txt`
-(change with `--password-file`). It is never printed. Enter it in App Store Connect,
-keep it in your password manager, and delete the file. Never commit it.
+The password is generated and written to `~/oneledger-demo-account-password.txt` (change
+with `--password-file`). It is never printed. Enter it in App Store Connect, keep it in
+your password manager, and delete the file. Never commit it.
 
-- `--months N` (default 2) is how many calendar months the budget covers. If review
-  could run past that, recreate the account.
-- `--teardown` erases the account and its data. To refresh stale data, tear down,
-  then run it again.
-- Running it twice adds nothing the second time.
+It prints each Space's id. Both must go on the sandbox purchase list, or the reviewer's
+purchase gives no plan. See
+[docs/ios-build4-submission/05-reviewer-data.md](../../docs/ios-build4-submission/05-reviewer-data.md).
 
-## Check it before entering it
+- **After a plan is bought**, set `DEMO_PASSWORD` and run it again: it adds the budget and
+  goals the plan allows, and never repeats the records.
+- `--months N` (default 2) is how many calendar months the budget covers.
+- `--teardown` erases the account, both Spaces and their data. The Spaces also leave the
+  sandbox list, so add the new ids after creating them again.
 
-Sign in on the TestFlight build with the demo account and confirm:
+## Test
 
-1. Sign-in asks for no code.
-2. Plan shows the current month's budget.
-3. Settings > Import a statement offers an account to import into (not "No franc
-   account yet").
-4. Settings > Delete account opens the deletion page. Do not schedule it.
-5. More > Help & support loads "No requests yet". "Couldn't load this" means the
-   `in_app_support` switch in `support_channel_controls` is off.
+```bash
+node --test scripts/demo-account/seed-demo-account.check.mjs
+```
+
+It proves the refusals above and never goes online.

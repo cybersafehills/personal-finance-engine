@@ -229,6 +229,9 @@ export async function summarizeOutbox(db: SqlDb): Promise<OutboxSummary> {
   };
 }
 
+/** Everything on this phone that has not reached the server, whatever is holding it. */
+export const unsentCount = (s: OutboxSummary): number => s.pending + s.inFlight + s.retrying + s.needsAttention + s.conflicts;
+
 export type OutboxEntry = {
   opId: string;
   state: OutboxState;

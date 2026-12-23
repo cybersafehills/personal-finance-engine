@@ -68,7 +68,8 @@ test("too little history is said plainly, not padded", async ({ page }) => {
 test("an invalid amount is refused with a reason, never rounded", async ({ page }) => {
   await page.goto("/pay/fees?amount=12.5&type=send_money");
   // not getByRole("alert") alone: Next's route announcer is also role=alert
-  await expect(page.locator("#fee-amount-error")).toContainText("Enter a whole amount");
+  // 12.5 francs gets the specific reason (typed-amount.ts), not the general "Enter a whole amount".
+  await expect(page.locator("#fee-amount-error")).toContainText("RWF has no decimals. Enter a whole number");
   await expect(page.getByRole("region", { name: "Fees you have paid before" })).toHaveCount(0);
 });
 

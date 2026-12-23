@@ -47,6 +47,15 @@ describe("Buy airtime", () => {
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay/[id]", params: { id: "intent-1" } });
   });
 
+  it("reads a pasted 5.000 as 5,000 and never turns 12.50 into 1,250", async () => {
+    await render(<PayUtility />);
+    const field = await screen.findByLabelText("Amount (RWF)");
+    await fireEvent.changeText(field, "12.50");
+    expect(screen.queryByText(/1,250/)).toBeNull();
+    await fireEvent.changeText(field, "5.000");
+    expect(screen.getByText(/5,000 RWF/)).toBeTruthy();
+  });
+
   it("needs a real number for someone else, and sends that one", async () => {
     await render(<PayUtility />);
     await fireEvent.press(await screen.findByRole("radio", { name: "Another number" }));

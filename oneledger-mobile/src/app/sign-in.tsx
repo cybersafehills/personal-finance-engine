@@ -87,7 +87,7 @@ export default function SignIn() {
         error={problem?.kind === "inline" ? problem.message : undefined}
       />
 
-      {problem?.kind === "inline" && /not confirmed/i.test(problem.message) ? (
+      {problem?.kind === "inline" && problem.needsCode ? (
         <AuthLink
           label={t.codeLabel}
           onPress={() => router.push({ pathname: "/verify-email", params: { email: email.trim().toLowerCase() } })}

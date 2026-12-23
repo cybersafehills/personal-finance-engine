@@ -98,12 +98,12 @@ function phrasePairs() {
 const quote = text => `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 const appShortcuts = () => phrasePairs().map(([en, fr]) => `${quote(en)} = ${quote(fr)};`).join('\n') + '\n';
 
-/** InfoPlist.xcstrings: icon quick-action titles are looked up by their English title. */
-function infoPlist(titles) {
-  return catalog(titles.map(title => {
+/** For fr.lproj/InfoPlist.strings (app.config.ts): icon quick-action titles are looked up by their English title. */
+function quickActionsFr() {
+  return Object.fromEntries(require('./ios-widgets.cjs').main.map(([, , title]) => {
     if (!FR[title]) throw new Error(`No French for the quick action "${title}"`);
     return [title, FR[title]];
   }));
 }
 
-module.exports = { catalog, FR, PHRASES_FR, localizable, appShortcuts, phrasePairs, infoPlist };
+module.exports = { catalog, FR, PHRASES_FR, localizable, appShortcuts, phrasePairs, quickActionsFr };

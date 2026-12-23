@@ -27,12 +27,16 @@ function figure(minor: number, currency: SupportedCurrency): string {
   return formatMoney(BigInt(Math.abs(Math.round(minor))), currency).replace(/[^\d.,\u00a0]/g, "").trim();
 }
 
+// The widget has English and French; everything else reads as English in the app too.
+const widgetLang = () => (getLocale() === "fr" ? "fr" as const : "en" as const);
+
+export const hiddenSnapshot = (): WidgetSnapshot => ({ lang: widgetLang(), state: "hidden" });
+
 /** The same total as Home's budget card. Hidden amounts are left out, not just covered. */
 export function widgetSnapshot(budget: Budget | null, hidden: boolean, updatedAt: Date): WidgetSnapshot {
-  // The widget has English and French; everything else reads as English in the app too.
-  const lang = getLocale() === "fr" ? "fr" as const : "en" as const;
+  const lang = widgetLang();
   if (!budget) return { lang, state: "none" };
-  if (hidden) return { lang, state: "hidden" };
+  if (hidden) return hiddenSnapshot();
   const sum = totals(budget.allocations);
   if (sum.targetMinor <= 0) return { lang, state: "none" };
   const { currency } = budget;

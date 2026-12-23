@@ -1,9 +1,17 @@
-/**
- * Digits in the emailed sign-up code. Must equal `otp_length` in
- * supabase/config.toml and in the hosted project's Auth settings (6). The
- * web verify form and the mobile app both read this, so they cannot drift.
- */
+/** Digits the sign-up code form is drawn for (`otp_length` in supabase/config.toml). */
 export const SIGNUP_CODE_LENGTH = 6;
+/**
+ * The longest code accepted. The hosted project's own setting decides how many
+ * digits are emailed and may still be 8, so 6 to 8 all work. Six digits may be
+ * only part of a code: never submit before the person asks. Same rule in
+ * oneledger-mobile/src/features/auth/registration.ts.
+ */
+export const SIGNUP_CODE_MAX = 8;
+
+export function isSignupCode(code: string): boolean {
+  return /^\d+$/.test(code) && code.length >= SIGNUP_CODE_LENGTH &&
+    code.length <= SIGNUP_CODE_MAX;
+}
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 256;
 

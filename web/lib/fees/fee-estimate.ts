@@ -23,6 +23,7 @@
 // the user sends one at a time.
 
 import { isSupportedCurrency, minorUnitsPerMajor } from "../money.ts";
+import { typedAmount } from "../typed-amount.ts";
 
 // ----------------------------- published schedule -------------------------
 
@@ -462,23 +463,18 @@ export function parseFeeAmount(
     return { ok: false, error: `Fees in ${currency} can't be estimated yet.` };
   }
   const decimals = minorUnitsPerMajor(currency).toString().length - 1;
-  const invalid = {
-    ok: false as const,
-    error: decimals === 0
+  const typed = typedAmount(
+    text,
+    currency,
+    decimals === 0
       ? "Enter a whole amount, like 25,000."
       : "Enter an amount, like 25,000.50.",
-  };
-  const m = /^(\d+)(?:\.(\d+))?$/.exec(text.replace(/[,\s]/g, ""));
-  if (!m) return invalid;
-  const frac = m[2] ?? "";
-  if (frac.length > decimals && /[1-9]/.test(frac.slice(decimals))) {
-    return invalid;
-  }
-  const digits = m[1] + frac.padEnd(decimals, "0").slice(0, decimals);
-  if (digits.replace(/^0+/, "").length > MAX_MINOR_DIGITS) {
+  );
+  if (!typed.ok) return typed;
+  const minor = typed.minor;
+  if (minor.toString().length > MAX_MINOR_DIGITS) {
     return { ok: false, error: "That amount is too large." };
   }
-  const minor = BigInt(digits);
   if (minor <= 0n) {
     return { ok: false, error: "Enter an amount greater than zero." };
   }

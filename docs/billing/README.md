@@ -22,7 +22,7 @@ This work adds the provider side the boundary was waiting for:
 | Reconciliation | `web/shared/billing/reconcile.ts`, `web/lib/billing/apple-status.ts`, `app/api/cron/billing-reconcile` | Compares `verified_subscriptions` with Apple's Get All Subscription Statuses (official API client, injected). Report only; a discrepancy becomes an audit row flagged for review. |
 | Recovery | `billing_parked_events` (migration `20270315000100`), `reprocessParked`, `app/api/cron/billing-reprocess` | A verified payload that cannot be applied is parked, never discarded, and re-applied through the same verification once the cause is fixed. No manual entitlement edit exists. |
 | Duplicate-purchase guard | `create_subscription_intent` (replaced in `20270315000100`) | Refuses before purchase: same plan already held, or subscribed through another provider. |
-| Expiry | `expire_verified_subscriptions` (replaced in `20270315000100`) | Same selection and locking, now with per-Space failure isolation and an audit row. Schedule template: `supabase/scheduling/activate_billing_workers.sql` (not installed). |
+| Expiry | `expire_verified_subscriptions` (replaced in `20270315000100`) | Same selection and locking, now with per-Space failure isolation and an audit row. Schedule: `supabase/scheduling/activate_billing_workers.sql` (not installed). |
 | Console reads | `console_billing_overview/_review_queue/_activity`, `view_billing` permission, `platform/lib/console/billing.ts` | Aggregate and masked; MFA; no payloads; no write path. UI page not built (console v4 is another agent's area). |
 | Providers | `web/shared/billing/providers.ts` | Adapter contract, Google Play mapping (synthetic fixtures, unwired), IremboPay refuses until its contract is confirmed. |
 | Ledger and audit | `supabase/migrations/20270315000000_billing_ledger_and_audit.sql` | `billing_transactions`, `billing_audit_log`: append-only, service role only. |
@@ -60,7 +60,7 @@ This work adds the provider side the boundary was waiting for:
 | Console views of the ledger and audit log | `console_subscription_operations` exists for states and events; adding ledger/audit needs a console change. |
 | Proof against genuine Apple payloads | All tests use fakes. `web/scripts/verify-apple-payload.mts` must be run on a real sandbox payload. |
 | Prices on ledger rows | Add `price`/`currency` once a real sandbox transaction confirms the fields. |
-| Installing the schedules | `supabase/scheduling/activate_billing_workers.sql` is a template; a release action. |
+| Installing the schedules | `supabase/scheduling/activate_billing_workers.sql`, with a rollback file; a release action. Follow `billing-workers-runbook.md`. |
 | Console UI page | Read RPCs and typed module exist; page left to the console v4 owner. |
 | Gating of catalogue features with no entitlement | See `entitlement-audit.md`. |
 

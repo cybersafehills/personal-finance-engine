@@ -1,7 +1,8 @@
 import type { ScanModel } from "./types";
 import { getMessages } from "@/i18n/messages";
 import { getLocale } from "@/i18n/store";
-import { cleanAmountText, localizeAmount } from "@/lib/money";
+import { readTyped } from "@/lib/amount-input";
+import { localizeAmount } from "@/lib/money";
 
 // Display rules for a classified scan, mirroring the web's review
 // (web/components/pay/ScanToPay.tsx and web/lib/ussd/messages.ts). Pure.
@@ -93,10 +94,9 @@ export const AMOUNT_ERRORS: Record<Exclude<AmountCheck, { ok: true }>["reason"],
 
 /** A whole-RWF amount typed by the user ("5,000" or "5 000"). RWF has no decimals. */
 export function parseUserAmount(text: string): AmountCheck {
-  const cleaned = cleanAmountText(text);
-  if (cleaned === "") return { ok: false, reason: "required" };
-  if (!/^\d+$/.test(cleaned)) return { ok: false, reason: "not_a_number" };
-  const n = Number(cleaned);
+  const read = readTyped(text, "RWF");
+  if (!read.ok) return { ok: false, reason: read.reason === "empty" ? "required" : "not_a_number" };
+  const n = Number(read.minor);
   if (n <= 0) return { ok: false, reason: "not_positive" };
   if (n >= 1_000_000_000_000 || !Number.isSafeInteger(n)) return { ok: false, reason: "too_large" };
   return { ok: true, minor: n };

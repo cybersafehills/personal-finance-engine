@@ -9,7 +9,7 @@ import { LegalPage, LegalSection, legalList, legalBody, legalLink, PrivacyEmail 
 // source of truth for the wording; docs/policy-compliance/ maps it to the
 // store forms. Change what is collected => change this text in the same PR.
 
-export const PRIVACY_LAST_UPDATED = "21 December 2026";
+export const PRIVACY_LAST_UPDATED = "22 December 2026";
 
 export function PrivacyPolicy() {
   return (
@@ -205,8 +205,11 @@ export function PrivacyPolicy() {
           <li>
             <strong>iPhone Shortcuts:</strong> iOS does not let the app read your
             messages. If you set up our Shortcut in Apple&rsquo;s Shortcuts app,
-            it sends the text of matching messages to your account. Delete the
-            automation to stop it.
+            it sends the text of each message containing &ldquo;RWF&rdquo; to
+            OneLedger. We keep the ones we recognise as money messages in your
+            account and do not keep the others. Delete the Shortcut and its
+            automation to stop sending. Where the app offers Disconnect this
+            iPhone, it also stops us accepting them.
           </li>
           <li>
             <strong>Alerts:</strong> off until you turn them on. An alert&rsquo;s
@@ -251,8 +254,8 @@ export function PrivacyPolicy() {
             sends the figures and category names in your report. It does not
             send the names of people or businesses you pay, phone numbers or
             message text; a category you named yourself is sent as you wrote
-            it. Where reading of uploaded bills is
-            available, the document you upload is sent.
+            it. A bill you upload is not sent unless you have agreed to have
+            it read this way.
           </li>
           <li>
             <strong>Our authorised staff</strong>, where needed to support you or

@@ -1,4 +1,5 @@
-import { cleanAmountText, formatMoney, toMinorUnits, type SupportedCurrency } from "@/lib/money";
+import { amountRefusal, readTyped } from "@/lib/amount-input";
+import { formatMoney, type SupportedCurrency } from "@/lib/money";
 
 import type { PaymentRequest, RequestStatus } from "./types";
 import { getMessages } from "@/i18n/messages";
@@ -16,16 +17,10 @@ export const EXPIRY_CHOICES = ([24, 72, 168, 720, 2160] as const).map((hours) =>
 
 export const CURRENCIES: readonly SupportedCurrency[] = ["RWF", "USD", "EUR"];
 
-/** Typed amount -> minor units, or null when not a positive plain decimal. */
+/** Typed amount -> minor units, or null when not a positive amount read with certainty. */
 export function parseAmount(text: string, currency: SupportedCurrency): bigint | null {
-  const cleaned = cleanAmountText(text);
-  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
-  try {
-    const v = toMinorUnits(cleaned, currency);
-    return v > BigInt(0) ? v : null;
-  } catch {
-    return null;
-  }
+  const read = readTyped(text, currency);
+  return read.ok && read.minor > BigInt(0) ? read.minor : null;
 }
 
 /** Rwandan mobile number in any common format -> 2507XXXXXXXX, else null. Same rule as the server. */
@@ -57,7 +52,7 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 
 export function validateInput(i: CreateInput): FieldErrors {
   const e: FieldErrors = {};
-  if (!i.openAmount && parseAmount(i.amountText, i.currency) === null) e.amount = getMessages().pay.requests.amountPositive;
+  if (!i.openAmount && parseAmount(i.amountText, i.currency) === null) e.amount = amountRefusal(i.amountText, i.currency, getMessages().pay.requests.amountPositive);
   const ok = i.destinationType === "momo_phone" ? normalizeMsisdn(i.destination) !== null : /^[0-9]{4,8}$/.test(i.destination.trim());
   if (!ok) {
     e.destination =

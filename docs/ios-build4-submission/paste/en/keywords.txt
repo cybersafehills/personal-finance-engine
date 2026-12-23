@@ -1,0 +1,1 @@
+budget,expense,spending,savings,goals,income,cash,statement,records,finance,business,Rwanda,RWF

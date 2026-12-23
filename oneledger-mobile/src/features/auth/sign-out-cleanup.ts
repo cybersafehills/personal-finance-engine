@@ -15,8 +15,9 @@ import { clearSenderPhotos } from "@/features/transfer-photos/cache";
  *
  * Runs on an explicit sign-out AND when the server ends the session (revoked
  * or expired refresh token), which never passes through the sign-out button.
- * Per-user stores keyed by user id (offline database, guides, privacy,
- * Spaces, insights cache) are isolated by key and are not touched here.
+ * Per-user stores keyed by user id (guides, privacy, Spaces, insights cache)
+ * are isolated by key and are not touched here. The offline database is removed
+ * by ./offline-data, which asks first when unsent entries would be lost.
  * Device-level choices (theme, motion, app lock, welcome seen) are kept.
  * Never throws: each step is independent and best effort.
  */

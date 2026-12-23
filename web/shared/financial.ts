@@ -48,8 +48,17 @@ export type CurrencyFlow = {
   receivedMinor: number;
   count: number;
 };
-/** Own-account movements (including their fees) follow existing web exclusion
- * semantics. They still affect wallet balances. No new fee-spending policy here. */
+/** What a move between the person's own wallets really cost: the fee of the
+ * outgoing side. The money itself is neither income nor spending; it only
+ * changes which wallet it is in. Zero for the incoming side. */
+export function ownTransferFee(
+  row: Pick<FinancialRow, "direction" | "fee_effect_rwf">,
+): bigint {
+  if (row.direction !== "out" || row.fee_effect_rwf === null) return 0n;
+  const fee = minor(row.fee_effect_rwf);
+  return fee < 0n ? -fee : fee;
+}
+/** Own-account movements are left out, except for their fee, which was spent. */
 export function currencyFlows(
   rows: readonly FinancialRow[],
   excluded: ReadonlySet<string> = new Set(),
@@ -63,13 +72,15 @@ export function currencyFlows(
       row.dedupe_state === "merged" || row.sync_state === "failed" ||
       (row.settlement_state !== undefined && row.settlement_state !== "settled")
     ) continue;
-    if (excluded.has(row.id) || row.is_own_transfer) continue;
+    const own = excluded.has(row.id) || !!row.is_own_transfer;
+    if (own && ownTransferFee(row) === 0n) continue;
     if (row.direction !== "in" && row.direction !== "out") continue;
     if (
       !isCurrency(row.currency) || row.principal_effect_rwf === null ||
       row.fee_effect_rwf === null
     ) throw new RangeError("financial_value_unavailable");
-    const effect = minor(row.principal_effect_rwf) + minor(row.fee_effect_rwf);
+    const effect = (own ? 0n : minor(row.principal_effect_rwf)) +
+      minor(row.fee_effect_rwf);
     const total = totals.get(row.currency) ??
       { sent: 0n, received: 0n, count: 0 };
     if (row.direction === "out") total.sent += effect < 0n ? -effect : effect;

@@ -21,7 +21,7 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
       <h1 id="hero-title">See where your money goes.<span>Plan where it takes you.</span></h1>
       <p class="hero-copy">Your wallets, spending and plans in one place. On iOS, Android and the web.</p>
       <div class="hero-actions">
-        <a href={START_URL} class="btn btn-primary btn-large">{START_LABEL}</a>
+        <a href={START_URL} data-start="label" class="btn btn-primary btn-large">{START_LABEL}</a>
         <div class="hero-links"><a class="text-link" href="/product-tour">Explore the product tour</a><a class="text-link" href="#demo">Try the demo</a></div>
       </div>
     </div>
@@ -156,7 +156,7 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
   </section>
   )}
 
-  <section class="container-x section-space closing" aria-labelledby="closing-title"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2 id="closing-title">Get to know your money.</h2><p>A clearer picture starts with one place.</p><div class="flex flex-wrap justify-center gap-4"><a href={START_URL} class="btn btn-primary btn-large">{START_LABEL}</a><a href="/download" class="btn btn-secondary btn-large">Explore the apps</a></div></section>
+  <section class="container-x section-space closing" aria-labelledby="closing-title"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2 id="closing-title">Get to know your money.</h2><p>A clearer picture starts with one place.</p><div class="flex flex-wrap justify-center gap-4"><a href={START_URL} data-start="label" class="btn btn-primary btn-large">{START_LABEL}</a><a href="/download" class="btn btn-secondary btn-large">Explore the apps</a></div></section>
 
   <script>
     const views = ["wallets", "spending", "sending", "budgets"];

@@ -9,7 +9,6 @@ import { Text } from "@/components/ds";
 import { trackGrowth } from "@/features/growth/analytics";
 import { STEPS, atChoiceLimit, canLeave, optionsFor, orderedSteps, toggleChoice, type Answers, type StepId } from "@/features/growth/flow";
 import { configurationProps, useQuestionDraft } from "@/features/growth/useQuestionDraft";
-import { journey as c } from "@/theme/journey-art";
 
 import { AccountScreens } from "./AccountScreens";
 import { AnswerChoices, type Question } from "./AnswerChoices";
@@ -132,7 +131,7 @@ export function JourneyQuestions(props: Props) {
         // Only before the questions: on a question, its own Continue or "Skip this question" is the way on.
         onSkipToSignUp={screen === "welcome" || screen === "value" ? () => void skipToSignUp() : undefined}
         hint={screen === "intent" ? m.questions.intentHint : undefined}
-        note={screen === "welcome" ? <Text variant="caption" style={[styles.time, { color: c.cream }]}>{m.questions.time}</Text> : null}
+        note={screen === "welcome" ? <Text variant="caption" style={[styles.time, { backgroundColor: panel, color: ink }]}>{m.questions.time}</Text> : null}
       >
         {/* The language comes on the first screen of either way in (from sign-in the journey
             starts at "value"), so every screen after it is in that language. */}
@@ -150,6 +149,7 @@ export function JourneyQuestions(props: Props) {
 
 const styles = StyleSheet.create({
   wait: { flex: 1 },
-  time: { marginBottom: 6, textAlign: "center" },
+  // Its own backing: the hill behind it changes height with the phone.
+  time: { marginBottom: 6, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 12, overflow: "hidden", textAlign: "center" },
   limit: { marginTop: 12, alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
 });

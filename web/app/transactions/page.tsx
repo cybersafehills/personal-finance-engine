@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { readTypedAmount } from "../../lib/typed-amount";
 import {
   getAccounts,
   getLifetimeFlowTotals,
@@ -20,8 +21,9 @@ export const dynamic = "force-dynamic";
 
 function parseAmount(value: string | string[] | undefined): number | undefined {
   if (typeof value !== "string" || !value.trim()) return undefined;
-  const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : undefined;
+  // Read like every other typed amount: "5.000" and "5,000" both filter at 5,000.
+  const read = readTypedAmount(value, "RWF");
+  return read.ok && read.minor <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(read.minor) : undefined;
 }
 
 export default async function TransactionsPage({
@@ -165,6 +167,12 @@ export default async function TransactionsPage({
           }
         />
       </SenderPhotosScope>
+
+      <p className="mt-4 text-center text-sm">
+        <Link href="/transactions/voided" className="font-medium text-accent hover:underline">
+          Voided entries
+        </Link>
+      </p>
 
       {hasMore && limit < MAX_ROWS && (
         <div className="mt-4 flex justify-center">

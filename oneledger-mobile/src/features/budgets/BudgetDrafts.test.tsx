@@ -43,6 +43,9 @@ beforeEach(() => {
 it("preserves exact minor units and rejects invalid amounts or dates", () => {
   expect(parseBudgetInput(input)).toMatchObject({ draft: { incomeMinor: "1234", frequency: "weekly" } });
   expect(parseBudgetInput({ ...input, income: "12.345" })).toHaveProperty("error");
+  expect(parseBudgetInput({ ...input, income: "12,34" })).toMatchObject({ draft: { incomeMinor: "1234" } });
+  expect(parseBudgetInput({ ...input, currency: "RWF", income: "500.000" })).toMatchObject({ draft: { incomeMinor: "500000" } });
+  expect(parseBudgetInput({ ...input, currency: "RWF", income: "5.00" })).toEqual({ error: expect.stringMatching(/no decimals/) });
   expect(parseBudgetInput({ ...input, end: "2026-11-31" })).toHaveProperty("error");
   expect(parseBudgetInput({ ...input, allocation: { ...input.allocation, WANTS: "29.99" } })).toHaveProperty("error");
 });

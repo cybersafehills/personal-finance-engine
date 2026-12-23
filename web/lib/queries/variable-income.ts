@@ -2,7 +2,6 @@ import "server-only";
 import { allRows } from "../all-rows";
 import { supabaseSession } from "../supabase-session-server";
 import { getActiveWorkspaceId, getLinkedTransferIds } from "../queries";
-import { excludeLinkedTransfers } from "../transfer-exclusion";
 import { kigaliDateKey, kigaliDayBoundsUtc } from "../kigali-time";
 import { lastNCompleteMonthKeys } from "../budget-math";
 
@@ -86,7 +85,8 @@ export async function getVariableIncomeMonths(
         .order("id")
         .limit(1000)
     );
-    data = excludeLinkedTransfers(rows, await getLinkedTransferIds(supabase))
+    const moves = await getLinkedTransferIds(supabase);
+    data = rows.filter((row) => !moves.has(row.id))
       .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at));
   } catch (error) {
     console.error("getVariableIncomeMonths failed:", (error as Error).message);

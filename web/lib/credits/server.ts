@@ -1,15 +1,17 @@
 import "server-only";
 
+import { supabaseServer } from "../supabase-server";
 import { supabaseSession } from "../supabase-session-server";
 import { type CreditQuote, type CreditService, type ExpiringCredits, groupExpiring, parseQuote } from "../../shared/credits.ts";
-import { type Charged, type Outcome, type Rpc, NOT_AVAILABLE, chargeFor } from "./run.ts";
+import { type Charged, type Outcome, type Rpc, NOT_AVAILABLE, chargeFor, settleOnServer } from "./run.ts";
 
 // Server side of OneLedger Credits. Two switches, both off by default:
 //   CREDITS_ENABLED (env)          - whether web calls the credit functions at all.
 //   credit_controls.enabled (db)   - whether the database will hold or charge anything.
 // While either is off, every premium service behaves exactly as before this change: it runs and
 // nothing is charged. Charges are always made by the database under the signed-in user's own
-// session, so a request can never charge or credit anyone else.
+// session, so a request can never charge or credit anyone else. Giving a hold back is the one step
+// made with the service role (settleOnServer), for the person that session was verified as.
 
 export function isCreditsEnabled(env: Record<string, string | undefined> = process.env): boolean {
   return env.CREDITS_ENABLED === "true";
@@ -39,11 +41,12 @@ export async function runWithCredits<T>(opts: {
   if (!isCreditsEnabled()) return opts.required ? { ok: false, kind: "credits", message: NOT_AVAILABLE } : opts.run();
   const session = await supabaseSession();
   const quote = await getCreditQuote(opts.workspaceId, opts.service, opts.units);
-  const rpc: Rpc = async (fn, args) => {
-    const { data, error } = await session.rpc(fn, args);
+  const { data: { user } } = await session.auth.getUser();
+  const via = (client: { rpc: typeof session.rpc }): Rpc => async (fn, args) => {
+    const { data, error } = await client.rpc(fn, args);
     return { data, error: error ? { message: error.message } : null };
   };
-  return chargeFor(rpc, quote, opts);
+  return chargeFor(settleOnServer(via(session), via(supabaseServer()), user?.id ?? null), quote, opts);
 }
 
 export type CreditSummary = {

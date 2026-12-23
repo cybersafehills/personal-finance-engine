@@ -5,7 +5,8 @@ import { connectFakeStore } from "@/test/fake-store";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
-jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", active: { name: "Personal", kind: "personal" } }) }));
+let mockKind = "personal";
+jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", active: { name: "Personal", kind: mockKind }, spaces: [] }) }));
 const mockLoad = jest.fn();
 jest.mock("@/features/plan/queries", () => ({ loadPlan: (id: string) => mockLoad(id), loadCredits: async () => null }));
 
@@ -23,7 +24,7 @@ const renderPlus = async (page = <PlanAndBilling />) => {
 let store: ReturnType<typeof connectFakeStore>;
 beforeEach(() => {
   resetRouterMock(); jest.clearAllMocks(); setWindow(IPHONE);
-  store = connectFakeStore({ trialDays: 7 });
+  store = connectFakeStore({ trialDays: 7 }); mockKind = "personal";
   mockLoad.mockResolvedValue({ plan: "free", storedPlan: "free", granted: null, trialEndsAt: null, onTrial: false });
 });
 
@@ -89,10 +90,10 @@ describe("Free trial screens", () => {
     expect(screen.getByTestId("trial-timeline")).not.toContainElement(screen.getByRole("button", { name: "Start my 7-day free trial" }));
   });
 
-  it("offer Business the trial too", async () => {
+  it("offer Business the trial too, in an organization Space", async () => {
+    mockKind = "organization";
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalled());
-    await fireEvent.press(screen.getByRole("button", { name: "For a business? See Business" }));
     expect(screen.getByRole("button", { name: "Try Business for free" })).toBeTruthy();
   });
 });

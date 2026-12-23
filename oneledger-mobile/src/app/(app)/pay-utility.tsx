@@ -15,6 +15,7 @@ import { formatLocalMsisdn, normalizeRwandaMsisdn } from "@/features/pay/target"
 import { fetchPhones } from "@/features/phone/api";
 import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n";
+import { readWholeRwf } from "@/lib/amount-input";
 import { formatRwf } from "@/lib/money";
 import { PayServiceForm } from "@/features/utilities/PayServiceForm";
 import { space } from "@/theme/tokens";
@@ -77,9 +78,8 @@ function AirtimeForm() {
       if (!typed) return setMessage(words.badNumber);
       msisdn = typed;
     }
-    const digits = amountText.replace(/[,\s]/g, "");
-    const amount = /^\d{1,9}$/.test(digits) ? Number(digits) : 0;
-    if (amount <= 0) return setMessage(words.badAmount);
+    const amount = readWholeRwf(amountText);
+    if (amount === null) return setMessage(words.badAmount);
     if (!chosenId) return setMessage(words.chooseAccount);
 
     inFlight.current = true;
@@ -107,7 +107,7 @@ function AirtimeForm() {
     }
   }
 
-  const amount = Number(amountText.replace(/[,\s]/g, ""));
+  const amount = readWholeRwf(amountText) ?? 0;
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
       <ScreenHeader title={words.airtimeTitle} />
@@ -133,7 +133,7 @@ function AirtimeForm() {
             </>
           )}
 
-          <TextField label={words.amount} value={amountText} onChangeText={(t) => { setAmountText(t.replace(/\D/g, "").slice(0, 9)); setMessage(null); }} keyboardType="number-pad" prominent editable={!submitting} />
+          <TextField label={words.amount} value={amountText} onChangeText={(t) => { setAmountText(/^\d*$/.test(t) ? t.slice(0, 9) : t.slice(0, 16)); setMessage(null); }} keyboardType="number-pad" prominent editable={!submitting} />
 
           {!accounts && !error ? <Text variant="caption" color="textMuted">{words.loadingAccounts}</Text> : null}
           {error ? <Text color="attention" accessibilityRole="alert">{words.accountsFailed}</Text> : null}

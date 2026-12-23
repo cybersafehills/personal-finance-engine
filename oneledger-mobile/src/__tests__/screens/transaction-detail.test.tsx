@@ -12,6 +12,7 @@ const mockOffer = jest.fn();
 const mockExtras = jest.fn();
 const mockActive = jest.fn();
 const mockSetAttribution = jest.fn();
+const mockVoidState = jest.fn(async (): Promise<unknown> => null);
 const mockSenders = jest.fn((): Map<string, unknown> => new Map());
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -21,6 +22,10 @@ jest.mock("@/features/transfer-photos/useSenderSlots", () => ({
 }));
 jest.mock("@/features/transactions/queries", () => ({
   getTransactionById: (id: string) => mockGetTransaction(id),
+}));
+jest.mock("@/features/transactions/void", () => ({
+  ...jest.requireActual("@/features/transactions/void"),
+  getVoidState: () => mockVoidState(),
 }));
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://app.example.test" } }));
 jest.mock("@/features/transactions/detail", () => ({ loadDetailExtras: (id: string) => mockExtras(id) }));
@@ -103,9 +108,35 @@ beforeEach(() => {
   mockActive.mockReset();
   mockActive.mockReturnValue(null); // no active Space loaded: the server default (Personal)
   mockSetAttribution.mockReset();
+  mockVoidState.mockReset();
+  mockVoidState.mockResolvedValue(null);
 });
 
 describe("Transaction detail screen", () => {
+  it("shows a voided transaction as Voided, not Reversed, with no way to pay or categorize it", async () => {
+    mockGetTransaction.mockResolvedValue(txn({ status: "reversed", settlement_state: "reversed" }));
+    mockOffer.mockResolvedValue({ account: null });
+    mockVoidState.mockResolvedValue({ canChange: true, voided: { at: "2026-12-20T10:00:00Z", by: "you", reason: "other" } });
+    await render(<TransactionDetail />);
+    expect(await screen.findByText("Put it back")).toBeTruthy();
+    expect(screen.getAllByText("Voided").length).toBe(2); // the badge and the card
+    expect(screen.queryByText("Reversed")).toBeNull();
+    expect(screen.queryByText("Change category")).toBeNull();
+    expect(screen.queryByText(/again$/)).toBeNull();
+  });
+
+  it("offers Remove only once the server has the transaction", async () => {
+    mockVoidState.mockResolvedValue({ canChange: true, voided: null });
+    mockGetTransaction.mockResolvedValue(txn({ sync_state: "pending" }));
+    const view = await render(<TransactionDetail />);
+    expect(await screen.findByText("Saved on this phone")).toBeTruthy();
+    expect(screen.queryByText("Remove this entry")).toBeNull();
+    await view.unmount();
+    mockGetTransaction.mockResolvedValue(txn({ sync_state: "synced" }));
+    await render(<TransactionDetail />);
+    expect(await screen.findByText("Remove this entry")).toBeTruthy();
+  });
+
   it("shows the transaction's details, never masked", async () => {
     mockGetTransaction.mockResolvedValue(txn());
     await render(<TransactionDetail />);

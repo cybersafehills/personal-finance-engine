@@ -62,8 +62,10 @@ export const lightColors = {
   surface: "#ffffff",
   borderSubtle: "#e2dfd0",
   borderStrong: "#c9c6b4",
-  /** Hint text in an empty box: clearly lighter than anything typed, still readable (3:1). */
-  placeholder: "#8b8b94",
+  /** The outline of a box to type in or choose from: visible against the page and the box (3:1). */
+  fieldBorder: "#87857a",
+  /** Hint text in an empty box: clearly lighter than anything typed, still readable (4.5:1). */
+  placeholder: "#6f6f78",
 
   textPrimary: "#18181b",
   textSecondary: "#34343b",
@@ -156,6 +158,7 @@ export const darkColors: Palette = {
   surface: "#16181d",
   borderSubtle: "#26282f",
   borderStrong: "#3b3e48",
+  fieldBorder: "#6a6e7c",
   placeholder: "#7d818e",
 
   textPrimary: "#f3f4f6",
@@ -282,6 +285,7 @@ export const minimalLightColors: Palette = {
   surface: "#ffffff",
   borderSubtle: "#ebebe7",
   borderStrong: "#d4d4ce",
+  fieldBorder: "#868686",
   textPrimary: "#111111",
   textSecondary: "#2e2e2e",
   textMuted: "#5f5f5f",
@@ -299,6 +303,7 @@ export const minimalDarkColors: Palette = {
   surface: "#161618",
   borderSubtle: "#232326",
   borderStrong: "#3a3a3e",
+  fieldBorder: "#6e6e74",
   textPrimary: "#f2f2f2",
   textSecondary: "#d4d4d8",
   textMuted: "#a1a1a6",

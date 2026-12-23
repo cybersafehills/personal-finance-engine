@@ -24,6 +24,9 @@ function sourceLabel(source: string): string {
       return "MTN MoMo";
     case "manual":
       return "Manual entry";
+    case "statement":
+    case "import":
+      return "Imported statement";
     default:
       return source;
   }
@@ -43,8 +46,12 @@ function DuplicateCluster({ cluster }: { cluster: DuplicateReviewCluster }) {
     [cluster.transactions],
   );
 
+  // The row that is not in question is the one to keep. Starting on the flagged
+  // row would leave the card with no buttons until the choice is changed.
   const [originalId, setOriginalId] = useState(
-    () => ordered[0]?.transactionId ?? "",
+    () =>
+      (ordered.find((t) => t.dedupeState !== "possible_duplicate") ?? ordered[0])
+        ?.transactionId ?? "",
   );
 
   const unresolved = ordered.filter(

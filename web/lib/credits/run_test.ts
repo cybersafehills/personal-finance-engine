@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import { chargeFor, NOT_AVAILABLE, type Outcome, type Rpc } from "./run.ts";
+import { chargeFor, NOT_AVAILABLE, settleOnServer, type Outcome, type Rpc } from "./run.ts";
 import { type CreditQuote, statementPlanUnits } from "../../shared/credits.ts";
 
 const QUOTE: CreditQuote = {
@@ -94,4 +94,20 @@ Deno.test("the plan-allowance cost goes with the hold: 1 by default, 2 for a det
   await chargeFor(rpc, QUOTE, { ...opts(async () => "pdf", () => "delivered"), units: statementPlanUnits("standard", 3) });
   assertEquals(sent, [1, 2]);
   assertEquals([statementPlanUnits("standard", 1), statementPlanUnits("detailed", 1), statementPlanUnits("standard", 0)], [1, 2, 2]);
+});
+
+Deno.test("only the server gives a hold back, and only for the verified person", async () => {
+  const person: string[] = [];
+  const server: [string, Record<string, unknown>][] = [];
+  const session: Rpc = async (fn) => { person.push(fn); return { data: fn === "credit_reserve" ? fresh : "ok", error: null }; };
+  const service: Rpc = async (fn, args) => { server.push([fn, args]); return { data: "released", error: null }; };
+  await chargeFor(settleOnServer(session, service, "u1"), QUOTE, opts(async () => "pdf", () => "delivered"));
+  assertEquals([person, server], [["credit_reserve", "credit_commit"], []], "a charge stays with the person");
+  person.length = 0;
+  await chargeFor(settleOnServer(session, service, "u1"), QUOTE, opts(async () => "x", () => "failed"));
+  assertEquals(person, ["credit_reserve"], "the person's own session never releases");
+  assertEquals(server, [["credit_release_for", { p_reservation: "r1", p_reason: "not_delivered", p_user: "u1" }]]);
+  server.length = 0;
+  await chargeFor(settleOnServer(session, service, null), QUOTE, opts(async () => "x", () => "failed"));
+  assertEquals(server, [], "nobody verified: left for the stale sweep");
 });

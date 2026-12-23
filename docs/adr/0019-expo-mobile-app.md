@@ -413,7 +413,7 @@ approval, supplier and duplicate handling and comments.
   `GET /api/mobile/config` says `pay` is on (any doubt: no button).
 - Person and merchant payments are prepared in the app (`/pay-new`, then the
   existing review screen) only where `assistedPay` is on; otherwise those two
-  tiles read "Coming later", as on the web. Bill, electricity, airtime and
+  tiles are left out (the web shows them as "Coming later"). Bill, electricity, airtime and
   government payments, the USSD directory, activity and templates open the web:
   the app has no verified route for them (see "Pay intents").
 - Not yet native: Scan to pay (needs a camera module and a new build, plus a

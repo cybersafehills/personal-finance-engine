@@ -84,6 +84,12 @@ export class FakeServer implements SyncTransport {
       .sort((a, b) => (a.updated_at === b.updated_at ? (a.id < b.id ? -1 : 1) : a.updated_at < b.updated_at ? -1 : 1))
       .slice(0, limit);
   }
+  visibleFaults: (TransportError | null)[] = [];
+  async fetchVisibleIds(ids: string[]) {
+    const fault = this.visibleFaults.shift() ?? null;
+    if (fault) throw fault;
+    return ids.filter((id) => this.rows.some((r) => r.id === id));
+  }
   async fetchAccounts() {
     return [ACCOUNT];
   }

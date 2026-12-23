@@ -43,9 +43,9 @@ describe("Verify email screen", () => {
       expect(screen.getByRole("button", { name: /Send a new code in 60s/ }).props.accessibilityState.disabled).toBe(true);
     } finally { jest.useRealTimers(); }
   });
-  it("says where the 6-digit code was sent", async () => {
+  it("says where the code was sent, without promising a length", async () => {
     await render(<VerifyEmail />);
-    expect(screen.getByText("We sent a 6-digit code to me@example.com.")).toBeTruthy();
+    expect(screen.getByText("Check me@example.com for a code. No email? You may already have an account, so try signing in.")).toBeTruthy();
   });
 
   it("keeps Verify off until all 6 digits are in, then verifies and lifts the lock", async () => {
@@ -58,6 +58,28 @@ describe("Verify email screen", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
     await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "123456"));
     await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
+  });
+
+  it("never sends the first six digits of an 8-digit code by itself", async () => {
+    mockVerify.mockResolvedValue({ ok: true });
+    await render(<VerifyEmail />);
+    const field = screen.getByLabelText("Verification code");
+    for (const typed of ["123456", "1234567", "12345678"]) await fireEvent.changeText(field, typed);
+    expect(mockVerify).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
+    await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "12345678"));
+    expect(mockVerify).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps every digit of a code pasted with a space or a dash", async () => {
+    mockVerify.mockResolvedValue({ ok: true });
+    await render(<VerifyEmail />);
+    const field = screen.getByLabelText("Verification code");
+    // The field allows the separators through; the digits are cut to length after they are removed.
+    expect(field.props.maxLength).toBeGreaterThanOrEqual("1234 5678".length);
+    await fireEvent.changeText(field, "1234 5678");
+    await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
+    await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "12345678"));
   });
 
   it("still lifts the lock when the new session closes the screen first", async () => {
@@ -109,5 +131,5 @@ it("does not use another email's saved cooldown for the current verification", a
   mockPending = { email: "other@example.com", at: Date.now() - 90_000 };
   await render(<VerifyEmail />);
   await waitFor(() => expect(screen.getByRole("button", { name: /Send a new code in/ }).props.accessibilityState.disabled).toBe(true));
-  expect(screen.getByText("We sent a 6-digit code to me@example.com.")).toBeTruthy();
+  expect(screen.getByText("Check me@example.com for a code. No email? You may already have an account, so try signing in.")).toBeTruthy();
 });

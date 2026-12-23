@@ -44,7 +44,7 @@ jobs:
         run: npm test -- --ci
 
       - name: Native action config plugin tests
-        run: node --test plugins/tests/native-actions.check.cjs
+        run: node --test plugins/tests/native-actions.check.cjs plugins/tests/system-actions.check.mjs
 
       # Catches SDK/dependency drift (wrong native module versions, bad
       # config plugins) before an EAS build would.

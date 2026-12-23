@@ -71,7 +71,7 @@ describe("in French", () => {
     expect(d.details[0]).toBe("OneLedger Personal, abonnement annuel pour cet Espace.");
     expect(d.details[2]).toContain("chaque année");
     expect(tierLabel("free")).toBe("Free");
-    expect(planBenefits("business")[0]).toBe("Approbations et rapprochement d'entreprise");
+    expect(planBenefits("business")[0]).toBe("Analyse de trésorerie de l'entreprise");
     expect(compareRow("Active budgets")).toBe("Budgets actifs");
     expect(compareValue("12/month")).toBe("12/mois");
     expect(compareValue("Unlimited")).toBe("Illimité");

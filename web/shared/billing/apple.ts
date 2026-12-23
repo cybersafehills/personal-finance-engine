@@ -23,6 +23,12 @@ export type AppleTransaction = {
   environment?: string;
   revocationDate?: number;
   isUpgraded?: boolean;
+  /** PURCHASED, FAMILY_SHARED, or ASSIGNED (an organization or group gave the person a seat). */
+  inAppOwnershipType?: string;
+  /** For a subscription: the number of seats bought. */
+  quantity?: number;
+  /** Present on a purchase made for several people (App Store Server API 1.23). */
+  multiSeatInfo?: unknown;
 };
 export type AppleRenewal = {
   autoRenewStatus?: number;
@@ -40,6 +46,19 @@ const iso = (t?: number): string | null => (typeof t === "number" ? new Date(t).
 /** Apple's "introductory free trial": an introductory offer (1) priced as a free trial. */
 export const isAppleFreeTrial = (t: AppleTransaction): boolean => t.offerType === 1 && t.offerDiscountType === "FREE_TRIAL";
 
+export type UnsupportedPurchase = "shared_purchase_not_supported" | "multi_seat_not_supported";
+
+/**
+ * A OneLedger plan is one purchase, by one person, for one Space. Family Sharing, seats given by an
+ * organization or group, and purchases of several seats are refused. An absent ownership type (older
+ * payloads) counts as a normal purchase; any value we do not know does not.
+ */
+export function unsupportedPurchase(t: AppleTransaction): UnsupportedPurchase | null {
+  if (t.inAppOwnershipType !== undefined && t.inAppOwnershipType !== "PURCHASED") return "shared_purchase_not_supported";
+  if ((t.quantity ?? 1) > 1 || (t.multiSeatInfo !== undefined && t.multiSeatInfo !== null)) return "multi_seat_not_supported";
+  return null;
+}
+
 function kindFor(type: string, subtype: string | undefined): EventKind | null {
   switch (type) {
     case "SUBSCRIBED": case "OFFER_REDEEMED": return "purchase";
@@ -49,7 +68,8 @@ function kindFor(type: string, subtype: string | undefined): EventKind | null {
     case "EXPIRED": return "expired";
     case "DID_CHANGE_RENEWAL_STATUS": return "auto_renew_changed";
     case "DID_CHANGE_RENEWAL_PREF": return subtype === "UPGRADE" ? "product_changed" : "renewal_pref_changed";
-    case "REFUND": return "refund";
+    // Some seats of a multi-seat purchase were refunded: the subscription itself has not ended.
+    case "REFUND": return subtype === "SEATS" ? null : "refund";
     case "REVOKE": return "revoke";
     default: return null; // TEST, PRICE_INCREASE, REFUND_DECLINED, CONSUMPTION_REQUEST, ...
   }

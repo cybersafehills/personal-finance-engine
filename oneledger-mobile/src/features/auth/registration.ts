@@ -3,8 +3,17 @@
 // read in the current language each time (src/i18n/messages).
 import { getMessages } from "@/i18n";
 
-/** Digits in the emailed sign-up code. Equals `otp_length` in supabase/config.toml and the hosted project. */
+/** Digits the code screen is drawn for. `otp_length` in supabase/config.toml. */
 export const SIGNUP_CODE_LENGTH = 6;
+/**
+ * The longest code accepted. The hosted project's own setting decides how many digits are
+ * emailed, and it may still be 8, so 6 to 8 all work and nobody has to change it on the day.
+ * Six digits may therefore be only part of a code: never send it before the person asks.
+ */
+export const SIGNUP_CODE_MAX = 8;
+export const isSignupCode = (code: string): boolean => code.length >= SIGNUP_CODE_LENGTH && code.length <= SIGNUP_CODE_MAX;
+/** How many boxes to draw: six, and more only once a longer code is being typed. */
+export const signupCodeBoxes = (code: string): number => Math.max(SIGNUP_CODE_LENGTH, code.length);
 /** Seconds before another code can be asked for: matches the server's `max_frequency` of one minute. */
 export const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -49,8 +58,9 @@ export function codeErrorMessage(error: { code?: string; message: string }): str
   return words.codeFailed;
 }
 
-/** The digits of what was typed or pasted, cut to the code length. */
-export const cleanCode = (text: string): string => text.replace(/\D/g, "").slice(0, SIGNUP_CODE_LENGTH);
+/** The digits of what was typed or pasted, cut to the longest code. */
+/** Digits only, cut to length here: the fields allow a few more characters so a pasted "1234 5678" or "1234-5678" keeps every digit. */
+export const cleanCode = (text: string): string => text.replace(/\D/g, "").slice(0, SIGNUP_CODE_MAX);
 
 /** An authenticator code: digits only, at most six, so a pasted "123 456" or a repeated autofill stays one code. */
 export const mfaDigits = (text: string): string => text.replace(/\D/g, "").slice(0, 6);

@@ -7,6 +7,17 @@ export type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data:
 export type CreditRefusal = { ok: false; kind: "credits"; message: string };
 export type Charged<T> = T | CreditRefusal;
 
+/**
+ * Holds and charges run as the signed-in person. Giving a hold back does not: a person who could do that
+ * while the service runs would get it free. Only the server can, for the person it has verified.
+ */
+export const settleOnServer = (session: Rpc, service: Rpc, userId: string | null): Rpc => async (fn, args) => {
+  if (fn !== "credit_release") return session(fn, args);
+  // Without a verified person the hold is left for credit_release_stale to give back.
+  if (!userId) return { data: null, error: { message: "not_authorized" } };
+  return service("credit_release_for", { ...args, p_user: userId });
+};
+
 /** What a service run turned out to be, for billing. */
 export type Outcome = "delivered" | "duplicate" | "failed";
 

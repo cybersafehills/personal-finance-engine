@@ -101,6 +101,18 @@ describe("tab header", () => {
     expect(mockSpace.setActive).toHaveBeenCalledWith("w2");
   });
 
+  it("lets VoiceOver reach every row of the Space menu, and close it", async () => {
+    mockSpace.spaces = [{ id: "w1", name: "Personal", kind: "personal" }, { id: "w2", name: "Household", kind: "household" }];
+    await render(<TabHeader page="transactions" />);
+    await fireEvent.press(screen.getByRole("button", { name: "Space: Personal. Change Space" }));
+    const rows = [...screen.getAllByRole("radio"), screen.getByRole("button", { name: "Space & members" }), screen.getByRole("button", { name: "Create a Space" })];
+    expect(rows).toHaveLength(4);
+    // iOS reads an accessible view and everything inside it as one item, so nothing around a row may be one.
+    for (const row of rows) for (let up = row.parent; up; up = up.parent) expect(up.props.accessible).not.toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: "Close menu" }));
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+  });
+
   it("keeps the Space menu off More, however many Spaces there are", async () => {
     mockSpace.spaces = [{ id: "w1", name: "Personal", kind: "personal" }, { id: "w2", name: "Household", kind: "household" }];
     await render(<TabHeader page="more" />);
