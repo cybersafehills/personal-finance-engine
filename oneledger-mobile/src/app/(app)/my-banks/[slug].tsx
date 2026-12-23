@@ -14,6 +14,7 @@ import { getDirectorySnapshot } from "@/features/ussd/queries";
 import type { ServiceCodeListItem } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n/messages";
+import { formatDateTime } from "@/lib/kigali-time";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -31,8 +32,8 @@ export default function MyBank() {
   // The code whose dialer wouldn't open, offered for sharing instead.
   const [failed, setFailed] = useState<ServiceCodeListItem | null>(null);
 
-  const offline = data !== null && data.cachedAt !== null;
-  const provider = data && !offline ? bankProviders(data.codes).find((p) => p.slug === slug) : undefined;
+  const offline = data !== null && data.cachedAt !== null && data.codes.length === 0;
+  const provider = data ? bankProviders(data.codes).find((p) => p.slug === slug) : undefined;
 
   if (!provider) {
     return (
@@ -70,6 +71,7 @@ export default function MyBank() {
       <Text variant="label" color="textSecondary">
         {t.mustBeActive(provider.kind === "mno", provider.name)}
       </Text>
+      {data?.cachedAt ? <Text variant="label" color="textSecondary">{t.offlineSaved(formatDateTime(new Date(data.cachedAt).toISOString()))}</Text> : null}
 
       {failed ? (
         <Card style={{ gap: space[2] }}>

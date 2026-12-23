@@ -47,8 +47,6 @@ export function UssdRow({
         accessibilityRole="link"
         accessibilityLabel={code.name}
         accessibilityHint={words.rowHint(code.provider, spokenTemplate(code.template))}
-        disabled={readOnly}
-        accessibilityState={{ disabled: readOnly }}
         onPress={() => openUssdCode(code.slug)}
         style={styles.main}
       >
