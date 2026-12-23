@@ -72,8 +72,8 @@ rp_check 'the alert catalog keeps every earlier event and adds recurring.due' \
   "$(rp_q "select (count(*) >= 21) || ',' || count(*) filter (where event_key in ('transaction.large','support.update','referral.activity','payment_request.activity','subscription.billing','insight.forecast_update','budget.exceeded','member.joined','recurring.due')) from public.notification_event_catalog();")" 'true,9'
 rp_check 'reminders are on in the inbox and off by email by default' \
   "$(rp_q "select public.notification_default_enabled('recurring.due','in_app') || ',' || public.notification_default_enabled('recurring.due','email');")" 'true,false'
-rp_check 'a standard lock screen keeps a reminder generic' \
-  "$(rp_q "select title from public.notification_push_text('standard','recurring.due',false,'Rent is due today','x');")" 'OneLedger'
+rp_check 'a standard lock screen names the topic, not the payment' \
+  "$(rp_q "select title from public.notification_push_text('standard','recurring.due',false,'Rent is due today','x');")" 'A recurring payment is coming up or due'
 
 rp_new() { # name direction due remind status created_by
   rp_q "insert into public.recurring_payments (workspace_id, name, direction, amount_minor, cadence, anchor_date, next_due_date, reminder_days_before, status, created_by)

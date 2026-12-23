@@ -151,6 +151,11 @@ console_call "$NE_USER1" aal1 "select public.set_my_notification_settings(true, 
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.notifications set push_claim_token=null, push_claimed_at=null, push_attempts=0 where user_id='$NE_USER1';" >/dev/null
 NE_C4="$(NE_CLAIM)"
 if printf '%s' "$NE_C4" | grep -q "Large payment of 250,000 RWF"; then pass "push: detailed mode is an explicit opt-in to full text"; else fail "push: detailed mode not honoured ($NE_C4)"; fi
+# Standard names the topic of every financial alert and never repeats the alert's own words.
+NE_STD="$(ne_q "select string_agg(c.event_key, ',' order by c.event_key collate \"C\") from public.notification_event_catalog() c cross join lateral public.notification_push_text('standard', c.event_key, false, 'SECRET 250,000', 'Jane') t where c.event_key ~ '^(transaction|payment_request|insight|budget|goal|report|referral|recurring)[.]' and (t.title = 'OneLedger' or t.title || t.body ~ 'SECRET|250|Jane');")"
+if [ -z "$NE_STD" ]; then pass "push: standard names the topic of every financial alert, without amounts or names"; else fail "push: standard is generic or leaks for: $NE_STD"; fi
+if [ "$(ne_q "select count(*) from public.notification_event_catalog() c cross join lateral public.notification_push_text('private', c.event_key, false, 'SECRET', 'Jane') t where t.title <> 'OneLedger' or t.body ~ 'SECRET|Jane';")" = "0" ]; then pass "push: private stays generic for every alert"; else fail "push: private shows more than it promises"; fi
+if [ "$(ne_q "select title from public.notification_push_text('standard', 'budget.not_listed', false, 'SECRET', 'Jane');")" = "OneLedger" ]; then pass "push: a financial alert with no topic sentence falls back to generic"; else fail "push: unknown financial alert not generic"; fi
 # Quiet hours at dispatch: non-essential waits, security/transactional does not.
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.user_notification_settings(user_id,quiet_hours_enabled,quiet_start,quiet_end) values('$NE_USER1',true,'00:00','23:59') on conflict(user_id) do update set quiet_hours_enabled=true, quiet_start='00:00', quiet_end='23:59';
   update public.notifications set push_claim_token=null, push_claimed_at=null, push_attempts=0 where user_id='$NE_USER1';
