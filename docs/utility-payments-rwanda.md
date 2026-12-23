@@ -16,7 +16,7 @@ A code is used only when exactly one published code fits all of these:
 | State | published, and within its dates |
 | Blanks | exactly one ID (kind `meter_number`, `billing_id` or `account_reference`), at most one amount, nothing else |
 
-None, or two that fit: the app says paying isn't available yet and keeps the saved number. Phones pick up a newly published code without an app update.
+None, or two that fit: the utility is hidden, unless someone saved a number for it: then it stays, and says paying isn't available right now. A failed check hides nothing. Phones pick up a newly published code without an app update.
 
 Example of the shape, not a real code: `*999*{number}*{amount}#`. Without `{amount}`, the app says the phone will ask for it, and that payment is not tracked as a prepared payment.
 

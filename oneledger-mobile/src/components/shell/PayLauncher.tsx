@@ -15,10 +15,12 @@ import {
   LAUNCHER_ACTIONS,
   LAUNCHER_LINKS,
   opensInApp,
+  showUtilities,
   type LauncherAction,
 } from "@/features/pay/launcher";
 import type { PayConfig } from "@/features/pay/types";
 import { launchPayAction } from "@/features/pay/launch-action";
+import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
 import { config as appConfig } from "@/lib/config";
 import { CONTROL_HEIGHT, hitSlopFor, radii, space } from "@/theme/tokens";
@@ -92,10 +94,11 @@ export function PayLauncher({
   const t = msg.insights.launcher;
   const text = infoText(t);
   const { colors } = useTheme();
+  const { utilities } = useNavigationChrome();
   const [info, setInfo] = useState<Info | null>(null);
 
   function pick(action: LauncherAction) {
-    if (!actionAvailableHere(action, config)) return;
+    if (!actionAvailableHere(action, config, utilities)) return;
     onClose();
     launchPayAction(action, config);
   }
@@ -162,9 +165,9 @@ export function PayLauncher({
         {opensInApp(config) ? (
           <Animated.View entering={rise(step++)} style={styles.grid}>
             {([
-              { label: t.utilities, caption: t.utilitiesCaption, icon: "droplet", path: "/utilities" },
-              { label: t.myBanks, caption: t.myBanksCaption, icon: "credit-card", path: "/my-banks" },
-            ] as const).map((row) => (
+              { label: t.utilities, caption: t.utilitiesCaption, icon: "droplet", path: "/utilities", shown: showUtilities(config, utilities) },
+              { label: t.myBanks, caption: t.myBanksCaption, icon: "credit-card", path: "/my-banks", shown: true },
+            ] as const).filter((row) => row.shown).map((row) => (
               <PressableScale
                 key={row.path}
                 accessibilityRole="button"
@@ -185,7 +188,7 @@ export function PayLauncher({
 
         <GuideAnchor id="pay-services"><Animated.View entering={rise(step++)} style={styles.grid}>
           {/* Only what works here: a tile that does nothing is a promise with no date. */}
-          {LAUNCHER_ACTIONS.filter((action) => actionAvailableHere(action, config)).map((action) => {
+          {LAUNCHER_ACTIONS.filter((action) => actionAvailableHere(action, config, utilities)).map((action) => {
             const brand = action.kind === "ekash";
             return (
               <PressableScale

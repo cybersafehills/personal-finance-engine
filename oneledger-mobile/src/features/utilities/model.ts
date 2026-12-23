@@ -5,6 +5,8 @@ import type { Messages } from "@/i18n/messages";
 import {
   isUtilityService,
   normalizeUtilityId,
+  payableNetworks,
+  utilitySlots,
   type UtilityCode,
   type UtilityCodeUse,
   type UtilityService,
@@ -58,6 +60,38 @@ export function idsFor(slot: Pick<UtilitySlot, "service" | "provider">, ids: rea
   return ids
     .filter((i) => i.service === slot.service && i.provider === slot.provider)
     .sort((a, b) => Number(b.isMain) - Number(a.isMain));
+}
+
+/** The published codes and the saved numbers, both really read. */
+export type UtilityState = {
+  codes: UtilityCode[];
+  ids: SavedId[];
+  /** Company names by slug, for saved numbers of a company the app doesn't know by itself. */
+  names: Record<string, string>;
+};
+
+/** Every slot there is, plus one for a saved number whose company has no code any more: it must not look lost. */
+export function allSlots({ codes, ids, names }: UtilityState): UtilitySlot[] {
+  const slots = utilitySlots(codes);
+  for (const { service, provider } of ids) {
+    if (slots.some((s) => s.service === service && s.provider === provider)) continue;
+    slots.push({ service, provider, name: names[provider] ?? provider, idLabel: "account" });
+  }
+  return slots;
+}
+
+/** What is worth showing: payable today, or holding a number someone saved. */
+export function offeredSlots(state: UtilityState): UtilitySlot[] {
+  return allSlots(state).filter((slot) => payableNetworks(state.codes, slot).length > 0 || idsFor(slot, state.ids).length > 0);
+}
+
+/** Which ways in to show. Null = not known (loading, offline, failed), which never hides anything. */
+export type UtilityOffer = { any: boolean; electricity: boolean } | null;
+
+export function utilityOffer(state: UtilityState | null): UtilityOffer {
+  if (!state) return null;
+  const slots = offeredSlots(state);
+  return { any: slots.length > 0, electricity: slots.some((s) => s.service === "buy_electricity") };
 }
 
 /** What was typed, as it will be dialled. A phone number is written the local way. */

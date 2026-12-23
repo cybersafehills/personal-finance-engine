@@ -1,8 +1,8 @@
 import { supabase } from "@/api/supabase";
 import { activeWorkspace } from "@/features/pay/payment-accounts";
 
-import { UTILITY_SERVICES, type UtilityCode, type UtilitySlot } from "../../../../web/shared/utility-services";
-import { toSavedId, type SavedId, type SavedIdRow } from "./model";
+import { UTILITY_SERVICES, UTILITY_SLOTS, type UtilityCode, type UtilitySlot } from "../../../../web/shared/utility-services";
+import { toSavedId, type SavedId, type SavedIdRow, type UtilityState } from "./model";
 
 // Saved utility IDs are the Space's saved payees (trusted_recipients), read and
 // written under its row policies like the others. A meter is saved by the same
@@ -47,6 +47,19 @@ export async function loadUtilityIds(): Promise<SavedId[]> {
     .order("created_at", { ascending: true });
   if (error) throw new Error("saved numbers unavailable");
   return ((data ?? []) as SavedIdRow[]).flatMap((row) => toSavedId(row) ?? []);
+}
+
+/** Both together, or it throws: half an answer can't tell "no code" from "not read". */
+export async function loadUtilities(): Promise<UtilityState> {
+  const [codes, ids] = await Promise.all([loadUtilityCodes(), loadUtilityIds()]);
+  const unknown = [...new Set(ids.map((i) => i.provider))].filter((p) => !UTILITY_SLOTS.some((s) => s.provider === p));
+  const names: Record<string, string> = {};
+  if (supabase && unknown.length > 0) {
+    // Only a nicer name: without it the row still shows.
+    const { data } = await supabase.from("service_providers").select("slug, display_name").in("slug", unknown);
+    for (const row of (data ?? []) as { slug: string; display_name: string }[]) names[row.slug] = row.display_name;
+  }
+  return { codes, ids, names };
 }
 
 export type SaveResult = { ok: true; id: string } | { ok: false; reason: "duplicate" | "failed" };

@@ -15,6 +15,7 @@ import { loadPayableAccounts } from "@/features/pay/payment-accounts";
 import { accountNetwork } from "@/features/pay/target";
 import { openDialer } from "@/features/ussd/dial";
 import { useQuery } from "@/hooks/useQuery";
+import { notifyDataChanged } from "@/offline/runtime";
 import { useMessages } from "@/i18n";
 import { formatRwf } from "@/lib/money";
 import { readWholeRwf } from "@/lib/amount-input";
@@ -33,7 +34,7 @@ import { buildUtilityCode, idsFor, readId, slotTitle, usualAmountChange, type Sa
  * phone's own screen. With no code the numbers can still be saved, and paying
  * starts working once one is published.
  */
-export function PayServiceForm({ service, provider }: { service: UtilityService; provider: string }) {
+export function PayServiceForm({ service, provider, name: companyName }: { service: UtilityService; provider: string; /** What to call the company when its code is gone. */ name?: string }) {
   const words = useMessages().utility;
   const t = words.services;
   const { data: codes, error: codesError, refresh: refreshCodes } = useQuery(useCallback(() => loadUtilityCodes(), []));
@@ -59,7 +60,7 @@ export function PayServiceForm({ service, provider }: { service: UtilityService;
   const [tracker] = useState(createKeyTracker);
 
   const slot = utilitySlots(codes ?? []).find((s) => s.service === service && s.provider === provider)
-    ?? { service, provider, name: provider, idLabel: "account" as const };
+    ?? { service, provider, name: companyName ?? provider, idLabel: "account" as const };
   const ids = idsFor(slot, allIds ?? []);
   const selected = (choice === null ? ids[0] : ids.find((i) => i.id === choice)) ?? null;
   const typing = !selected || editing;
@@ -96,6 +97,8 @@ export function PayServiceForm({ service, provider }: { service: UtilityService;
   async function reload() {
     try {
       setChangedIds(await loadUtilityIds());
+      // The Utilities list and the ways in to it depend on what is saved.
+      notifyDataChanged();
     } catch {
       refreshIds();
     }

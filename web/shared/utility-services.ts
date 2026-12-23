@@ -28,7 +28,7 @@ export type UtilitySlot = {
   idLabel: UtilityIdLabel;
 };
 
-/** The slots the app always shows, with or without a code. */
+/** The utilities the app knows by itself. It shows one once it has a code or a saved number. */
 export const UTILITY_SLOTS: readonly UtilitySlot[] = [
   { service: "buy_electricity", provider: "reg", name: "Cash Power", idLabel: "meter" },
   { service: "pay_water", provider: "wasac", name: "WASAC", idLabel: "water" },

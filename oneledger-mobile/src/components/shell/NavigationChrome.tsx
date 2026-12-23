@@ -12,7 +12,9 @@ import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { holdHint,resolveHoldTarget } from "@/features/pay/hold-action";
 import { useHoldPrefs } from "@/features/pay/hold-store";
-import { showPayButton } from "@/features/pay/launcher";
+import { showPayButton,utilitiesInApp } from "@/features/pay/launcher";
+import { loadUtilities } from "@/features/utilities/api";
+import { utilityOffer } from "@/features/utilities/model";
 import { useWarmMoreFlags } from "@/features/more/flags-cache";
 import { NavigationChromeContext,useNavigationChrome } from "./NavigationChromeContext";
 import { DOCK_BODY,dockBottomGap,payBottom,PAY_CENTRE_SCALE,PAY_EDGE,PAY_SIZE } from "./dockClearance";
@@ -59,8 +61,12 @@ export function NavigationChromeProvider({children}:{children:ReactNode}){
  useWarmMoreFlags();
  const {data}=useQuery(load,{refreshIntervalMs:60000,cacheKey:`pay-config-${generation}`});const current=getPayConfigCache();const effective=data?.ok&&current?data:null;const payOn=effective?showPayButton(effective):false;const requestsOn=Boolean(effective?.paymentRequests);const assistedOn=Boolean(effective?.assistedPay);
  const payConfig=payOn?effective:null;const configLoaded=data!==null&&data!==undefined;const appExperienceOn=Boolean(effective?.appExperience);
+ // Read here so the ways in to Utilities are already right when a page draws. Only a real answer hides them.
+ const utilitiesOn=Boolean(effective&&utilitiesInApp(effective));
+ const loadOffer=useCallback(async()=>utilitiesOn?utilityOffer(await loadUtilities()):null,[utilitiesOn]);
+ const {data:utilities}=useQuery(loadOffer,{refreshIntervalMs:5*60000});
  const payFloating=payOn&&!onTabs&&payBelongs(path)&&!chromeHidden(path,keyboardHeight);
- const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact]);
+ const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,utilities,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,utilities,keyboardHeight,compactProgress,awayProgress,setCompact]);
  // Minimal mode reads the scoped, time-bounded Pay configuration from the context.
  return <NavigationChromeContext.Provider value={value}><MinimalThemeScope>{children}<GlobalNavigation/><GlobalPayButton config={effective}/></MinimalThemeScope></NavigationChromeContext.Provider>;
 }

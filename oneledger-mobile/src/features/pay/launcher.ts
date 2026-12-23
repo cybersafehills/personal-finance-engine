@@ -1,5 +1,7 @@
 import type { DirectoryCategory } from "@/features/ussd/types";
 
+import type { UtilityOffer } from "@/features/utilities/model";
+
 import type { PayConfig } from "./types";
 import { getMessages } from "@/i18n/messages";
 
@@ -53,8 +55,22 @@ export function showPayButton(config: { ok: boolean } & Partial<PayConfig>): boo
   return config.ok && config.pay === true;
 }
 
-/** The prepare-here actions work only where assisted pay is on; the directory tiles and eKash (which only builds a code) are always offered. */
-export function actionAvailableHere(action: LauncherAction, config: Partial<PayConfig>): boolean {
+/** Whether the utilities are paid on the app's own pages, rather than on the web. */
+export function utilitiesInApp(config: Partial<PayConfig>): boolean {
+  return opensInApp(config) || (config.utilityPayments === true && config.assistedPay === true);
+}
+
+/** The way in to Utilities: gone only when it is known that nothing can be paid and no number is saved. */
+export function showUtilities(config: Partial<PayConfig>, offer?: UtilityOffer): boolean {
+  return opensInApp(config) && offer?.any !== false;
+}
+
+/**
+ * The prepare-here actions work only where assisted pay is on; the directory tiles and eKash (which only builds a code)
+ * are always offered, except electricity when it is known to have no code and no saved meter.
+ */
+export function actionAvailableHere(action: LauncherAction, config: Partial<PayConfig>, offer?: UtilityOffer): boolean {
+  if (action.id === "buy_electricity" && offer?.electricity === false && utilitiesInApp(config)) return false;
   return action.kind === "directory" || action.kind === "ekash" || config.assistedPay === true;
 }
 

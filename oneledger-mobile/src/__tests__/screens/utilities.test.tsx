@@ -14,6 +14,7 @@ const mockCreate = jest.fn();
 const mockHandoff = jest.fn();
 const mockAccounts = jest.fn();
 const mockApi = {
+  loadUtilities: jest.fn(),
   loadUtilityCodes: jest.fn(),
   loadUtilityIds: jest.fn(),
   addUtilityId: jest.fn(),
@@ -67,21 +68,47 @@ const payButton = () => screen.getByRole("button", { name: /^Pay( RWF| [\d,.]|$)
 const always = () => screen.getByRole("checkbox", { name: "I always pay this amount" });
 
 describe("Utilities", () => {
-  it("lists every service with its saved numbers, and what can be paid today", async () => {
-    mockApi.loadUtilityIds.mockResolvedValue([HOME, { ...HOME, id: "m1", service: "buy_electricity", provider: "reg", name: "House meter" }]);
+  const METER: SavedId = { ...HOME, id: "m1", service: "buy_electricity", provider: "reg", name: "House meter" };
+
+  it("lists only what can be paid today or holds a saved number", async () => {
+    mockApi.loadUtilities.mockResolvedValue({ codes: [WATER], ids: [HOME, METER], names: {} });
     await render(<Utilities />);
-    // A meter saved before is under Cash Power.
-    expect(await screen.findByRole("link", { name: "Cash Power, House meter, Paying from here isn't available yet" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "StarTimes, Add your smartcard number, Paying from here isn't available yet" })).toBeTruthy();
+    // Its code is paused, but the number someone saved is still there.
+    expect(await screen.findByRole("link", { name: "Cash Power, House meter, Paying isn't available right now" })).toBeTruthy();
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.queryByText("StarTimes")).toBeNull();
+    expect(screen.queryByText("TV")).toBeNull();
     await fireEvent.press(screen.getByRole("link", { name: "WASAC, Home, Ready to pay" }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/pay-utility", params: { type: "pay_water", provider: "wasac" } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/pay-utility", params: { type: "pay_water", provider: "wasac", name: "WASAC" } });
   });
 
-  it("doesn't call anything unavailable when the codes can't be read", async () => {
-    mockApi.loadUtilityCodes.mockRejectedValue(new Error("offline"));
+  it("keeps the number of a company only staff had added, after its code is paused", async () => {
+    mockApi.loadUtilities.mockResolvedValue({ codes: [], ids: [{ ...HOME, service: "pay_tv", provider: "new-tv" }], names: { "new-tv": "New TV" } });
+    await render(<Utilities />);
+    expect(await screen.findByRole("link", { name: "New TV, Home, Paying isn't available right now" })).toBeTruthy();
+  });
+
+  it("says so in words when there is nothing at all", async () => {
+    mockApi.loadUtilities.mockResolvedValue({ codes: [], ids: [], names: {} });
+    await render(<Utilities />);
+    expect(await screen.findByText("Nothing to pay from here yet")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("hides nothing, and calls nothing unavailable, when it can't be read", async () => {
+    mockApi.loadUtilities.mockRejectedValue(new Error("offline"));
     await render(<Utilities />);
     expect(await screen.findByText(/Couldn't check the payment codes/)).toBeTruthy();
-    expect(screen.queryByText("Paying from here isn't available yet")).toBeNull();
+    expect(screen.getAllByRole("link")).toHaveLength(11);
+    expect(screen.queryByText("Paying isn't available right now")).toBeNull();
+    expect(screen.queryByText("Nothing to pay from here yet")).toBeNull();
+  });
+
+  it("says it is checking while it loads, not that there is nothing", async () => {
+    mockApi.loadUtilities.mockReturnValue(new Promise(() => undefined));
+    await render(<Utilities />);
+    expect(screen.getByText("Checking the payment code…")).toBeTruthy();
+    expect(screen.queryByText("Nothing to pay from here yet")).toBeNull();
   });
 });
 
@@ -226,7 +253,7 @@ describe("Without a published code", () => {
     mockApi.loadUtilityCodes.mockResolvedValue(codes);
     mockApi.loadUtilityIds.mockResolvedValueOnce([]).mockResolvedValue([{ ...HOME, id: "w-2" }]);
     await render(<PayUtility />);
-    expect(await screen.findByText("Paying from here isn't available yet")).toBeTruthy();
+    expect(await screen.findByText("Paying isn't available right now")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Pay( RWF|$)/ })).toBeNull();
     await fireEvent.changeText(screen.getByLabelText("Water account number"), "1234567");
     await fireEvent.changeText(screen.getByLabelText("Name, like Home (optional)"), "Home");

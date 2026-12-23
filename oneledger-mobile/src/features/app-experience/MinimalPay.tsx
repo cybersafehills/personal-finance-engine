@@ -86,7 +86,7 @@ const initials = (name: string) =>
 export function MinimalPay() {
   const styles = useStyles();
   const { colors } = useTheme();
-  const { payConfig, configLoaded, assistedOn } = useNavigationChrome();
+  const { payConfig, configLoaded, assistedOn, utilities } = useNavigationChrome();
   const { activeId } = useActiveSpace();
   const recording = useRecordingTutorial();
   const favorites = useFavorites();
@@ -130,7 +130,7 @@ export function MinimalPay() {
   const recent = people.filter((p) => !p.isCode).slice(0, RECENT_PEOPLE);
   const rows = activity.data && activity.data.spaceId === activeId ? activity.data.rows : null;
   const pending = (rows ?? []).filter((r) => PENDING_STATES.has(r.state));
-  const tiles = payTiles(favorites, (a) => actionAvailableHere(a, payConfig));
+  const tiles = payTiles(favorites, (a) => actionAvailableHere(a, payConfig, utilities));
   const scanOn = Boolean(payConfig.scanToPay);
 
   const payPerson = (c: QuickContact) => router.push({ pathname: "/pay-new", params: { type: c.kind, contact: c.key } });

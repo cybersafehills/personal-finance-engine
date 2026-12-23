@@ -27,11 +27,11 @@ import { isUtilityService } from "../../../../web/shared/utility-services";
 // here; this screen only says what is being bought, then opens the dialer with
 // the code the server built, as the Pay screen does.
 export default function PayUtility() {
-  const { type, provider } = useLocalSearchParams<{ type?: string; provider?: string }>();
+  const { type, provider, name } = useLocalSearchParams<{ type?: string; provider?: string; name?: string }>();
   const words = useMessages().utility;
   // Electricity has one company, so a plain "Buy electricity" needn't name it.
   const company = provider ?? (type === "buy_electricity" ? "reg" : undefined);
-  if (isUtilityService(type) && company) return <PayServiceForm key={`${type}:${company}`} service={type} provider={company} />;
+  if (isUtilityService(type) && company) return <PayServiceForm key={`${type}:${company}`} service={type} provider={company} name={name} />;
   if (type !== "buy_airtime") {
     return (
       <Screen>
