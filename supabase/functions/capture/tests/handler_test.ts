@@ -221,6 +221,8 @@ function captureDeps(overrides: Partial<CaptureDeps> = {}) {
       inserts.push(args as unknown as Record<string, unknown>);
       return Promise.resolve({ outcome: "queued", eventId: "evt-1" });
     },
+    chooseWallet: () =>
+      Promise.resolve({ ok: false, reason: "NO_MATCHING_WALLET" }),
     touchCredential: (deviceCredentialId) => {
       touched.push(deviceCredentialId);
       return Promise.resolve();
@@ -371,4 +373,48 @@ Deno.test("handleCapture: never returns a transaction id / never claims a ledger
   assert(!s.includes("transaction_id"));
   assert(!s.includes('"processed"'));
   assertEquals(res.body.status, "queued");
+});
+
+const AIRTEL_SMS =
+  "Airtel Money: You sent RWF 2,000 to TEST PERSON. Bal RWF 5,500. TID 90000000001.";
+
+function captureOf(message: string) {
+  return {
+    op: "capture",
+    message,
+    received_at: "2026-09-03T11:59:00.000Z",
+    client_version: "1.0.0",
+  };
+}
+
+Deno.test("handleCapture: an Airtel message with no Airtel wallet is refused and never stored", async () => {
+  const { deps, events, inserts } = captureDeps();
+  const res = await handleCapture(SECRET, captureOf(AIRTEL_SMS), deps, NOW);
+  assertEquals(res.status, 422);
+  assertEquals(res.body, { ok: false, error: "NO_MATCHING_WALLET" });
+  assertEquals(events.at(-1)?.reasonCode, "NO_MATCHING_WALLET");
+  assertEquals(inserts.length, 0);
+});
+
+Deno.test("handleCapture: an Airtel message is kept when the person has an Airtel wallet", async () => {
+  const { deps, inserts } = captureDeps({
+    chooseWallet: () =>
+      Promise.resolve({ ok: true, walletId: "airtel-1", rerouted: true }),
+  });
+  const res = await handleCapture(SECRET, captureOf(AIRTEL_SMS), deps, NOW);
+  assertEquals(res.status, 202);
+  assertEquals(inserts[0].providerKey, "airtel_money");
+});
+
+Deno.test("handleCapture: an MTN message is stored without looking for another wallet", async () => {
+  let looked = false;
+  const { deps, inserts } = captureDeps({
+    chooseWallet: () => {
+      looked = true;
+      return Promise.resolve({ ok: false, reason: "NO_MATCHING_WALLET" });
+    },
+  });
+  await handleCapture(SECRET, captureOf(MTN_SMS), deps, NOW);
+  assertEquals(inserts.length, 1);
+  assertEquals(looked, false);
 });

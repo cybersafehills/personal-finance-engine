@@ -16,7 +16,14 @@ import type {
   ParsedTransaction,
   PolicyClassification,
 } from "../ingest-momo/types.ts";
-import { parseMomoMessage } from "../ingest-momo/parser.ts";
+import { readFinancialMessage } from "./message-reader/read.ts";
+import type { TransactionSource } from "./message-reader/read.ts";
+import {
+  ADAPTIVE_READER_VERSION,
+  ownAccountDigits,
+} from "./message-reader/fields.ts";
+import type { MessageOwner } from "./message-reader/identity.ts";
+import type { WalletChoice } from "./message-reader/wallet.ts";
 import { computeAccountingEffect } from "./accounting.ts";
 import type { AccountingEffect } from "./types.ts";
 import {
@@ -25,6 +32,8 @@ import {
 } from "../ingest-momo/raw-event.ts";
 
 export const PIPELINE_PARSER_VERSION = "momo-parser-v1.1";
+
+const READABLE_PROVIDERS = new Set(["mtn_momo", "airtel_money", "bank_sms"]);
 
 export type PipelineRoute = {
   workspaceId: string;
@@ -38,7 +47,7 @@ export type PipelineInput = {
   rawMessage: string;
   /** ISO-8601 device receipt time, or null. */
   deviceReceivedAt: string | null;
-  /** Detected provider, e.g. `mtn_momo`. Only `mtn_momo` is parsed today. */
+  /** Detected provider: `mtn_momo`, `airtel_money` or `bank_sms`. */
   providerKey: string;
 };
 
@@ -67,7 +76,7 @@ export type TransactionInsertRow = {
   dedupe_fingerprint: string | null;
   dedupe_state: "unique" | "possible_duplicate";
   external_transaction_id: string | null;
-  source: "mtn_momo";
+  source: TransactionSource;
   transaction_type: ParsedTransaction["transaction_type"];
   direction: ParsedTransaction["direction"];
   status: ParsedTransaction["status"];
@@ -95,13 +104,22 @@ export type TransactionInsertRow = {
 };
 
 export type ProcessingErrorInput = {
-  stage: "parsing" | "database";
+  stage: "parsing" | "classification" | "database";
   errorCode: string;
   errorMessage: string;
   details: Record<string, unknown>;
 };
 
 export type PipelineDeps = {
+  /**
+   * The wallet this message belongs to: the connected one, or the same
+   * person's only wallet of the message's own provider (message-reader/wallet.ts).
+   */
+  chooseWallet: (
+    boundAccountId: string,
+    owner: MessageOwner,
+    accountDigits: string | null,
+  ) => Promise<WalletChoice>;
   /** Live re-check of the routed account (never trust a stale route). */
   findActiveAccount: (accountId: string) => Promise<ActiveAccount | null>;
   /** Exact MTN transaction-id dedupe, scoped to the workspace. */
@@ -201,11 +219,12 @@ export async function normalizeInboundMessage(
   deps: PipelineDeps,
 ): Promise<PipelineResult> {
   // --- parse ---------------------------------------------------------------
-  const parsed: ParsedTransaction | null = input.providerKey === "mtn_momo"
-    ? parseMomoMessage(input.rawMessage)
+  // The exact MTN patterns first, then the adaptive reader (message-reader/).
+  const reading = READABLE_PROVIDERS.has(input.providerKey)
+    ? readFinancialMessage(input.rawMessage, input.deviceReceivedAt)
     : null;
 
-  if (!parsed) {
+  if (!reading?.ok) {
     await deps.markMomoMessage(refs.momoMessageId, "needs_review");
     await bestEffort(
       "finalize_rejected",
@@ -220,9 +239,47 @@ export async function normalizeInboundMessage(
         deps.insertProcessingError(refs.momoMessageId, {
           stage: "parsing",
           errorCode: "UNRECOGNIZED_MOMO_FORMAT",
+          errorMessage: "The message could not be read with certainty.",
+          details: {
+            provider_key: input.providerKey,
+            reason: reading?.reason ?? "unknown_provider",
+          },
+        }),
+    );
+    return { status: "needs_review" };
+  }
+  const { parsed, source, owner } = reading;
+
+  // --- the wallet of the message's own provider -------------------------
+  let choice: WalletChoice;
+  try {
+    choice = await deps.chooseWallet(
+      route.accountId,
+      owner,
+      ownAccountDigits(input.rawMessage),
+    );
+  } catch {
+    return { status: "db_error" };
+  }
+  if (!choice.ok) {
+    const code = choice.reason;
+    await deps.markMomoMessage(refs.momoMessageId, "needs_review");
+    await bestEffort(
+      "finalize_rejected",
+      () =>
+        deps.finalizeRawEvent(refs.rawFinancialEventId, {
+          parseStatus: "rejected",
+        }),
+    );
+    await bestEffort(
+      "processing_error_wallet",
+      () =>
+        deps.insertProcessingError(refs.momoMessageId, {
+          stage: "classification",
+          errorCode: code,
           errorMessage:
-            "The message did not match a known MTN MoMo parser pattern.",
-          details: { provider_key: input.providerKey },
+            "No single wallet of this message's provider; it was not recorded in another provider's wallet.",
+          details: { provider_key: owner.provider },
         }),
     );
     return { status: "needs_review" };
@@ -286,7 +343,7 @@ export async function normalizeInboundMessage(
   // --- live account re-check -------------------------------------------
   let account: ActiveAccount | null;
   try {
-    account = await deps.findActiveAccount(route.accountId);
+    account = await deps.findActiveAccount(choice.walletId);
   } catch {
     return { status: "db_error" };
   }
@@ -327,7 +384,10 @@ export async function normalizeInboundMessage(
   let dedupeState: "unique" | "possible_duplicate" = "unique";
   await bestEffort("fingerprint", async () => {
     const fp = await deps.computeFingerprint(
-      fingerprintArgs(parsed, { maskedIdentifier: resolvedMaskedIdentifier }),
+      fingerprintArgs(parsed, {
+        source,
+        maskedIdentifier: resolvedMaskedIdentifier,
+      }),
     );
     if (fp) {
       dedupeFingerprint = fp;
@@ -349,7 +409,7 @@ export async function normalizeInboundMessage(
     dedupe_fingerprint: dedupeFingerprint,
     dedupe_state: dedupeState,
     external_transaction_id: parsed.external_transaction_id,
-    source: "mtn_momo",
+    source,
     transaction_type: parsed.transaction_type,
     direction: parsed.direction,
     status: parsed.status,
@@ -368,7 +428,9 @@ export async function normalizeInboundMessage(
     category_decision_status: classification.decisionStatus,
     suggested_category: classification.suggestedCategory,
     suggested_subcategory: classification.suggestedSubcategory,
-    parser_version: PIPELINE_PARSER_VERSION,
+    parser_version: parsed.metadata.parser_pattern === "adaptive"
+      ? ADAPTIVE_READER_VERSION
+      : PIPELINE_PARSER_VERSION,
     metadata: {
       ...parsed.metadata,
       original_counterparty_name: parsed.counterparty_name,
@@ -406,7 +468,9 @@ export async function normalizeInboundMessage(
       deps.finalizeRawEvent(refs.rawFinancialEventId, {
         parseStatus: "normalized",
         canonicalTransactionId: inserted.id,
-        financialSourceId: resolvedFinancialSourceId,
+        // The evidence came through the connected source. A rerouted wallet's
+        // source belongs to another installation, which the database refuses.
+        financialSourceId: choice.rerouted ? null : resolvedFinancialSourceId,
       }),
   );
   await bestEffort("category_history", () =>

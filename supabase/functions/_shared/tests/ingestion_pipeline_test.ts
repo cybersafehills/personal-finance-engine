@@ -53,6 +53,12 @@ function fakeDeps(over: Partial<PipelineDeps> = {}) {
     inserted: null as TransactionInsertRow | null,
   };
   const deps: PipelineDeps = {
+    chooseWallet: (boundAccountId) =>
+      Promise.resolve({
+        ok: true,
+        walletId: boundAccountId,
+        rerouted: false,
+      }),
     findActiveAccount: () =>
       Promise.resolve({
         id: "acc-1",
@@ -166,10 +172,10 @@ Deno.test("pipeline: RWF-but-unparseable → needs_review, momo_message needs_re
   assertEquals(calls.inserted, null);
 });
 
-Deno.test("pipeline: non-mtn provider is not parsed → needs_review", async () => {
+Deno.test("pipeline: a provider we do not read is not parsed → needs_review", async () => {
   const { deps } = fakeDeps();
   const res = await normalizeInboundMessage(
-    { ...INPUT, providerKey: "airtel_money" },
+    { ...INPUT, providerKey: "some_wallet" },
     ROUTE,
     REFS,
     deps,
@@ -299,4 +305,64 @@ Deno.test("pipeline: a failing fingerprint lookup leaves the row unique", async 
   assertEquals(res.status, "processed");
   assertEquals(calls.inserted!.dedupe_state, "unique");
   assertEquals(calls.inserted!.dedupe_fingerprint, null);
+});
+
+const AIRTEL_SMS =
+  "Airtel Money: You have sent RWF 2,000 to TEST PERSON. Fee RWF 20. Balance: RWF 5,500. TID 90000000001";
+
+Deno.test("pipeline: an Airtel message is recorded in the Airtel wallet, as Airtel", async () => {
+  const looked: string[] = [];
+  const { deps, calls } = fakeDeps({
+    chooseWallet: () =>
+      Promise.resolve({ ok: true, walletId: "airtel-1", rerouted: true }),
+    findActiveAccount: (id) => {
+      looked.push(id);
+      return Promise.resolve({
+        id,
+        workspace_id: "ws-1",
+        is_active: true,
+        archived_at: null,
+        financial_source_id: "fs-airtel",
+        source_masked_identifier: null,
+      });
+    },
+  });
+  const res = await normalizeInboundMessage(
+    { ...INPUT, rawMessage: AIRTEL_SMS, providerKey: "airtel_money" },
+    ROUTE,
+    REFS,
+    deps,
+  );
+  assertEquals(res.status, "processed");
+  assertEquals(looked, ["airtel-1"]);
+  assertEquals(calls.inserted!.source, "airtel_money");
+  assertEquals(calls.inserted!.account_id, "airtel-1");
+  assertEquals(calls.inserted!.amount_rwf, 2000);
+  assertEquals(calls.inserted!.parser_version, "adaptive-reader-v1");
+  assertEquals(calls.finalizeRawEvent.at(-1)?.financialSourceId, null);
+});
+
+Deno.test("pipeline: no wallet of that provider → kept for review, never recorded elsewhere", async () => {
+  const { deps, calls } = fakeDeps({
+    chooseWallet: () =>
+      Promise.resolve({ ok: false, reason: "NO_MATCHING_WALLET" }),
+  });
+  const res = await normalizeInboundMessage(
+    { ...INPUT, rawMessage: AIRTEL_SMS, providerKey: "airtel_money" },
+    ROUTE,
+    REFS,
+    deps,
+  );
+  assertEquals(res.status, "needs_review");
+  assertEquals(calls.inserted, null);
+  assertEquals(calls.processingErrors, ["NO_MATCHING_WALLET"]);
+});
+
+Deno.test("pipeline: a failed wallet lookup is retried, never guessed", async () => {
+  const { deps, calls } = fakeDeps({
+    chooseWallet: () => Promise.reject(new Error("down")),
+  });
+  const res = await normalizeInboundMessage(INPUT, ROUTE, REFS, deps);
+  assertEquals(res.status, "db_error");
+  assertEquals(calls.inserted, null);
 });

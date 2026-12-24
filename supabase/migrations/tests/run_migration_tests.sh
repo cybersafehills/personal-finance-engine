@@ -12190,6 +12190,7 @@ source "$SCRIPT_DIR/billing_workers_schedule.sh"
 source "$SCRIPT_DIR/similar_transactions.sh"
 source "$SCRIPT_DIR/auth_session.sh"
 source "$SCRIPT_DIR/ussd_console.sh"
+source "$SCRIPT_DIR/message_sources.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

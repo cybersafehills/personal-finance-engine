@@ -43,7 +43,7 @@
     },
     {
       "message": "Airtel Money: You sent RWF 2000 to JOHN. Bal RWF 500. Txn 99.",
-      "provider": null
+      "provider": "airtel_money"
     },
     {
       "message": "",
@@ -79,6 +79,66 @@
     },
     {
       "message": "Tokeni: 0000-1111-2222-3333 1,000 RWF = 2.4 kWh",
+      "provider": null
+    },
+    {
+      "message": "You have received 5,000 RWF from TEST SENDER. Your Airtel Money balance is 7,500 RWF. TID: 90000000001",
+      "provider": "airtel_money"
+    },
+    {
+      "message": "Airtel Money: 2,000 RWF sent to TEST PERSON on MTN MoMo. Fee 100 RWF. Bal 5,400 RWF. Txn ID 90000000002",
+      "provider": "airtel_money"
+    },
+    {
+      "message": "TransactionId: 29945559124 Your payment of 5000 RWF to TEST RECEIVER at Airtel with token and ET Id: SUCCESSFUL at 2026-12-18T10:37:10.123+02:00.Fee: 100 RWF. Balance 2575 RWF.",
+      "provider": "mtn_momo"
+    },
+    {
+      "message": "You have received 9000 RWF from TEST BANK (*********111) on your mobile money account at 2026-12-18 10:37:10. Message from sender: Equity Bank: your Equity account. Your new balance:9900 RWF. Financial Transaction Id: 29945559125.",
+      "provider": "mtn_momo"
+    },
+    {
+      "message": "You have received 9000 RWF from TEST SENDER to your Equity account 4000****0001 Ref. 900000000003 on 18-12-2026 at 10:37:10",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Dear TEST, your account 400****01 has been debited RWF 25,000.00 Ref: TEST on 18-12-2026 at BPR Bank. Your balance is RWF 80,000.00",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "BK: Your OTP is 123456 for a payment of RWF 5,000. Do not share it.",
+      "provider": null
+    },
+    {
+      "message": "Airtel Money: Get a loan of up to RWF 50,000 today! Dial *500#",
+      "provider": null
+    },
+    {
+      "message": "Equity Bank: your statement is ready. Fees from 500 RWF.",
+      "provider": null
+    },
+    {
+      "message": "I will pay you 5,000 RWF at Equity Bank tomorrow",
+      "provider": null
+    },
+    {
+      "message": "Hey, I sent you 20,000 RWF from my BK account yesterday, did you see it?",
+      "provider": null
+    },
+    {
+      "message": "BK App: You transferred RWF 30,000 to MTN MoMo 0780000213 (TEST PERSON). Fee RWF 300. Balance RWF 91,204. Ref FT26218KX71",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Your payment has been received. RWF 5,000 paid to TEST SHOP. Regards, BPR Bank",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "COGEBANQUE: Votre compte ***2204 a ete debite de 64 000 RWF. Motif: VIREMENT TEST. Frais: 500 RWF. Solde disponible: 190 750 RWF.",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "My GTBank balance is RWF 71,060 after they debited RWF 44,200 for the school.",
       "provider": null
     }
   ]

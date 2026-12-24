@@ -402,7 +402,7 @@ const en = {
     openNamed: (name: string) => `Open ${name}`,
     transactionLower: "transaction",
     transaction: "Transaction",
-    sources: { mtn_momo: "MTN MoMo", manual: "Manual entry", statement: "Imported statement" },
+    sources: { mtn_momo: "MTN MoMo", airtel_money: "Airtel Money", bank_sms: "Bank message", manual: "Manual entry", statement: "Imported statement" },
 
     // Tags
     tags: "TAGS",
@@ -1232,7 +1232,7 @@ const fr: typeof en = {
     openNamed: (name) => `Ouvrir ${name}`,
     transactionLower: "la transaction",
     transaction: "Transaction",
-    sources: { mtn_momo: "MTN MoMo", manual: "Saisie manuelle", statement: "Relevé importé" },
+    sources: { mtn_momo: "MTN MoMo", airtel_money: "Airtel Money", bank_sms: "Message de la banque", manual: "Saisie manuelle", statement: "Relevé importé" },
 
     tags: "ÉTIQUETTES",
     tagsHelp: "Des étiquettes libres pour filtrer à votre façon. Étiqueter une transaction ne modifie jamais un relevé déjà généré.",

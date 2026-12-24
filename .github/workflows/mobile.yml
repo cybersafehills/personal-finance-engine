@@ -8,12 +8,14 @@ on:
       # The on-device matcher is a Kotlin port of providers.ts; re-run its
       # shared-case guard whenever the source of truth or the cases change.
       - "supabase/functions/_shared/providers.ts"
+      - "supabase/functions/_shared/message-reader/identity.ts"
       - "supabase/functions/_shared/tests/provider-cases.json"
   pull_request:
     paths:
       - "oneledger-mobile/**"
       - ".github/workflows/mobile.yml"
       - "supabase/functions/_shared/providers.ts"
+      - "supabase/functions/_shared/message-reader/identity.ts"
       - "supabase/functions/_shared/tests/provider-cases.json"
 
 jobs:
