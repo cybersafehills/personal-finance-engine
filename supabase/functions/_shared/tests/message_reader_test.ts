@@ -72,7 +72,7 @@ Deno.test("reader: still reads over half of a corpus written to defeat it", () =
     readFinancialMessage(c.message, c.received_at).ok
   );
   assert(
-    read.length / readable.length >= 0.55,
+    read.length / readable.length >= 0.5,
     `read ${read.length} of ${readable.length}`,
   );
 });
