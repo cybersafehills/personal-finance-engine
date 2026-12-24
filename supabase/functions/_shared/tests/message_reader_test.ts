@@ -230,3 +230,17 @@ Deno.test("wallet: a wallet with no provider said keeps taking MTN only", () => 
     assertEquals(chooseWallet(unsaid, [], AIRTEL).ok, false);
   }
 });
+
+Deno.test("reader: a declined payment in French or Kinyarwanda is never money spent", () => {
+  for (
+    const raw of [
+      "Ecobank : votre paiement de 38 000 RWF chez KIGALI SHOP le 01/12/2026 à 09:17 a été refusé. Solde disponible : 204 775 RWF. Réf 00981244.",
+      "Votre paiement de 6 500 RWF à KIGALI SHOP est annulé. Solde Airtel Money : 33 215 RWF. ID MP261201.0921.D02295.",
+      "Ntabwo wohereje 6,000 RWF kuri 0780000111 kuko amafaranga ufite kuri konti ya MoMo adahagije. Usigaranye 1,265 RWF. Nimero: 27750017733.",
+      "Airtel Money: Igikorwa cyo kohereza 6,000 RWF nticyakunze. Usigaranye 1,265 RWF. TID: MP261201.0921.D02297.",
+    ]
+  ) {
+    const r = readFinancialMessage(raw, "2026-12-01T10:00:00Z");
+    assert(!r.ok || r.parsed.status === "failed", raw);
+  }
+});

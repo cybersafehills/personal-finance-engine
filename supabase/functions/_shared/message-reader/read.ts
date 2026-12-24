@@ -3,8 +3,12 @@
 
 import type { ParsedTransaction } from "../../ingest-momo/types.ts";
 import { parseMomoMessage } from "../../ingest-momo/parser.ts";
-import { readByFields, type UnreadReason } from "./fields.ts";
-import { identifyOwner, type MessageOwner } from "./identity.ts";
+import { FAILED, readByFields, REVERSAL, type UnreadReason } from "./fields.ts";
+import {
+  identifyOwner,
+  type MessageOwner,
+  withoutSenderNote,
+} from "./identity.ts";
 
 export type TransactionSource = "mtn_momo" | "airtel_money" | "bank_sms";
 
@@ -37,6 +41,11 @@ function ownId(owner: MessageOwner, id: string | null): string | null {
   return `${prefix}:${id}`;
 }
 
+function saysOtherwise(rawMessage: string): boolean {
+  const text = withoutSenderNote(rawMessage.replace(/\s+/g, " ").trim());
+  return FAILED.test(text) || REVERSAL.test(text);
+}
+
 /**
  * `mtnExact` lets ingest-momo pass the MTN adapter's result in place of the
  * exact parser's.
@@ -52,6 +61,15 @@ export function readFinancialMessage(
   // the one speaking.
   if (!owner || owner.provider === "mtn_momo") {
     const exact = mtnExact(rawMessage);
+    // The exact patterns look at one sentence. If the rest of the message says
+    // it failed or was returned, it is not a finished payment.
+    if (exact?.status === "success" && saysOtherwise(rawMessage)) {
+      return {
+        ok: false,
+        reason: "unclear_status",
+        owner: owner ?? { provider: "mtn_momo", institution: null },
+      };
+    }
     if (exact) {
       return {
         ok: true,
