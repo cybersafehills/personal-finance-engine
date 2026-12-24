@@ -5,7 +5,7 @@ export type LegalDocument = { title: string; updated: string; sections: { title:
 export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 export const PRIVACY_POLICY = {
   "title": "OneLedger Privacy Policy",
-  "updated": "22 December 2026",
+  "updated": "24 December 2026",
   "sections": [
     {
       "title": null,
@@ -304,7 +304,7 @@ export const PRIVACY_POLICY = {
       "blocks": [
         {
           "kind": "paragraph",
-          "text": "OneLedger is not directed to children and is intended for account holders aged 18 or older."
+          "text": "OneLedger is not directed to children and is intended for account holders aged 16 or older."
         }
       ]
     },
