@@ -150,7 +150,7 @@ function accountMovementAt(message: string, brand: string): boolean {
 }
 
 /** Case matters: "I sent", not the I of "I&M". */
-const FIRST_PERSON =
+export const FIRST_PERSON =
   /(?:^|\s)(?:I(?:['’](?:m|ve|ll|d))?|[Mm]y|[Ww]e must|[Tt]hey)\s+[A-Za-z]/;
 
 export function identifyOwner(rawMessage: string): MessageOwner | null {

@@ -8,7 +8,7 @@ const en = {
   /** Stack header titles (src/app/(app)/_layout.tsx) and tab titles. */
   nav: {
     home: "Home", transactions: "Transactions", pay: "Pay", inbox: "Inbox", plan: "Plan", more: "More",
-    transaction: "Transaction", cashFlow: "Cash flow", chooseCategory: "Choose a category",
+    transaction: "Transaction", checkMessage: "Check this message", cashFlow: "Cash flow", chooseCategory: "Choose a category",
     shortcuts: "Automatic Tracking", deleteAccount: "Delete account", appExperience: "App Experience",
     expressFavorites: "Favourite services", accounts: "Financial accounts", growthPreferences: "Goals & preferences", phoneNumbers: "Mobile numbers",
     privacy: "Balances & data", signInSecurity: "Sign-in & security", accountSharing: "Account sharing",
@@ -543,6 +543,34 @@ const en = {
     server: (text: string) => text,
   },
 
+  /** A message OneLedger was not sure about: the red row on Home, and the screen it opens. */
+  check: {
+    rowTitle: "A message to check",
+    rowHint: "Not sure about this one. Tap to check",
+    rowLabel: (who: string | null) => (who ? `Check a message about ${who}` : "Check a message we are not sure about"),
+    question: "Did this happen?",
+    reasons: {
+      unclear_outcome: "The message does not say clearly if the payment went through, so nothing was recorded.",
+      money_returned: "It looks like money came back to you. Nothing was recorded yet.",
+      loan: "It looks like a loan payment. Nothing was recorded yet.",
+      unclear_details: "Part of this message was not clear, so nothing was recorded.",
+      which_wallet: "This fits more than one of your wallets. Choose the right one.",
+    },
+    messageFrom: (when: string) => `Message from ${when}`,
+    checkBalance: "Check your real balance first if you are not sure.",
+    checkBalanceIn: "Check your real balance first. Anyone can write a message that looks like a payment.",
+    chooseDirection: "Choose money in or money out.",
+    chooseWallet: "Choose the account.",
+    yes: "Yes, record it",
+    notCompleted: "It did not go through",
+    notTransaction: "Not a transaction",
+    later: "Decide later",
+    closedTitle: "Nothing to check",
+    closedDetail: "This message was already answered or recorded.",
+    close: "Close",
+    loadFailed: "Couldn't load this message.",
+  },
+
   manual: {
     loadingAccounts: "Loading accounts",
     loadFailed: "Couldn't load your accounts.",
@@ -839,7 +867,7 @@ const FR_REPORT_EXACT: Record<string, string> = {
 const fr: typeof en = {
   nav: {
     home: "Accueil", transactions: "Transactions", pay: "Payer", inbox: "À traiter", plan: "Budget", more: "Plus",
-    transaction: "Transaction", cashFlow: "Trésorerie", chooseCategory: "Choisir une catégorie",
+    checkMessage: "Vérifier ce message", transaction: "Transaction", cashFlow: "Trésorerie", chooseCategory: "Choisir une catégorie",
     shortcuts: "Suivi automatique", deleteAccount: "Supprimer le compte", appExperience: "Expérience de l'app",
     expressFavorites: "Services favoris", accounts: "Comptes financiers", growthPreferences: "Objectifs et préférences", phoneNumbers: "Numéros de mobile",
     privacy: "Soldes et données", signInSecurity: "Connexion et sécurité", accountSharing: "Partage de comptes",
@@ -1381,6 +1409,33 @@ const fr: typeof en = {
       }
       return FR_RULE_EXACT[text] ?? text;
     },
+  },
+
+  check: {
+    rowTitle: "Un message à vérifier",
+    rowHint: "Nous n'en sommes pas sûrs. Touchez pour vérifier",
+    rowLabel: (who) => (who ? `Vérifier un message concernant ${who}` : "Vérifier un message dont nous ne sommes pas sûrs"),
+    question: "Est-ce que cela a eu lieu ?",
+    reasons: {
+      unclear_outcome: "Le message ne dit pas clairement si le paiement est passé. Rien n'a été enregistré.",
+      money_returned: "Il semble que de l'argent vous ait été rendu. Rien n'est encore enregistré.",
+      loan: "Il semble s'agir d'un paiement de prêt. Rien n'est encore enregistré.",
+      unclear_details: "Une partie de ce message n'était pas claire. Rien n'a été enregistré.",
+      which_wallet: "Ce message correspond à plusieurs de vos portefeuilles. Choisissez le bon.",
+    },
+    messageFrom: (when) => `Message du ${when}`,
+    checkBalance: "En cas de doute, vérifiez d'abord votre solde réel.",
+    checkBalanceIn: "Vérifiez d'abord votre solde réel. N'importe qui peut écrire un message qui ressemble à un paiement.",
+    chooseDirection: "Choisissez entrée ou sortie d'argent.",
+    chooseWallet: "Choisissez le compte.",
+    yes: "Oui, l'enregistrer",
+    notCompleted: "Le paiement n'est pas passé",
+    notTransaction: "Ce n'est pas une transaction",
+    later: "Décider plus tard",
+    closedTitle: "Rien à vérifier",
+    closedDetail: "Ce message a déjà reçu une réponse ou a été enregistré.",
+    close: "Fermer",
+    loadFailed: "Impossible de charger ce message.",
   },
 
   manual: {

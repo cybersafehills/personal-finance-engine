@@ -40,6 +40,7 @@ import { getCurrentBalance, getTransactions } from "@/features/transactions/quer
 import { TransactionItem } from "@/features/transactions/TransactionItem";
 import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { MessageCheckRows } from "@/features/message-checks/MessageCheckRows";
 import { useQuery } from "@/hooks/useQuery";
 import { useOffline } from "@/offline/offline-context";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -143,6 +144,7 @@ function ClassicHome() {
       {plansVisible() && session ? <TrialHomeCard userId={session.user.id} spaceId={activeId} /> : null}
       {quickOn ? <QuickTransfer spaceId={activeId} accountId={wallets?.find((w) => w.id === shownWallet?.id)?.id} accountName={wallets?.find((w) => w.id === shownWallet?.id)?.name} /> : null}
       <HomeSection guideId="home-recent" title={text.recentTitle} plain action={<HomeLink label={text.viewAll} onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch:"", category: "", accountId:"", walletName:"", period: "all", reset: String(Date.now()) } })} />}>
+        <MessageCheckRows />
         {recentQuery.error ? <View style={{ gap: 8 }}><Text color="attention">{text.recentFailed}</Text><Button label={msg.common.tryAgain} variant="secondary" onPress={recentQuery.refresh} /></View> : null}
         {recentQuery.loading ? <SkeletonRows testID="home-recent-skeleton" count={3} label={text.loadingTransactions} /> : !recentQuery.data?.recent.length && !recentQuery.error ? <EmptyState illustration={<FoldFigure pose="seated" height={88} />} title={text.noTransactions} description={text.noTransactionsDetail} /> : <View>{recentQuery.data?.recent.slice(0, 3).map((t) => <TransactionItem key={t.id} transaction={t} showDate compact sender={senders.get(t.id)} />)}</View>}
       </HomeSection>

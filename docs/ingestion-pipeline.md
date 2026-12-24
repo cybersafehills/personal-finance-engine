@@ -13,8 +13,8 @@ ledger row logic, factored as **pure dependency-injected** code (like
 It mirrors `ingest-momo/index.ts`'s post-evidence steps exactly:
 
 ```
-read (message-reader/read.ts)           → not certain ⇒ needs_review
-wallet of the message's own provider    → none, or several ⇒ needs_review
+read (message-reader/read.ts)           → not certain ⇒ needs_review (+ a question, if it earns one)
+wallet of the message's own provider    → none, or several ⇒ needs_review (several: a question)
 exact MTN transaction-id dedupe         → hit  ⇒ duplicate_transaction (evidence superseded)
 computeAccountingEffect                 → throw ⇒ accounting_failed
 live account re-check (findActiveAccount)→ gone ⇒ account_unavailable
@@ -61,6 +61,34 @@ is better than a wrong transaction.**
    Space. Banks are also told apart by the wallet's name and account number.
    None, or several: not recorded. MTN messages that reach a bank wallet are no
    longer recorded in it.
+
+### What happens with each message (`triage.ts`)
+
+Exactly one of four things:
+
+| Outcome | When | What the person sees |
+|---|---|---|
+| record | finished, and read with certainty | a transaction |
+| failed | declined, no funds, wrong PIN, over a limit, not completed | a failed entry, or nothing when details are missing. Never money spent |
+| ask | their provider reports their own money, but not everything is certain | a red row on Home |
+| ignore | codes, offers, loan reminders, requests, pending payments, limits, summaries, chats, warnings | nothing |
+
+`ask` covers: failure and success in one message, an unknown outcome, money
+given back, a loan paid into or out of the wallet, a payment with an unclear
+part, and a payment that fits several wallets. The reason a message was unread
+never raises a question by itself. The message must be of the right kind and
+carry the provider's proof: one of reference, balance or own account for money
+out, two for money in. Money in with less stays silent on purpose: a stranger
+can type "you have received 50,000 RWF", and a red row would make it look real.
+
+`open_message_check` then drops the question if the payment is already recorded
+or already asked about, if the message is over three days old, or if five
+questions are open. `message_checks` rows are not financial records: no balance,
+budget, report or export reads them. Only the person whose phone sent the
+message can list or answer them. "Yes" saves the entry through the same path as
+a typed one, in one database transaction with the answer. Every answer takes the
+message out of `needs_review`, so it is never read again. Unanswered questions
+disappear after 14 days.
 
 An Airtel or bank message with no matching wallet is refused by `/capture`
 (`422`) before anything is stored. Such transactions carry `source`

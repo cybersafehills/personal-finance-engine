@@ -35,6 +35,17 @@ export type Reading =
   | { ok: true; transaction: ParsedTransaction }
   | { ok: false; reason: UnreadReason };
 
+/**
+ * Providers close a real alert with advice: "Not you? Call 4455." or "If you did
+ * not make this transaction call 100." It says nothing about the payment.
+ */
+const SAFETY_NOTICE =
+  /(?<=[.!;]\s*)(?:not you\?|if (?:this was )?not (?:done )?(?:by )?you\b|if you did not (?:make|do|authori[sz]e) this\b|(?:please )?(?:never|do not) share your pin\b)[^.!?]*[.!]?\s*$/i;
+
+export function withoutSafetyNotice(rawMessage: string): string {
+  return rawMessage.replace(SAFETY_NOTICE, "").trim();
+}
+
 // ---------------------------------------------------------------- amounts
 
 const CUR = "(?:RWF|FRW|RWFS|RF)";
@@ -213,22 +224,51 @@ export function findMoney(message: string): Money[] | null {
 
 /** Never a finished movement of the person's money, whatever amounts it has. */
 const NOT_A_TRANSACTION =
-  /\b(?:loans?|overdraft|mokash|inguzanyo|pr[eê]t|overdue|due (?:on|date)|repay|otp|one[- ]time|verification code|code de v[ée]rification|do not share|promo(?:tion)?|win|winner|congratulations|f[ée]licitations|jackpot|lottery|bet|offers?|discount|subscribe|eligible|qualif(?:y|ied)|you can now|get up to|up to (?:RWF|FRW)|statement is ready|balance enquiry|your limit|limit for|new limit|beware|fraud(?:sters?)?|never share|never call|claiming|claims?|lying|scam(?:mers?)?|fake|summary|total for|in total|statement for)\b/i;
+  /(?<!\p{L})(?:loans?|overdraft|mokash|inguzanyo|pr[eê]t|overdue|due (?:on|date)|repay|otp|one[- ]time|verification code|code de v[ée]rification|do not share|promo(?:tion)?|win|winner|congratulations|f[ée]licitations|jackpot|lottery|bet|offers?|discount|subscribe|eligible|qualif(?:y|ied)|you can now|get up to|up to (?:RWF|FRW)|statement is ready|balance enquiry|your limit|limit for|new limit|beware|fraud(?:sters?)?|never share|never call|claiming|claims?|lying|scam(?:mers?)?|fake|summary|total for|in total|statement for)(?!\p{L})/iu;
 const UNFINISHED =
-  /\b(?:pending|processing|being processed|in progress|en cours|en attente|awaiting|will be|sera|to be (?:debited|credited|paid)|scheduled|reminder|rappel|requests?|requesting|requested|approve|authori[sz]e|enter (?:your )?pin|confirm (?:the|this|your)|to confirm|to complete|please pay|invoice|if you did|initiated)\b/i;
-const REVERSAL =
-  /\b(?:put back|given back|sent back|revers(?:ed|al)|refund(?:ed)?|rembours[ée]e?|cancell?ed|annul[ée]e?|chargeback|returned)\b/i;
-const FAILED =
-  /\b(?:failed|unsuccessful|not (?:been )?(?:successful|completed|processed)|declined|rejected|insufficient|could not|[ée]chou[ée]e?|[ée]chec|refus[ée]e?|ntibyakunze|byanze)\b/i;
-const DONE =
+  /(?<!\p{L})(?:pending|processing|being processed|in progress|en cours|en attente|awaiting|will be|sera|to be (?:debited|credited|paid)|scheduled|reminder|rappel|requests?|requesting|requested|approve|authori[sz]e|enter (?:your )?pin|confirm (?:the|this|your)|to confirm|to complete|please pay|invoice|if you did|initiated)(?!\p{L})/iu;
+export const REVERSAL =
+  /(?<!\p{L})(?:put back|given back|sent back|revers(?:ed|al)|refund(?:ed)?|rembours[ée]e?|cancell?ed|annul[ée]e?|chargeback|returned)(?!\p{L})/iu;
+// \p{L} instead of \b: \b does not count "é" as a letter, so "refusé." would
+// never match.
+export const FAILED =
+  /(?<!\p{L})(?:failed|unsuccessful|not (?:been )?(?:successful|completed|processed|sent|paid)|did(?: not|n't) go through|declined|denied|rejected|insufficient|could(?: not|n't)|[ée]chou[ée]e?|[ée]chec|refus[ée]e?|n'a pas abouti|ntibyakunze|ntabwo byakunze|byanze|expired|expir[ée]e?|erron[ée]e?|insuffisante?s?|incorrecte?|n'(?:a|est) pas|adahagije|ntabwo)(?!\p{L})/iu;
+/** The provider itself does not know whether the money moved. */
+export const OUTCOME_UNKNOWN =
+  /(?<!\p{L})(?:(?:outcome|status|result) (?:is )?(?:not known|unknown|unclear)|check your balance before|(?:could not|unable to) (?:be )?confirm(?:ed)?|may have been (?:deducted|debited|charged)|no response (?:was )?received|r[ée]sultat (?:inconnu|n'est pas connu)|peut-[êe]tre [ée]t[ée]|ntitwashoboye kumenya)(?!\p{L})/iu;
+
+const UNSAID =
+  /(?<!\p{L})(?:no|not|nothing|nta|never|cannot|unable|could|if|may|will|to be|aucune?|pas|n'a|n'est|n'a pas|si|sera|ntabwo|kuko)(?!\p{L})[^.;,]{0,45}|n't\b[^.;,]{0,45}/giu;
+const HAPPENED =
+  /(?<!\p{L})(?:completed|successful(?:ly)?|debited|deducted|you(?: have)? (?:sent|paid)|r[ée]ussie?|effectu[ée]e?|d[ée]bit[ée]e?|wohereje|wishyuye|after debit|yavuye kuri konti)(?!\p{L})/iu;
+const GIVEN_BACK = /\bback\b|revers|refund|rembours|return/i;
+
+/**
+ * "FAILED" next to "your account was debited". Not a failure and not a
+ * payment: only the person can say. "Was not debited" and "if it was debited"
+ * do not count, nor does a failure whose money was given back.
+ */
+export function contradictsItself(text: string): boolean {
+  return (FAILED.test(text) || NEGATED_VERB.test(text)) &&
+    HAPPENED.test(text.replace(UNSAID, " ")) && !GIVEN_BACK.test(text);
+}
+
+/**
+ * Kinyarwanda says "not" inside the verb: nticyakunze, ntiyoherejwe. Surnames
+ * start the same way (Ntirenganya), so case matters: a verb is in small letters
+ * or opens a sentence.
+ */
+const NEGATED_VERB = /(?<!\p{L})nti\p{Ll}+|(?:^|[.!]\s+)Nti\p{Ll}+/u;
+
+export const DONE =
   /(?<!\p{L})(?:complete|done|debit|credit|dr|cr|charged|deducted|moved|used for|deposit|yakiriye|successful(?:ly)?|completed|confirmed|sent|paid|received|transferred|debited|credited|withdrawn|withdrew|deposited|purchased|bought|r[ée]ussie?|effectu[ée]e?|re[çc]u|envoy[ée]e?|pay[ée]e?|retir[ée]e?|d[ée]bit[ée]e?|cr[ée]dit[ée]e?|wohereje|wakiriye|wishyuye|wabikuje|wabikije|byagenze neza)(?!\p{L})/iu;
 
 const ANY_AMOUNT = /\b(?:RWF|FRW|RF)\s?[:.]?\s?\d|\d\s?(?:RWF|FRW|RF)\b/gi;
 /** Someone quoting a message, as fraud warnings do. */
-const QUOTED_AMOUNT =
+export const QUOTED_AMOUNT =
   /(?<!\w)["“”'‘«][^"“”'’»]{0,80}(?:(?:RWF|FRW|RF)\s?\d|\d\s?(?:RWF|FRW|RF)\b)[^"“”'’»]{0,80}["“”'’»](?!\w)/i;
 const UNPLACED_FEE =
-  /\b(?:and|plus|incl(?:uding|\.)?|et|dont)\s+(?:(?:RWF|FRW|RF)\s?)?\d[\d,.]*\s?(?:(?:RWF|FRW|RF)\s)?(?:\w+\s)?(?:fees?|charges?|frais|commission|tax)\b|\b(?:incl(?:uding|\.|usive of)?|dont)\s+(?:\w+\s)?(?:fees?|charges?|frais|tax)\b/i;
+  /\b(?:and|plus|incl(?:uding|\.)?|et|dont)\s+(?:(?:RWF|FRW|RF)\s?)?\d[\d,.]*\s?(?:(?:RWF|FRW|RF)\s)?(?:\w+\s)?(?:fees?|charges?|frais|commission|tax)\b|\b(?:incl(?:uding|\.|usive of)?|dont)\s+(?:\w+\s)?(?:fees?|charges?|frais|tax)\b|\b(?:incl(?:uding|usive of)?\.?|dont)\s[^.]{0,40}\b(?:fees?|charges?|frais|tax|vat|tva|commission)\b/i;
 
 // --------------------------------------------------------------- direction
 
@@ -320,7 +360,10 @@ function plainDirection(text: string): "in" | "out" | null {
 
 /** Something went wrong or did not happen, in words we do not know well. */
 const DOUBT =
-  /\b(?:refused|not|error|bounced|dropped|stopped|unchanged|nothing|sorry|wrong|tried to|unable|blocked|on hold|cannot|can't|couldn't|didn't|wasn't|ntibya\w*|nta(?!\s+kiguzi)|n'a pas|pas [ée]t[ée])\b/i;
+  /(?<!\p{L})(?:refused|not|error|bounced|dropped|stopped|unchanged|nothing|sorry|wrong|tried to|unable|blocked|on hold|cannot|can't|couldn't|didn't|wasn't|ntibya\w*|nta(?!\s+kiguzi)|n'a pas|pas [ée]t[ée]|inconnue?|unknown|timed out|time ?out|d[ée]lai|if your|si votre|yanze|yanzwe)(?!\p{L})/iu;
+
+export const inDoubt = (text: string): boolean =>
+  DOUBT.test(text) || NEGATED_VERB.test(text);
 
 function directionOf(text: string): "in" | "out" | null {
   if (OTHER_SIDE.test(text)) return null;
@@ -667,6 +710,42 @@ export function ownAccountDigits(message: string): string | null {
     )?.[1] ?? null;
 }
 
+/** What could be made out, to help a person who is asked about the message. Never recorded as is. */
+export type Hints = {
+  amount: number | null;
+  direction: "in" | "out" | null;
+  counterparty: string | null;
+  occurredAt: string | null;
+  /** Details only the provider would give. */
+  hasReference: boolean;
+  hasBalance: boolean;
+  hasOwnAccount: boolean;
+};
+
+export function hintsOf(rawMessage: string, receivedAt: string | null): Hints {
+  const message = withoutSenderNote(
+    withoutSafetyNotice(rawMessage).replace(/\s+/g, " ").trim(),
+  );
+  const money = findMoney(message) ?? [];
+  const moved = money.filter((m) => m.role === "principal" || m.role === "none")
+    .map((m) => m.value);
+  const amount = new Set(moved).size === 1 && Number.isInteger(moved[0]) &&
+      moved[0] > 0
+    ? moved[0]
+    : null;
+  const direction = directionOf(message) ?? plainDirection(message);
+  const when = findDate(message, receivedAt);
+  return {
+    amount,
+    direction,
+    counterparty: direction ? findCounterparty(message, direction).name : null,
+    occurredAt: when && when !== "unclear" ? when.at : null,
+    hasReference: findReference(message).any !== null,
+    hasBalance: money.some((m) => m.role === "balance"),
+    hasOwnAccount: ownAccountDigits(message) !== null,
+  };
+}
+
 // ------------------------------------------------------------------ reading
 
 export function readByFields(
@@ -676,7 +755,8 @@ export function readByFields(
 ): Reading {
   const unread = (reason: UnreadReason): Reading => ({ ok: false, reason });
   const message = withoutSenderNote(
-    rawMessage.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim(),
+    withoutSafetyNotice(rawMessage).replace(/\u00a0/g, " ").replace(/\s+/g, " ")
+      .trim(),
   );
 
   // Every amount must be explained. When the person paid, an amount cut out with
@@ -695,6 +775,9 @@ export function readByFields(
   if (REVERSAL.test(message)) return unread("reversal");
   if (UNFINISHED.test(message)) return unread("unfinished");
   const failed = FAILED.test(message);
+  if (OUTCOME_UNKNOWN.test(message) || contradictsItself(message)) {
+    return unread("unclear_status");
+  }
   if (failed && /(?<!un|not )\bsuccessful(?:ly)?\b/i.test(message)) {
     return unread("unclear_status");
   }
@@ -719,7 +802,7 @@ export function readByFields(
   // movement left. Any sign of trouble that is not a plain failure stops us.
   const hasBalance = money.some((m) => m.role === "balance");
   if (
-    !failed && (DOUBT.test(message) || (!DONE.test(message) && !hasBalance))
+    !failed && (inDoubt(message) || (!DONE.test(message) && !hasBalance))
   ) {
     return unread("unclear_status");
   }

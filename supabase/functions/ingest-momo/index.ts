@@ -7,6 +7,8 @@ import {
 } from "../_shared/message-reader/fields.ts";
 import { identifyOwner } from "../_shared/message-reader/identity.ts";
 import { findWalletFor } from "../_shared/message-reader/wallet-lookup.ts";
+import { questionFor, whichWallet } from "../_shared/message-reader/triage.ts";
+import { openQuestion } from "../_shared/message-reader/open-question.ts";
 import { type Keyring, parseKeyring } from "../_shared/sensitive-crypto.ts";
 import { storeUtilityToken } from "./sensitive-store.ts";
 import {
@@ -532,7 +534,10 @@ Deno.serve(withBodyDrained(async (req: Request) => {
       messageOwner,
       ownAccountDigits(rawMessage),
     );
-    if (!wallet.ok && messageOwner.provider !== "mtn_momo") {
+    if (
+      !wallet.ok && messageOwner.provider !== "mtn_momo" &&
+      wallet.reason !== "SEVERAL_MATCHING_WALLETS"
+    ) {
       return jsonResponse(
         { ok: false, error: wallet.reason.toLowerCase() },
         422,
@@ -799,6 +804,13 @@ Deno.serve(withBodyDrained(async (req: Request) => {
           processing_status: "needs_review",
         })
         .eq("id", momoMessageId);
+
+      const question = !reading.ok
+        ? questionFor(rawMessage, reading, deviceReceivedAt)
+        : code === "SEVERAL_MATCHING_WALLETS"
+        ? whichWallet(reading)
+        : null;
+      if (question) await openQuestion(supabase, momoMessageId, question);
 
       if (rawFinancialEventId) {
         await supabase
