@@ -9,7 +9,7 @@ import { LegalPage, LegalSection, legalList, legalBody, legalLink, PrivacyEmail 
 // source of truth for the wording; docs/policy-compliance/ maps it to the
 // store forms. Change what is collected => change this text in the same PR.
 
-export const PRIVACY_LAST_UPDATED = "22 December 2026";
+export const PRIVACY_LAST_UPDATED = "24 December 2026";
 
 export function PrivacyPolicy() {
   return (
@@ -347,7 +347,7 @@ export function PrivacyPolicy() {
       <LegalSection title="Children">
         <p className={legalBody}>
           OneLedger is not directed to children and is intended for account
-          holders aged 18 or older.
+          holders aged 16 or older.
         </p>
       </LegalSection>
 
