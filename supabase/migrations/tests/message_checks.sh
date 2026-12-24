@@ -66,6 +66,22 @@ mc_check "'it did not go through' records nothing" "$(mc_txns)" "0,0"
 mc_check "and closes the message for good" "$(mc_state "$MC_K")" "not_completed,rejected,false"
 mc_check "and it is no longer shown" "$(mc_count "$MC_U")" "0"
 
+# The message is read after all, by a later rule: the question must not add it twice.
+mc_space
+MC_M="$(mc_message)"; MC_K="$(mc_open "$MC_M" null)"
+mc_check "a question without an amount is shown" "$(mc_count "$MC_U")" "1"
+mc_sql "update public.momo_messages set processing_status = 'processed' where id = '$MC_M';" >/dev/null
+mc_check "a message read later is no longer asked about" "$(mc_count "$MC_U")" "0"
+case "$(mc_record "$MC_U" "$MC_K" "$(mc_sql "select gen_random_uuid();")" "$(mc_sql "select gen_random_uuid();")")" in
+  *already_answered*) pass "Message checks: a message read later cannot be recorded again" ;;
+  *) fail "Message checks: a message read later was recorded again" ;;
+esac
+case "$(mc_as "$MC_U" "select public.dismiss_message_check('$MC_K', 'not_transaction');")" in
+  *already_answered*) pass "Message checks: a message read later cannot be dismissed" ;;
+  *) fail "Message checks: a message read later was dismissed" ;;
+esac
+mc_check "and nothing was added" "$(mc_txns)" "0,0"
+
 # False alarms.
 mc_space
 mc_as "$MC_U" "select public.create_manual_transaction('$MC_ACC', 'other', 'out', 5000, 100, now(), 'Jane', null);" >/dev/null

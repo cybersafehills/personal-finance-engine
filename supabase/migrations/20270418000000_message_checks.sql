@@ -165,6 +165,8 @@ as $$
     and k.owner_user_id = auth.uid()
     and public.is_workspace_member(p_workspace_id, 'owner')
     and k.status = 'open'
+    -- Read after all (a later rule, or a second look): it is in the ledger now.
+    and m.processing_status = 'needs_review'
     and k.created_at > now() - interval '14 days'
     and not public.message_check_is_recorded(k.workspace_id, k.amount_rwf, k.direction, k.reason, k.occurred_at)
   order by k.occurred_at desc
@@ -194,6 +196,10 @@ begin
   end if;
   if v_check.status = p_answer then return; end if;
   if v_check.status <> 'open' then raise exception 'already_answered'; end if;
+  -- Locked, so the reader cannot record the same message at the same moment.
+  perform 1 from public.momo_messages
+  where id = v_check.momo_message_id and processing_status = 'needs_review' for update;
+  if not found then raise exception 'already_answered'; end if;
   update public.message_checks set status = p_answer, answered_at = now() where id = p_id;
   -- Not 'needs_review' any more, so the reader never takes it up again.
   update public.momo_messages set processing_status = 'rejected' where id = v_check.momo_message_id;
@@ -234,6 +240,10 @@ begin
     return p_transaction_id;
   end if;
   if v_check.status <> 'open' then raise exception 'already_answered'; end if;
+  -- Locked, so the reader cannot record the same message at the same moment.
+  perform 1 from public.momo_messages
+  where id = v_check.momo_message_id and processing_status = 'needs_review' for update;
+  if not found then raise exception 'already_answered'; end if;
   if not exists (
     select 1 from public.accounts where id = p_account_id and workspace_id = v_check.workspace_id
   ) then raise exception 'not_found_or_forbidden'; end if;

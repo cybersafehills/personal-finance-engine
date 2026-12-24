@@ -436,3 +436,21 @@ Deno.test("pipeline: a question that cannot be saved does not lose the message",
   );
   assertEquals(res.status, "needs_review");
 });
+
+Deno.test("pipeline: a payment nobody signed is asked about, never recorded", async () => {
+  const { deps, calls } = fakeDeps();
+  const res = await normalizeInboundMessage(
+    {
+      rawMessage:
+        "5,000 RWF has been successfully sent to JANE DOE 2507*****111 . Ref. X1 77120045 on 01 Dec 2026 at 10:00",
+      deviceReceivedAt: "2026-12-01T10:01:00+02:00",
+      providerKey: "unsigned_sms",
+    },
+    ROUTE,
+    REFS,
+    deps,
+  );
+  assertEquals(res.status, "needs_review");
+  assertEquals(calls.inserted, null);
+  assertEquals(calls.questions, [["mm-1", "unclear_details"]]);
+});
