@@ -24,7 +24,7 @@ You can add an Apple Shortcut that sends the text of your mobile money messages 
 ABOUT PAID PLANS
 Paid plans are optional auto-renewing subscriptions, monthly or yearly, billed to your Apple Account. They renew until you cancel, at least 24 hours before the end of the period, in your Apple Account settings. The price is shown in the app before you subscribe. Each plan covers one Space.
 
-You need an account to use OneLedger. OneLedger is for people aged 18 or older.
+You need an account to use OneLedger. OneLedger is for people aged 16 or older.
 
 Terms of Use: https://app.oneledger.me/legal/terms
 Privacy Policy: https://app.oneledger.me/legal/privacy

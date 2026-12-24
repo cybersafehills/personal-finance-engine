@@ -24,7 +24,7 @@ Vous pouvez ajouter un raccourci Apple qui envoie le texte de vos messages de mo
 LES FORMULES PAYANTES
 Les formules payantes sont des abonnements facultatifs à renouvellement automatique, au mois ou à l’année, facturés sur votre compte Apple. Ils se renouvellent jusqu’à leur annulation, au moins 24 heures avant la fin de la période, dans les réglages de votre compte Apple. Le prix est affiché dans l’application avant l’abonnement. Chaque formule couvre un seul Espace.
 
-Un compte est nécessaire pour utiliser OneLedger. OneLedger s’adresse aux personnes de 18 ans ou plus.
+Un compte est nécessaire pour utiliser OneLedger. OneLedger s’adresse aux personnes de 16 ans ou plus.
 
 Conditions d’utilisation : https://app.oneledger.me/legal/terms
 Politique de confidentialité : https://app.oneledger.me/legal/privacy
