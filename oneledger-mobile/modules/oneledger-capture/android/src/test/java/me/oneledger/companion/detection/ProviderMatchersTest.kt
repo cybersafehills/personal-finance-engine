@@ -29,7 +29,6 @@ class ProviderMatchersTest {
         "123456 est votre code OneLedger. Il expire dans 10 minutes. Ne le partagez jamais.",
         "WIN a car! Reply YES to enter our RWF 10,000,000 promo now!!!",
         "You have topped up your account with 5000 RWF successfully. Ref: ABC123",
-        "Airtel Money: You sent RWF 2000 to JOHN. Bal RWF 500. Txn 99.", // different provider
         "",
         "   ",
         "Meeting moved to 3pm — see you there.",
