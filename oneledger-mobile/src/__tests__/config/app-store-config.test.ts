@@ -132,12 +132,13 @@ describe("privacy manifest", () => {
     expect(read("package.json").expo.autolinking.ios.buildFromSource).toContain("expo-image-manipulator");
   });
 
-  it("declares the published App Privacy answers (15 December 2026), plus the optional gender question", () => {
+  it("declares the published App Privacy answers (15 December 2026), plus gender and notes typed by the person", () => {
     // Change this list only together with App Store Connect and the privacy policy.
-    // OtherDataTypes is gender (build 4): App Store Connect needs it before this build is submitted.
+    // OtherDataTypes is gender; OtherUserContent is notes on a transaction and uploaded bills.
+    // App Store Connect needs both before the next build is submitted.
     const rows = app.ios.privacyManifests.NSPrivacyCollectedDataTypes as Record<string, unknown>[];
     expect(rows.map((r) => String(r.NSPrivacyCollectedDataType).replace("NSPrivacyCollectedDataType", "")).sort()).toEqual([
-      "Contacts", "CustomerSupport", "DeviceID", "EmailAddress", "EmailsOrTextMessages", "Name", "OtherDataTypes", "OtherFinancialInfo",
+      "Contacts", "CustomerSupport", "DeviceID", "EmailAddress", "EmailsOrTextMessages", "Name", "OtherDataTypes", "OtherFinancialInfo", "OtherUserContent",
       "PaymentInfo", "PhoneNumber", "PhotosorVideos", "ProductInteraction", "PurchaseHistory", "UserID",
     ]);
     for (const row of rows) {
