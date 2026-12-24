@@ -44,7 +44,7 @@ describe("Buy airtime", () => {
     await pay();
     await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith("tel:*182%23"));
     expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ paymentType: "buy_airtime", amountMinor: 500, recipientMsisdn: undefined, sourceAccountId: "acct-1" }));
-    expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay/[id]", params: { id: "intent-1" } });
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith("/"));
   });
 
   it("reads a pasted 5.000 as 5,000 and never turns 12.50 into 1,250", async () => {

@@ -79,6 +79,44 @@ export function parseMomoMessage(
   }
 
   // =========================================================
+  // 2b. MONEY RECEIVED, newer wording (seen since November 2026)
+  //
+  // Example:
+  // You have received 7500 RWF from NAME (*********901) on your mobile money
+  // account at 2026-12-18 10:37:10. Message from sender: ... Your new
+  // balance:7675 RWF. Financial Transaction Id: 29945559123.
+  //
+  // The number in brackets is often left out. The sender writes the message
+  // part, so the balance and id are read only from the last "Your new
+  // balance", which MTN adds after it.
+  // =========================================================
+
+  const receivedOnAccount = message.match(
+    /You have received\s+([\d,]+)\s+RWF\s+from\s+(.+?)\s*(?:\(([^)]*)\)\s*)?on your mobile money account at\s+(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})/i,
+  );
+
+  if (receivedOnAccount) {
+    const closing = message.match(
+      /.*Your new balance\s*:\s*([\d,]+)\s*RWF\.?(?:\s*Financial Transaction Id\s*:\s*(\d+))?/i,
+    );
+    return {
+      external_transaction_id: closing?.[2] ?? null,
+      transaction_type: "money_received",
+      direction: "in",
+      status: "success",
+      amount_rwf: parseNumber(receivedOnAccount[1]) ?? 0,
+      fee_rwf: 0,
+      balance_after_rwf: parseNumber(closing?.[1]),
+      counterparty_name: receivedOnAccount[2].trim(),
+      counterparty_reference: receivedOnAccount[3]?.trim() || null,
+      occurred_at: parseOccurredAt(receivedOnAccount[4], receivedOnAccount[5]),
+      metadata: {
+        parser_pattern: "money_received_on_account",
+      },
+    };
+  }
+
+  // =========================================================
   // 3. SEND MONEY
   // =========================================================
 
@@ -100,6 +138,51 @@ export function parseMomoMessage(
       occurred_at: parseOccurredAt(transferred[4], transferred[5]),
       metadata: {
         parser_pattern: "send_money",
+      },
+    };
+  }
+
+  // =========================================================
+  // 3b. PAYMENT TO ANOTHER NETWORK OR A BANK
+  //
+  // Example:
+  // TransactionId: 29945559124 Your payment of 5000 RWF to NAME at Airtel with
+  // token and ET Id: SUCCESSFUL at 2026-12-18T10:37:10.123+02:00.Fee: 100 RWF,
+  // Additional Fee: 20 RWF for SMS and USSD. Balance 2555 RWF.
+  //
+  // The same wording reports a payment that did NOT go through (FAILED), which
+  // must never count as money spent. The additional fee is charged on top.
+  // =========================================================
+
+  const otherNetwork = message.match(
+    /TransactionId\s*:\s*(\d+)\s+Your payment of\s+([\d,]+)\s+RWF\s+to\s+(.+?)\s+with token and ET Id\s*:\s*(SUCCESSFUL|FAILED)\s+at\s+(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(?:\.\d+)?([+-]\d{2}:\d{2}|Z)?/i,
+  );
+
+  if (otherNetwork) {
+    const failedPayment = otherNetwork[4].toUpperCase() === "FAILED";
+    const additionalFee = parseNumber(
+      message.match(/Additional Fee\s*:\s*([\d,]+)\s*RWF/i)?.[1],
+    ) ?? 0;
+    // "NAME at Airtel", "NAME at EQUITY BANK", or only a name.
+    const [, name, institution] =
+      otherNetwork[3].match(/^(.+)\s+at\s+(.+)$/i) ??
+        [null, otherNetwork[3], null];
+    return {
+      external_transaction_id: otherNetwork[1],
+      transaction_type: "send_money",
+      direction: "out",
+      status: failedPayment ? "failed" : "success",
+      amount_rwf: parseNumber(otherNetwork[2]) ?? 0,
+      fee_rwf: failedPayment ? 0 : extractFee(message) + additionalFee,
+      balance_after_rwf: extractBalance(message),
+      counterparty_name: name.trim(),
+      counterparty_reference: null,
+      occurred_at: otherNetwork[7]
+        ? `${otherNetwork[5]}T${otherNetwork[6]}${otherNetwork[7]}`
+        : parseOccurredAt(otherNetwork[5], otherNetwork[6]),
+      metadata: {
+        parser_pattern: "other_network_payment",
+        ...(institution ? { institution: institution.trim() } : {}),
       },
     };
   }

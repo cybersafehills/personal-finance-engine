@@ -24,6 +24,7 @@ import { useSession } from "@/features/auth/SessionProvider";
 import { HeroBalance, TodayStats, Spending, WalletPanel, HomeSection, HomeLink } from "@/features/home/HomeCards";
 import { BudgetRing } from "@/features/home/BudgetRing";
 import { QuickTransfer } from "@/features/home/QuickTransfer";
+import { PaymentUpdateCard } from "@/features/pay/PaymentUpdateCard";
 import { PhoneAlertsCard } from "@/features/push/PhoneAlertsCard";
 import { ReportBanner } from "@/features/home/ReportBanner";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
@@ -128,6 +129,7 @@ function ClassicHome() {
     <GuideScrollView testID="home-content-scroll" style={{flex:1}} onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={[styles.content, { paddingBottom: 24 + dock }]} refreshControl={<RefreshControl refreshing={balanceQuery.refreshing || walletsQuery.refreshing || recentQuery.refreshing || analytics.refreshing} onRefresh={() => void refresh()} tintColor={colors.accent} />}>
       <RecordingCard tutorial={recording} gutter={PAGE_GUTTER} />
       <SignInGreeting />
+      <PaymentUpdateCard />
       {offline.status.kind === "offline" ? <Text variant="caption" color="attention">{text.offline}</Text> : null}
       {walletsQuery.error && wallets ? <Text variant="caption" color="attention">{text.staleWallets}</Text> : null}
       {analytics.error && analytics.data ? <Text variant="caption" color="attention">{text.staleAnalytics}</Text> : null}

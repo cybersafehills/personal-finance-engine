@@ -14,6 +14,7 @@ import { FoldFigure } from "@/components/brand/FoldFigure";
 import { RecordingCard } from "@/features/guides/tutorial/RecordingCard";
 import { useRecordingTutorial } from "@/features/guides/tutorial/useRecordingTutorial";
 import { HomeLink, HomeSection } from "@/features/home/HomeCards";
+import { PaymentUpdateCard } from "@/features/pay/PaymentUpdateCard";
 import { PhoneAlertsCard } from "@/features/push/PhoneAlertsCard";
 import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
@@ -143,6 +144,7 @@ export function MinimalPay() {
       {/* No search or Scan here: the orange Pay button opens both, one tap away. Home is for paying again.
           Sections stand apart with room between them: Minimal is about space, not density. */}
       <View style={styles.page}>
+          <PaymentUpdateCard />
           {!recording.first ? <PhoneAlertsCard /> : null}
           {/* Request money lives under More (Payments); Home is for paying. */}
           {!assistedOn ? (

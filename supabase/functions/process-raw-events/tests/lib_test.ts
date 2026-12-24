@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   authorizeProcessorRequest,
+  canReadAgain,
   decideParseStatus,
   secretsEqual,
 } from "../lib.ts";
@@ -94,4 +95,12 @@ Deno.test("decideParseStatus: db_error retries until the attempt cap, then fails
     parseStatus: "failed",
     bucket: "failed",
   });
+});
+
+Deno.test("only a message still waiting for review, with no transaction, is read again", () => {
+  assertEquals(canReadAgain("needs_review", null), true);
+  assertEquals(canReadAgain("needs_review", "txn-1"), false);
+  assertEquals(canReadAgain("processing", null), false);
+  assertEquals(canReadAgain("processed", null), false);
+  assertEquals(canReadAgain(undefined, null), false);
 });

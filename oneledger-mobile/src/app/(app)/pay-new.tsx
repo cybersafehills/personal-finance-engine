@@ -28,8 +28,8 @@ import { SaveOnStatusRow } from "@/features/save-on/SaveOnStatusRow";
 import { SaveOnBanner, SaveOnSheet } from "@/features/save-on/SaveOnSheet";
 import type { SaveOnOffer, SingleTransferFee } from "@/features/save-on/types";
 import { handOffPayment } from "@/features/pay/hand-off";
+import { useFinishAtHome } from "@/features/pay/payment-update";
 import type { AfterFee } from "@/features/pay/paying-balance";
-import type { PayIntent } from "@/features/pay/types";
 import { Button, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { MAX_FONT_SCALE, fonts } from "@/theme/typography";
@@ -113,6 +113,7 @@ export default function PayNew() {
   });
   const [tracker] = useState(createKeyTracker);
   const inFlight = useRef(false);
+  const finishAtHome = useFinishAtHome();
   const [recipientText, setRecipientText] = useState(() => posterPrefill(params).merchantCode);
   const [name, setName] = useState(() => posterPrefill(params).name);
   const [amountText, setAmountText] = useState("");
@@ -469,9 +470,11 @@ export default function PayNew() {
       });
       if (!result.ok) return setMessage(serverText(result.message));
       await draft.clear();
-      const unrecorded = fromLink ? false : await handOffPayment(result.intent);
+      const handOff = fromLink ? "not_opened" : await handOffPayment(result.intent);
       const contactNote = await keepContact(recipient);
-      router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(unrecorded ? { dialed: "1" } : {}), ...(contactNote ? { contactNote } : {}) } });
+      // Nothing left to do or to be told here: Home follows it.
+      if (handOff === "opened" && !contactNote) return finishAtHome(result.intent.id);
+      router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(handOff === "unrecorded" ? { dialed: "1" } : {}), ...(contactNote ? { contactNote } : {}) } });
     } catch {
       setMessage(m.again.prepareFailed);
     } finally {
@@ -529,12 +532,10 @@ export default function PayNew() {
     }
     try {
       await Linking.openURL(ekashCode.telHref);
-      // Sending again takes entering the amount again; the code stays available to share.
-      setDialled({ code: ekashCode.display, receiver: recipientText });
-      setAmountText("");
-      setSeenCode(null);
-      setActive("amount");
-      setMessage(m.newPayment.openingEkash);
+      // Home says what happens next. Sending again takes entering the payment again.
+      // Failing to forget the draft must not read as "the dialer didn't open".
+      await draft.clear().catch(() => undefined);
+      finishAtHome(null);
     } catch {
       setDialled({ code: ekashCode.display, receiver: recipientText });
       setMessage(m.newPayment.ekashDialFailed);
@@ -550,7 +551,7 @@ export default function PayNew() {
     setMessage(null);
     try {
       await Linking.openURL(telHrefForCode(ussd.code));
-      setMessage(m.newPayment.openingCode);
+      finishAtHome(null);
     } catch {
       setMessage(m.newPayment.codeDialFailed);
     }

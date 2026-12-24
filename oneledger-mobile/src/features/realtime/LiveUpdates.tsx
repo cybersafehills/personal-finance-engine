@@ -18,7 +18,7 @@ import { startLiveUpdates } from "./live-updates";
 export function LiveUpdates() {
   const { session } = useSession();
   const { activeId } = useActiveSpace();
-  const { syncNow } = useOffline();
+  const { syncAfterChange } = useOffline();
   // A phone drops its connection while the app is in the background, so a
   // new one is opened every time the app comes back.
   const [foregrounds, setForegrounds] = useState(0);
@@ -39,10 +39,10 @@ export function LiveUpdates() {
       onChange: () => {
         // Pull the change into the on-device copy, then tell every screen. The
         // second step also covers builds where that copy is unavailable.
-        void syncNow().catch(() => undefined).finally(notifyDataChanged);
+        void syncAfterChange().catch(() => undefined).finally(notifyDataChanged);
       },
     });
-  }, [signedIn, activeId, syncNow, foregrounds]);
+  }, [signedIn, activeId, syncAfterChange, foregrounds]);
 
   return null;
 }

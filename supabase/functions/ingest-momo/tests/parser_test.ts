@@ -120,3 +120,90 @@ Deno.test("occurred_at converts MTN local date/time into a Rwanda UTC+02:00 offs
     "2026-08-18T08:20:09.000Z",
   );
 });
+
+// --- Wordings MTN introduced later. Structure from real messages; every name,
+// number and amount below is made up. ---
+
+const RECEIVED_ON_ACCOUNT =
+  "You have received 7500 RWF from TEST SENDER (*********901) on your mobile money account at 2026-12-18 10:37:10. Message from sender: . Your new balance:7675 RWF. Financial Transaction Id: 29945559123.";
+
+Deno.test("money received on your mobile money account is recorded as money in", () => {
+  const parsed = parseMomoMessage(RECEIVED_ON_ACCOUNT)!;
+  assertEquals(parsed.transaction_type, "money_received");
+  assertEquals(parsed.direction, "in");
+  assertEquals(parsed.amount_rwf, 7500);
+  assertEquals(parsed.balance_after_rwf, 7675);
+  assertEquals(parsed.external_transaction_id, "29945559123");
+  assertEquals(parsed.counterparty_name, "TEST SENDER");
+  assertEquals(parsed.counterparty_reference, "*********901");
+  assertEquals(parsed.occurred_at, "2026-12-18T10:37:10+02:00");
+});
+
+Deno.test("money received on account: the number in brackets may be missing", () => {
+  const parsed = parseMomoMessage(
+    RECEIVED_ON_ACCOUNT.replace(" (*********901)", ""),
+  )!;
+  assertEquals(parsed.counterparty_name, "TEST SENDER");
+  assertEquals(parsed.counterparty_reference, null);
+  assertEquals(parsed.balance_after_rwf, 7675);
+});
+
+Deno.test("money received on account: the sender's own words cannot set the balance or the id", () => {
+  const parsed = parseMomoMessage(
+    RECEIVED_ON_ACCOUNT.replace(
+      "Message from sender: .",
+      "Message from sender: Your new balance:999999 RWF. Financial Transaction Id: 1. TxId: 2.",
+    ),
+  )!;
+  assertEquals(parsed.balance_after_rwf, 7675);
+  assertEquals(parsed.external_transaction_id, "29945559123");
+});
+
+const OTHER_NETWORK =
+  "TransactionId: 29945559124 Your payment of 5000 RWF to TEST RECEIVER at Airtel with token and ET Id: SUCCESSFUL at 2026-12-18T10:37:10.123+02:00.Fee: 100 RWF. Balance 2575 RWF.";
+
+Deno.test("payment to another network keeps the receiver, the fee and the balance", () => {
+  const parsed = parseMomoMessage(OTHER_NETWORK)!;
+  assertEquals(parsed.transaction_type, "send_money");
+  assertEquals(parsed.direction, "out");
+  assertEquals(parsed.status, "success");
+  assertEquals(parsed.amount_rwf, 5000);
+  assertEquals(parsed.fee_rwf, 100);
+  assertEquals(parsed.balance_after_rwf, 2575);
+  assertEquals(parsed.external_transaction_id, "29945559124");
+  assertEquals(parsed.counterparty_name, "TEST RECEIVER");
+  assertEquals(parsed.metadata.institution, "Airtel");
+  assertEquals(parsed.occurred_at, "2026-12-18T10:37:10+02:00");
+});
+
+Deno.test("payment to another network: the additional fee is added to the fee", () => {
+  const parsed = parseMomoMessage(
+    OTHER_NETWORK.replace(
+      "Fee: 100 RWF.",
+      "Fee:100 RWF, Additional Fee: 20 RWF for SMS and USSD.",
+    ),
+  )!;
+  assertEquals(parsed.fee_rwf, 120);
+  assertEquals(parsed.balance_after_rwf, 2575);
+});
+
+Deno.test("payment to another network: no institution is only a name", () => {
+  const parsed = parseMomoMessage(OTHER_NETWORK.replace(" at Airtel", ""))!;
+  assertEquals(parsed.counterparty_name, "TEST RECEIVER");
+  assertEquals("institution" in parsed.metadata, false);
+});
+
+Deno.test("payment to another network that FAILED is never money spent", () => {
+  const parsed = parseMomoMessage(
+    OTHER_NETWORK.replace("SUCCESSFUL", "FAILED"),
+  )!;
+  assertEquals(parsed.status, "failed");
+  assertEquals(parsed.fee_rwf, 0);
+});
+
+Deno.test("payment to another network with an unknown result is left for review", () => {
+  assertEquals(
+    parseMomoMessage(OTHER_NETWORK.replace("SUCCESSFUL", "PENDING")),
+    null,
+  );
+});

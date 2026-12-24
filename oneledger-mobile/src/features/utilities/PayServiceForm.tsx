@@ -10,6 +10,7 @@ import { Button, Card, Chip, ScreenHeader, Text, TextField } from "@/components/
 import { AccountPicker } from "@/features/pay/AccountPicker";
 import { getPayConfigCache } from "@/features/pay/config-cache";
 import { handOffPayment } from "@/features/pay/hand-off";
+import { useFinishAtHome } from "@/features/pay/payment-update";
 import { createKeyTracker } from "@/features/pay/key";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
 import { accountNetwork } from "@/features/pay/target";
@@ -58,6 +59,7 @@ export function PayServiceForm({ service, provider, name: companyName }: { servi
   const [busy, setBusy] = useState<"save" | "pay" | null>(null);
   const inFlight = useRef(false);
   const [tracker] = useState(createKeyTracker);
+  const finishAtHome = useFinishAtHome();
 
   const slot = utilitySlots(codes ?? []).find((s) => s.service === service && s.provider === provider)
     ?? { service, provider, name: companyName ?? provider, idLabel: "account" as const };
@@ -193,11 +195,16 @@ export function PayServiceForm({ service, provider, name: companyName }: { servi
       });
       if (!result.ok) return say(result.message);
       if (!result.intent.instruction?.ok || result.intent.instruction.display !== filled.display) return say(t.codeChanged);
-      const unrecorded = await handOffPayment(result.intent);
-      router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(unrecorded ? { dialed: "1" } : {}), ...(note ? { meterNote: note } : {}) } });
+      const handOff = await handOffPayment(result.intent);
+      if (handOff === "opened" && !note) return finishAtHome(result.intent.id);
+      router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(handOff === "unrecorded" ? { dialed: "1" } : {}), ...(note ? { meterNote: note } : {}) } });
       return;
     }
-    if (await openDialer(filled.dial, fresh.code.id)) say([t.dialled, note].filter(Boolean).join(" "), kept);
+    if (await openDialer(filled.dial, fresh.code.id)) {
+      // Home says what happens next, unless this page has something of its own to say.
+      if (note) say([t.dialled, note].join(" "), kept);
+      else finishAtHome(null);
+    }
     else {
       setUndialled(filled.display);
       say(t.dialFailed);

@@ -102,6 +102,15 @@ const en = {
     endCode: "End the code with # to dial it.",
     needsMtn: "Merchant codes are paid with MTN MoMo. Choose an MTN account.",
   },
+  homeUpdate: {
+    view: "View payment",
+    answer: "Tell us what happened",
+    close: "Close this payment update",
+    checkTitle: "Check this payment",
+    checkBody: "Open it to see where it stands.",
+    unfollowedTitle: "Finish on your phone's screen",
+    unfollowedBody: "If you paid, it appears in your transactions once your provider's message is recorded. Check that message before you pay again.",
+  },
   status: {
     waitingTitle: "Waiting for confirmation",
     waitingBody: "Usually a few seconds. This updates by itself.",
@@ -290,10 +299,7 @@ const en = {
     airtelSteps: (to: string, amount: string) => `In the Airtel Money menu, choose the bank or eKash option, then enter ${to} and ${amount}.`,
     airtelDialFailed: (steps: string) => `We couldn't open your phone's dialer. Dial *500#. ${steps}`,
     checkCode: (code: string) => `Check this code, then tap Send again: ${code}`,
-    openingEkash:
-      "Opening your dialer. If nothing happens, share or copy the code. Check your messages before sending again, so you don't pay twice.",
     ekashDialFailed: "We couldn't open your phone's dialer. Share or copy the code and dial it yourself.",
-    openingCode: "Opening your dialer. Finish on your phone's own screen.",
     codeDialFailed: "We couldn't open your phone's dialer. Dial the code yourself.",
     codeSaved: "Saved. It's the first tile in the row at the top.",
     airtelNote: "Continue in Airtel’s menu.",
@@ -839,6 +845,15 @@ const fr: typeof en = {
     endCode: "Terminez le code par # pour le composer.",
     needsMtn: "Les codes marchands se paient avec MTN MoMo. Choisissez un compte MTN.",
   },
+  homeUpdate: {
+    view: "Voir le paiement",
+    answer: "Dites-nous ce qui s’est passé",
+    close: "Fermer ce suivi de paiement",
+    checkTitle: "Vérifiez ce paiement",
+    checkBody: "Ouvrez-le pour voir où il en est.",
+    unfollowedTitle: "Terminez sur l’écran de votre téléphone",
+    unfollowedBody: "Si vous avez payé, ce paiement apparaîtra dans vos transactions dès que le message de votre opérateur sera enregistré. Vérifiez ce message avant de repayer.",
+  },
   status: {
     waitingTitle: "En attente de confirmation",
     waitingBody: "Quelques secondes en général. La page se met à jour toute seule.",
@@ -1026,10 +1041,7 @@ const fr: typeof en = {
     airtelSteps: (to: string, amount: string) => `Dans le menu Airtel Money, choisissez l’option banque ou eKash, puis saisissez ${to} et ${amount}.`,
     airtelDialFailed: (steps: string) => `Impossible d’ouvrir le clavier téléphonique. Composez *500#. ${steps}`,
     checkCode: (code: string) => `Vérifiez ce code, puis touchez à nouveau Envoyer\u00a0: ${code}`,
-    openingEkash:
-      "Ouverture du clavier téléphonique. Si rien ne se passe, partagez ou copiez le code. Vérifiez vos messages avant de renvoyer, pour ne pas payer deux fois.",
     ekashDialFailed: "Impossible d’ouvrir le clavier téléphonique. Partagez ou copiez le code et composez-le vous-même.",
-    openingCode: "Ouverture du clavier téléphonique. Terminez sur l’écran de votre téléphone.",
     codeDialFailed: "Impossible d’ouvrir le clavier téléphonique. Composez le code vous-même.",
     codeSaved: "Enregistré. C’est la première vignette de la rangée du haut.",
     airtelNote: "Continuez dans le menu Airtel.",

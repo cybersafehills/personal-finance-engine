@@ -18,7 +18,11 @@ import {
   type PipelineDeps,
   type PipelineRoute,
 } from "../_shared/ingestion-pipeline.ts";
-import { authorizeProcessorRequest, decideParseStatus } from "./lib.ts";
+import {
+  authorizeProcessorRequest,
+  canReadAgain,
+  decideParseStatus,
+} from "./lib.ts";
 import { type Keyring, parseKeyring } from "../_shared/sensitive-crypto.ts";
 import { processUtilityReceipt } from "./utility.ts";
 
@@ -339,7 +343,7 @@ async function processRow(
     // connection. Point the evidence at that transaction and move on.
     const { data: existing } = await supabase
       .from("momo_messages")
-      .select("id")
+      .select("id, processing_status")
       .eq("ingestion_connection_id", row.ingestion_connection_id)
       .eq("message_fingerprint", row.payload_hash)
       .maybeSingle();
@@ -349,11 +353,30 @@ async function processRow(
         existing.id,
       ).maybeSingle()
       : { data: null };
-    await supabase.from("raw_financial_events").update({
-      parse_status: "superseded",
-      canonical_transaction_id: (txn?.id as string | null) ?? null,
-    }).eq("id", row.id);
-    return "superseded";
+    // A message that no parser recognised when it arrived can be queued again
+    // once one does. Claimed only from "needs_review", so an attempt already in
+    // progress elsewhere is left alone.
+    const { data: reclaimed } =
+      canReadAgain(existing?.processing_status, txn?.id)
+        ? await supabase
+          .from("momo_messages")
+          .update({
+            processing_status: "processing",
+            last_parse_attempt_at: new Date().toISOString(),
+          })
+          .eq("id", existing!.id)
+          .eq("processing_status", "needs_review")
+          .select("id")
+          .maybeSingle()
+        : { data: null };
+    if (!reclaimed?.id) {
+      await supabase.from("raw_financial_events").update({
+        parse_status: "superseded",
+        canonical_transaction_id: (txn?.id as string | null) ?? null,
+      }).eq("id", row.id);
+      return "superseded";
+    }
+    momoMessageId = reclaimed.id as string;
   } else {
     await supabase.from("raw_financial_events").update({
       parse_status: attempts + 1 >= 5 ? "failed" : "pending",
