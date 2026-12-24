@@ -546,7 +546,7 @@ const en = {
   /** A message OneLedger was not sure about: the red row on Home, and the screen it opens. */
   check: {
     rowTitle: "A message to check",
-    rowHint: "Not sure about this one. Tap to check",
+    rowHint: "Not sure. Tap to check",
     rowLabel: (who: string | null) => (who ? `Check a message about ${who}` : "Check a message we are not sure about"),
     question: "Did this happen?",
     reasons: {
@@ -1413,7 +1413,7 @@ const fr: typeof en = {
 
   check: {
     rowTitle: "Un message à vérifier",
-    rowHint: "Nous n'en sommes pas sûrs. Touchez pour vérifier",
+    rowHint: "Incertain. À vérifier",
     rowLabel: (who) => (who ? `Vérifier un message concernant ${who}` : "Vérifier un message dont nous ne sommes pas sûrs"),
     question: "Est-ce que cela a eu lieu ?",
     reasons: {
