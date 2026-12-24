@@ -54,7 +54,8 @@ is better than a wrong transaction.**
    pending payments and reversals; two different amounts; a fee it cannot
    place; a balance that contradicts the amount. Money in needs two details a
    stranger would not have (reference, balance, own account); money out needs
-   one.
+   the reference or the balance. Words for both directions, or any sign that
+   something went wrong, also stop it.
 4. **Which wallet** (`wallet.ts`). The connected wallet if it is of that
    provider, else the same person's only wallet of that provider in the same
    Space. Banks are also told apart by the wallet's name and account number.

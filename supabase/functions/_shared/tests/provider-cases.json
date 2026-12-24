@@ -136,6 +136,10 @@
     {
       "message": "COGEBANQUE: Votre compte ***2204 a ete debite de 64 000 RWF. Motif: VIREMENT TEST. Frais: 500 RWF. Solde disponible: 190 750 RWF.",
       "provider": "bank_sms"
+    },
+    {
+      "message": "My GTBank balance is RWF 71,060 after they debited RWF 44,200 for the school.",
+      "provider": null
     }
   ]
 }

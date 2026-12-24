@@ -152,11 +152,14 @@ private fun accountMovementAt(message: String, brand: String): Boolean =
         rx("""\bat (?:$brand)\s*[.,]""").containsMatchIn(message)
 
 /** Case matters: "I sent", not the I of "I&M". */
-private val FIRST_PERSON = Regex("""(?:^|\s)I(?:['’](?:m|ve|ll|d))?\s+[a-z]""")
+private val FIRST_PERSON = Regex("""(?:^|\s)(?:I(?:['’](?:m|ve|ll|d))?|[Mm]y|[Ww]e must|[Tt]hey)\s+[A-Za-z]""")
 
 /** The provider that speaks, or null when nobody or more than one does. */
 private fun identifyOwner(rawMessage: String): String? {
     val message = withoutSenderNote(rawMessage.replace(Regex("\\s+"), " ").trim())
+
+    // Written by a person about their own money, whatever it names.
+    if (FIRST_PERSON.containsMatchIn(message) && MTN_FORMS.none { it.containsMatchIn(message) }) return null
 
     val first = mutableListOf<String>()
     if (MTN_FORMS.any { it.containsMatchIn(message) } || headedBy(message, MTN)) first += "mtn_momo"
@@ -164,11 +167,11 @@ private fun identifyOwner(rawMessage: String): String? {
     for (brand in BANKS) if (headedBy(message, brand)) first += "bank_sms"
     if (first.isNotEmpty()) return first.singleOrNull()
 
-    // Two providers named with no heading, or written by "I": not certain.
+    // Two providers named with no heading: not certain.
     val named = (listOf(MTN, AIRTEL) + BANKS).count {
         rx("""(?<![a-z0-9])(?:$it)(?![a-z0-9])""").containsMatchIn(message)
     }
-    if (named > 1 || FIRST_PERSON.containsMatchIn(message)) return null
+    if (named > 1) return null
 
     val second = mutableListOf<String>()
     if (speaksAs(message, MTN) || paidWith(message, MTN)) second += "mtn_momo"

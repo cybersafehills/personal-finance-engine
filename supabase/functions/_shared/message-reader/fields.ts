@@ -45,7 +45,7 @@ const NUM = `(?:${EURO}|${GROUPED}|${PLAIN})`;
 /** "10 000": read as one number only right after a word that introduces an amount. */
 const SPACED = "\\d{1,3}(?: \\d{3})+(?:,\\d{2})?(?!\\d)";
 const INTRODUCES =
-  "(?:[:=]|\\b(?:de|of|sent|paid|received|balance|bal|fee|envoyé|envoyée|reçu|payé|retiré|débité|crédité|transféré|solde|frais|montant|amount|ni|is|est))\\s*";
+  "(?:[:=]|\\b(?:de|of|sent|paid|received|balance|bal|fee|envoy[ée]e?|re[çc]u|pay[ée]|transf[ée]r[ée]|retiré|débité|crédité|transféré|solde|frais|montant|amount|ni|is|est))\\s*";
 
 type Role = "principal" | "fee" | "balance" | "other" | "none" | "unclear";
 type Money = { value: number; start: number; end: number; role: Role };
@@ -67,7 +67,7 @@ export function toAmount(text: string): number | null {
 const FEE =
   "(?:fees?|charges?|commission|frais|cost|tax|vat|excise|levy|ikiguzi|amafaranga y['’]ikiguzi)";
 const BALANCE =
-  "(?:balance|bal|solde|h?asigaye(?:ho)?|h?usigaranye|ufite(?:ho)?|(?<=[.|,]\\s)wallet|umusigire|avail(?:able)?|disponible)";
+  "(?:balance|bal|solde|h?asigaye(?:ho)?|h?usigaranye(?:ho)?|musigaranye|remaining|remains|isigayeho|restant|ufite(?:ho)?|(?<=[.|,]\\s)wallet|umusigire|avail(?:able)?|disponible)";
 const OTHER =
   "(?:limit|total|cashback|bonus|points|savings?|outstanding|minimum|maximum|limite|plafond|reward)";
 const MOVED =
@@ -213,11 +213,11 @@ export function findMoney(message: string): Money[] | null {
 
 /** Never a finished movement of the person's money, whatever amounts it has. */
 const NOT_A_TRANSACTION =
-  /\b(?:loans?|overdraft|mokash|inguzanyo|pr[eê]t|overdue|due (?:on|date)|repay|otp|one[- ]time|verification code|code de v[ée]rification|do not share|promo(?:tion)?|win|winner|congratulations|f[ée]licitations|jackpot|lottery|bet|offers?|discount|subscribe|eligible|qualif(?:y|ied)|you can now|get up to|up to (?:RWF|FRW)|statement is ready|balance enquiry|your limit|limit for|new limit|beware|fraud(?:sters?)?|scam(?:mers?)?|fake|summary|total for|in total|statement for)\b/i;
+  /\b(?:loans?|overdraft|mokash|inguzanyo|pr[eê]t|overdue|due (?:on|date)|repay|otp|one[- ]time|verification code|code de v[ée]rification|do not share|promo(?:tion)?|win|winner|congratulations|f[ée]licitations|jackpot|lottery|bet|offers?|discount|subscribe|eligible|qualif(?:y|ied)|you can now|get up to|up to (?:RWF|FRW)|statement is ready|balance enquiry|your limit|limit for|new limit|beware|fraud(?:sters?)?|never share|never call|claiming|claims?|lying|scam(?:mers?)?|fake|summary|total for|in total|statement for)\b/i;
 const UNFINISHED =
   /\b(?:pending|processing|being processed|in progress|en cours|en attente|awaiting|will be|sera|to be (?:debited|credited|paid)|scheduled|reminder|rappel|requests?|requesting|requested|approve|authori[sz]e|enter (?:your )?pin|confirm (?:the|this|your)|to confirm|to complete|please pay|invoice|if you did|initiated)\b/i;
 const REVERSAL =
-  /\b(?:revers(?:ed|al)|refund(?:ed)?|rembours[ée]e?|cancell?ed|annul[ée]e?|chargeback|returned)\b/i;
+  /\b(?:put back|given back|sent back|revers(?:ed|al)|refund(?:ed)?|rembours[ée]e?|cancell?ed|annul[ée]e?|chargeback|returned)\b/i;
 const FAILED =
   /\b(?:failed|unsuccessful|not (?:been )?(?:successful|completed|processed)|declined|rejected|insufficient|could not|[ée]chou[ée]e?|[ée]chec|refus[ée]e?|ntibyakunze|byanze)\b/i;
 const DONE =
@@ -229,8 +229,6 @@ const QUOTED_AMOUNT =
   /(?<!\w)["“”'‘«][^"“”'’»]{0,80}(?:(?:RWF|FRW|RF)\s?\d|\d\s?(?:RWF|FRW|RF)\b)[^"“”'’»]{0,80}["“”'’»](?!\w)/i;
 const UNPLACED_FEE =
   /\b(?:and|plus|incl(?:uding|\.)?|et|dont)\s+(?:(?:RWF|FRW|RF)\s?)?\d[\d,.]*\s?(?:(?:RWF|FRW|RF)\s)?(?:\w+\s)?(?:fees?|charges?|frais|commission|tax)\b|\b(?:incl(?:uding|\.|usive of)?|dont)\s+(?:\w+\s)?(?:fees?|charges?|frais|tax)\b/i;
-const NAMED_MOVEMENT =
-  /\b(?:withdrawal|purchase|payment|transfer|cash out|retrait|paiement|achat|transfert)\b/i;
 
 // --------------------------------------------------------------- direction
 
@@ -296,9 +294,33 @@ const OUT: readonly RegExp[] = [
   /\bvotre compte\b[^.]{0,50}\bd[ée]bit[ée]/i,
   /\b(?:wohereje|wishyuye|wabikuje|waguze)\b/i,
 ];
+const RECEIVED_WORD =
+  /(?<!\p{L})(?:(?:has |have |'ve )?received|credited|incoming|sent you|paid you|re[çc]u|cr[ée]dit[ée]|wakiriye|yakiriye|mwakiriye)(?!\p{L})/iu;
+const PAID_WORD =
+  /(?<!\p{L})(?:debited|withdrawn|withdrew|you(?: have|'ve)?(?: successfully)? (?:sent|paid|transferred|bought)|vous avez (?:envoy[ée]|pay[ée]|retir[ée])|d[ée]bit[ée]|wohereje|wishyuye|wabikuje)(?!\p{L})/iu;
 /** Said from someone else's side: which way the money went is not certain. */
 const OTHER_SIDE =
   /\breceived (?:by|your)\b|\byour (?:payment|transfer) (?:has been |was )?received\b|\b(?:payment|transfer) (?:has been |was )?received from\b/i;
+
+/**
+ * Plainer words, used only when no full sentence settled it, the provider gives
+ * the balance, and only one side has a word: "Cash withdrawal RWF 35,000".
+ */
+const PLAIN_IN =
+  /\b(?:deposit(?:ed)?|cash[- ]?in|transfer received|money received|salary|been paid|interest|versement|you have (?:got|received)|account\b[^.]{0,30}\breceived|(?:transferred|added|given|sent)\b[^.]{0,30}\bto (?:you\b|your (?:account|wallet|momo))|umushahara|umaze guhabwa|mwakiriye|wahawe)\b/i;
+const PLAIN_OUT =
+  /\b(?:withdrawal|cash(?:ed)?[- ]?out|purchase|spent|paid (?:to|at|by card|from)|bill paid|thank you for paying|payment (?:to|receipt)|bank transfer|transfer (?:confirmed|to (?!you)|successful)|transferred from your|out of your|has left|virement [ée]mis|en faveur de|umaze (?:kwishyura|kohereza)|kwishyura|kohereza|mwohereje|mwishyuye|paiement|retrait|transfert de)\b/i;
+
+function plainDirection(text: string): "in" | "out" | null {
+  if (OTHER_SIDE.test(text)) return null;
+  const incoming = PLAIN_IN.test(text), outgoing = PLAIN_OUT.test(text);
+  if (incoming === outgoing) return null;
+  return incoming ? "in" : "out";
+}
+
+/** Something went wrong or did not happen, in words we do not know well. */
+const DOUBT =
+  /\b(?:refused|not|error|bounced|dropped|stopped|unchanged|nothing|sorry|wrong|tried to|unable|blocked|on hold|cannot|can't|couldn't|didn't|wasn't|ntibya\w*|nta(?!\s+kiguzi)|n'a pas|pas [ée]t[ée])\b/i;
 
 function directionOf(text: string): "in" | "out" | null {
   if (OTHER_SIDE.test(text)) return null;
@@ -638,6 +660,10 @@ export function ownAccountDigits(message: string): string | null {
     // Alert style: "Acct ***2067". Only when partly hidden, and not "to A/C".
     text.match(
       /(?<!\bto )\b(?:acct?|a\/c|account)\b\s*[:.]?\s*(?=[\dxX-]*[*xX]{2})((?:[\dxX*]+-?)*\d{2,})/i,
+    )?.[1] ??
+    // "Account ending 270", when no other bank is named in front of it.
+    text.match(
+      /(?:^|[.:,]\s*|\b(?:your|to|into|from)\s+)(?:account|acct|a\/c)\s+(?:no\.?\s+)?ending\s+(?:in\s+|with\s+)?(\d{3,})/i,
     )?.[1] ?? null;
 }
 
@@ -689,16 +715,27 @@ export function readByFields(
     return unread("unclear_amount");
   }
 
-  // "ATM withdrawal of RWF 5,000 ... Avail Bal": a named movement is finished
-  // when the provider already gives the balance it left.
+  // Finished when it says so, or when the provider already gives the balance the
+  // movement left. Any sign of trouble that is not a plain failure stops us.
+  const hasBalance = money.some((m) => m.role === "balance");
   if (
-    !failed && !DONE.test(message) &&
-    !(NAMED_MOVEMENT.test(message) && money.some((m) => m.role === "balance"))
-  ) return unread("unclear_status");
+    !failed && (DOUBT.test(message) || (!DONE.test(message) && !hasBalance))
+  ) {
+    return unread("unclear_status");
+  }
+
+  // Words for both directions about the person's own money: never choose.
+  const receives = RECEIVED_WORD.test(message);
+  const pays = PAID_WORD.test(message);
+  if (!failed && receives && pays) return unread("unclear_direction");
 
   // Only an attempt to send or pay is ever reported as failed.
-  const direction = directionOf(message) ?? (failed ? "out" : null);
+  const direction = directionOf(message) ??
+    (failed ? "out" : hasBalance ? plainDirection(message) : null);
   if (!direction) return unread("unclear_direction");
+  if (!failed && (direction === "in" ? pays : receives)) {
+    return unread("unclear_direction");
+  }
 
   const fees = money.filter((m) => m.role === "fee").map((m) => m.value);
   const fee = failed ? 0 : fees.reduce((a, b) => a + b, 0);
@@ -724,9 +761,10 @@ export function readByFields(
   // believed only with two details a stranger would not have: the provider's
   // reference, the balance, the person's own account. Money out needs one.
   const reference = findReference(message);
-  const details = [reference.any, balance, ownAccountDigits(message)]
-    .filter((d) => d !== null).length;
-  const corroborated = details >= (direction === "in" ? 2 : 1);
+  const proof = [reference.any, balance].filter((d) => d !== null).length;
+  const corroborated = direction === "in"
+    ? proof + (ownAccountDigits(message) !== null ? 1 : 0) >= 2
+    : proof >= 1;
   if (!corroborated) return unread("too_little_evidence");
 
   const party = findCounterparty(message, direction);

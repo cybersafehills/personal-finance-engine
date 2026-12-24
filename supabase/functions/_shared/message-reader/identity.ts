@@ -150,10 +150,15 @@ function accountMovementAt(message: string, brand: string): boolean {
 }
 
 /** Case matters: "I sent", not the I of "I&M". */
-const FIRST_PERSON = /(?:^|\s)I(?:['’](?:m|ve|ll|d))?\s+[a-z]/;
+const FIRST_PERSON =
+  /(?:^|\s)(?:I(?:['’](?:m|ve|ll|d))?|[Mm]y|[Ww]e must|[Tt]hey)\s+[A-Za-z]/;
 
 export function identifyOwner(rawMessage: string): MessageOwner | null {
   const message = withoutSenderNote(rawMessage.replace(/\s+/g, " ").trim());
+  // Written by a person about their own money, whatever it names.
+  if (
+    FIRST_PERSON.test(message) && !MTN_FORMS.some((r) => r.test(message))
+  ) return null;
   const mtn: MessageOwner = { provider: "mtn_momo", institution: null };
   const airtel: MessageOwner = { provider: "airtel_money", institution: null };
 
@@ -171,12 +176,12 @@ export function identifyOwner(rawMessage: string): MessageOwner | null {
   }
   if (first.length > 0) return first.length === 1 ? first[0] : null;
 
-  // No heading. If a second provider is named at all, or the text is written by
-  // "I", it is not certain whose words these are.
+  // No heading. If a second provider is named at all, it is not certain whose
+  // words these are.
   const named = [MTN, AIRTEL, ...BANKS.map(([, brand]) => brand)].filter((b) =>
     new RegExp(`(?<![a-z0-9])(?:${b})(?![a-z0-9])`, "i").test(message)
   );
-  if (named.length > 1 || FIRST_PERSON.test(message)) return null;
+  if (named.length > 1) return null;
 
   const second: MessageOwner[] = [];
   if (speaksAs(message, MTN) || paidWith(message, MTN)) second.push(mtn);
