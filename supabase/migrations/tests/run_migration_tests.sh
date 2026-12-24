@@ -792,7 +792,7 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Partner self-service (20270406000000): partner_enquiries and partner_invites (RLS on, service_role only): 234.
 # Launch switch (20270414000000): platform_launch_state (RLS on, service_role only; console writes through console_launch_set): 235.
 # Renewal after a lapse (20270412000000): plan_lapse_archives (RLS on, service_role read only): 236.
-if [ "$TABLE_COUNT" = "236" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+if [ "$TABLE_COUNT" = "237" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1257,10 +1257,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # 20270413000000 takes EXECUTE away from authenticated on should_notify: 332 - 1 = 331.
 # USSD codes in the console (20270415000000): six console_ussd_* RPCs, console_assert-gated;
 # the shared write path and the publish checks stay revoked. 331 + 6 = 337.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "337" ]; then
-  pass "authenticated holds EXECUTE on exactly the 337 functions expected, no more"
+# Message checks (20270418000000): list_, dismiss_ and record_message_check (own questions only). 337 + 3 = 340.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "340" ]; then
+  pass "authenticated holds EXECUTE on exactly the 340 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 337 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 340 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -12191,6 +12192,7 @@ source "$SCRIPT_DIR/similar_transactions.sh"
 source "$SCRIPT_DIR/auth_session.sh"
 source "$SCRIPT_DIR/ussd_console.sh"
 source "$SCRIPT_DIR/message_sources.sh"
+source "$SCRIPT_DIR/message_checks.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

@@ -30,7 +30,15 @@ import {
 } from "../_shared/message-reader/identity.ts";
 import { ownAccountDigits } from "../_shared/message-reader/fields.ts";
 import type { WalletChoice } from "../_shared/message-reader/wallet.ts";
+import type { ReadResult } from "../_shared/message-reader/read.ts";
+import { questionFor } from "../_shared/message-reader/triage.ts";
 import { normalizeMessage } from "../ingest-momo/parser-utils.ts";
+
+const UNSIGNED: ReadResult = {
+  ok: false,
+  reason: "unknown_provider",
+  owner: null,
+};
 
 export type HandlerResult = {
   status: number;
@@ -348,7 +356,13 @@ export async function handleCapture(
 
   await deps.touchCredential(route.deviceCredentialId);
 
-  const provider = detectProvider(message);
+  // Nobody signed it, but it reports the person's own finished payment with the
+  // provider's reference: kept, so they can be asked. Everything else unknown
+  // is still turned away.
+  const provider = detectProvider(message) ??
+    (questionFor(message, UNSIGNED, envelope.value.received_at)
+      ? { providerKey: "unsigned_sms" }
+      : null);
   if (!provider) {
     await deps.recordEvent({
       event: "capture_rejected",
@@ -361,7 +375,8 @@ export async function handleCapture(
     return { status: 422, body: { ok: false, error: "UNKNOWN_PROVIDER" } };
   }
 
-  // An Airtel or bank message is kept only when the person has a wallet for it.
+  // An Airtel or bank message is kept only when the person has a wallet for it
+  // (with several, they are asked which one).
   // Otherwise it is turned away unstored, never put in another provider's wallet.
   const owner = provider.providerKey === "airtel_money" ||
       provider.providerKey === "bank_sms"
@@ -373,7 +388,7 @@ export async function handleCapture(
       owner,
       ownAccountDigits(message),
     );
-    if (!choice.ok) {
+    if (!choice.ok && choice.reason !== "SEVERAL_MATCHING_WALLETS") {
       await deps.recordEvent({
         event: "capture_rejected",
         reasonCode: choice.reason,

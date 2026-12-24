@@ -418,3 +418,40 @@ Deno.test("handleCapture: an MTN message is stored without looking for another w
   assertEquals(inserts.length, 1);
   assertEquals(looked, false);
 });
+
+Deno.test("handleCapture: an unsigned but referenced payment is kept, so the person can be asked", async () => {
+  const { deps, inserts } = captureDeps();
+  const res = await handleCapture(
+    SECRET,
+    {
+      op: "capture",
+      message:
+        "5000 RWF has been successfully sent to JANE DOE 2507*****111 . Ref. X1 77120045 on 01 Dec 2026 at 10:00",
+      client_version: "1.0.0",
+    },
+    deps,
+    NOW,
+  );
+  assertEquals(res.status, 202);
+  assertEquals(inserts[0].providerKey, "unsigned_sms");
+});
+
+Deno.test("handleCapture: a payment with several matching wallets is kept, so the person can be asked", async () => {
+  const { deps, inserts } = captureDeps({
+    chooseWallet: () =>
+      Promise.resolve({ ok: false, reason: "SEVERAL_MATCHING_WALLETS" }),
+  });
+  const res = await handleCapture(
+    SECRET,
+    {
+      op: "capture",
+      message:
+        "Airtel Money: You have sent RWF 5,000 to JANE DOE 0730000111. TID: MP261201.1000.A00001. Balance: RWF 9,000.",
+      client_version: "1.0.0",
+    },
+    deps,
+    NOW,
+  );
+  assertEquals(res.status, 202);
+  assertEquals(inserts.length, 1);
+});

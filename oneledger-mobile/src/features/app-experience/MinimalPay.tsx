@@ -18,6 +18,7 @@ import { PaymentUpdateCard } from "@/features/pay/PaymentUpdateCard";
 import { PhoneAlertsCard } from "@/features/push/PhoneAlertsCard";
 import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
+import { MessageCheckRows } from "@/features/message-checks/MessageCheckRows";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { getTransactions } from "@/features/transactions/queries";
@@ -210,6 +211,7 @@ export function MinimalPay() {
             plain
             action={<HomeLink label={home.viewAll} onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch: "", category: "", accountId: "", walletName: "", period: "all", reset: String(Date.now()) } })} />}
           >
+            <MessageCheckRows />
             {activeId && recentQuery.error ? (
               <View style={{ gap: 8 }}>
                 <Text color="attention">{home.recentFailed}</Text>

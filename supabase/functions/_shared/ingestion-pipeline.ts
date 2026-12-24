@@ -17,7 +17,12 @@ import type {
   PolicyClassification,
 } from "../ingest-momo/types.ts";
 import { readFinancialMessage } from "./message-reader/read.ts";
-import type { TransactionSource } from "./message-reader/read.ts";
+import type { ReadResult, TransactionSource } from "./message-reader/read.ts";
+import {
+  type Question,
+  questionFor,
+  whichWallet,
+} from "./message-reader/triage.ts";
 import {
   ADAPTIVE_READER_VERSION,
   ownAccountDigits,
@@ -166,6 +171,8 @@ export type PipelineDeps = {
     id: string,
     status: "processed" | "needs_review" | "failed",
   ) => Promise<void>;
+  /** Puts a "check this" question on the person's Home (triage.ts decides which). */
+  openQuestion: (momoMessageId: string, question: Question) => Promise<void>;
   insertProcessingError: (
     momoMessageId: string,
     error: ProcessingErrorInput,
@@ -220,12 +227,25 @@ export async function normalizeInboundMessage(
 ): Promise<PipelineResult> {
   // --- parse ---------------------------------------------------------------
   // The exact MTN patterns first, then the adaptive reader (message-reader/).
-  const reading = READABLE_PROVIDERS.has(input.providerKey)
+  const reading: ReadResult = READABLE_PROVIDERS.has(input.providerKey)
     ? readFinancialMessage(input.rawMessage, input.deviceReceivedAt)
-    : null;
+    : { ok: false, reason: "unknown_provider", owner: null };
 
-  if (!reading?.ok) {
+  // Asked only once the message is marked needs_review: that is what
+  // open_message_check() accepts.
+  const ask = (question: Question | null) =>
+    question
+      ? bestEffort(
+        "open_question",
+        () => deps.openQuestion(refs.momoMessageId, question),
+      )
+      : Promise.resolve();
+
+  if (!reading.ok) {
     await deps.markMomoMessage(refs.momoMessageId, "needs_review");
+    await ask(
+      questionFor(input.rawMessage, reading, input.deviceReceivedAt),
+    );
     await bestEffort(
       "finalize_rejected",
       () =>
@@ -242,7 +262,7 @@ export async function normalizeInboundMessage(
           errorMessage: "The message could not be read with certainty.",
           details: {
             provider_key: input.providerKey,
-            reason: reading?.reason ?? "unknown_provider",
+            reason: reading.reason,
           },
         }),
     );
@@ -264,6 +284,9 @@ export async function normalizeInboundMessage(
   if (!choice.ok) {
     const code = choice.reason;
     await deps.markMomoMessage(refs.momoMessageId, "needs_review");
+    // Several wallets fit: the person can say which. None fits: we stay silent,
+    // or every message of an unconnected provider would raise a question.
+    if (code === "SEVERAL_MATCHING_WALLETS") await ask(whichWallet(reading));
     await bestEffort(
       "finalize_rejected",
       () =>

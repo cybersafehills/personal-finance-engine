@@ -46,6 +46,7 @@ function fakeDeps(over: Partial<PipelineDeps> = {}) {
     markMomoMessage: [] as Array<[string, string]>,
     finalizeRawEvent: [] as Array<Record<string, unknown>>,
     processingErrors: [] as string[],
+    questions: [] as Array<[string, string]>,
     categoryHistory: 0,
     sweep: 0,
     touch: 0,
@@ -82,6 +83,10 @@ function fakeDeps(over: Partial<PipelineDeps> = {}) {
     },
     markMomoMessage: (id, status) => {
       calls.markMomoMessage.push([id, status]);
+      return Promise.resolve();
+    },
+    openQuestion: (id, q) => {
+      calls.questions.push([id, q.reason]);
       return Promise.resolve();
     },
     insertProcessingError: (_id, e) => {
@@ -365,4 +370,87 @@ Deno.test("pipeline: a failed wallet lookup is retried, never guessed", async ()
   const res = await normalizeInboundMessage(INPUT, ROUTE, REFS, deps);
   assertEquals(res.status, "db_error");
   assertEquals(calls.inserted, null);
+});
+
+const RETURNED_SMS =
+  "Airtel Money: RWF 3,000 has been reversed to your wallet. TID: CI260101.1200.H00001. Balance: RWF 9,000.";
+
+Deno.test("pipeline: an unsure message is kept, asked about, and never recorded", async () => {
+  const { deps, calls } = fakeDeps();
+  const res = await normalizeInboundMessage(
+    { ...INPUT, rawMessage: RETURNED_SMS, providerKey: "airtel_money" },
+    ROUTE,
+    REFS,
+    deps,
+  );
+  assertEquals(res.status, "needs_review");
+  assertEquals(calls.inserted, null);
+  assertEquals(calls.questions, [["mm-1", "money_returned"]]);
+});
+
+Deno.test("pipeline: a message that is no payment raises no question", async () => {
+  const { deps, calls } = fakeDeps();
+  await normalizeInboundMessage(
+    {
+      ...INPUT,
+      rawMessage: "Y'ello, get 1GB at only 500 RWF. Dial *345# to buy.",
+    },
+    ROUTE,
+    REFS,
+    deps,
+  );
+  assertEquals(calls.inserted, null);
+  assertEquals(calls.questions, []);
+});
+
+Deno.test("pipeline: several wallets fit → asked which; none fits → silent", async () => {
+  for (
+    const [reason, asked] of [
+      ["SEVERAL_MATCHING_WALLETS", 1],
+      ["NO_MATCHING_WALLET", 0],
+    ] as const
+  ) {
+    const { deps, calls } = fakeDeps({
+      chooseWallet: () => Promise.resolve({ ok: false, reason }),
+    });
+    await normalizeInboundMessage(
+      { ...INPUT, rawMessage: AIRTEL_SMS, providerKey: "airtel_money" },
+      ROUTE,
+      REFS,
+      deps,
+    );
+    assertEquals(calls.inserted, null);
+    assertEquals(calls.questions.length, asked);
+  }
+});
+
+Deno.test("pipeline: a question that cannot be saved does not lose the message", async () => {
+  const { deps } = fakeDeps({
+    openQuestion: () => Promise.reject(new Error("down")),
+  });
+  const res = await normalizeInboundMessage(
+    { ...INPUT, rawMessage: RETURNED_SMS, providerKey: "airtel_money" },
+    ROUTE,
+    REFS,
+    deps,
+  );
+  assertEquals(res.status, "needs_review");
+});
+
+Deno.test("pipeline: a payment nobody signed is asked about, never recorded", async () => {
+  const { deps, calls } = fakeDeps();
+  const res = await normalizeInboundMessage(
+    {
+      rawMessage:
+        "5,000 RWF has been successfully sent to JANE DOE 2507*****111 . Ref. X1 77120045 on 01 Dec 2026 at 10:00",
+      deviceReceivedAt: "2026-12-01T10:01:00+02:00",
+      providerKey: "unsigned_sms",
+    },
+    ROUTE,
+    REFS,
+    deps,
+  );
+  assertEquals(res.status, "needs_review");
+  assertEquals(calls.inserted, null);
+  assertEquals(calls.questions, [["mm-1", "unclear_details"]]);
 });

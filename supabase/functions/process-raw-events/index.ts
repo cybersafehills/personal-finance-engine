@@ -25,6 +25,7 @@ import {
 } from "./lib.ts";
 import { type Keyring, parseKeyring } from "../_shared/sensitive-crypto.ts";
 import { processUtilityReceipt } from "./utility.ts";
+import { openQuestion } from "../_shared/message-reader/open-question.ts";
 import { findWalletFor } from "../_shared/message-reader/wallet-lookup.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -161,6 +162,8 @@ function buildDeps(): PipelineDeps {
         .update({ processing_status: status })
         .eq("id", id);
     },
+    openQuestion: (momoMessageId, question) =>
+      openQuestion(supabase, momoMessageId, question),
     insertProcessingError: async (momoMessageId, e) => {
       await supabase.from("processing_errors").insert({
         momo_message_id: momoMessageId,
