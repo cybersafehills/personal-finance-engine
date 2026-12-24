@@ -513,6 +513,7 @@ const en = {
       unavailable: "Statements aren't available right now.",
       action: "Choose preview or generate.",
       details: "Check the statement details and try again.",
+      aiConsent: "Update OneLedger to turn on AI Insights. It now asks before sharing your report figures.",
     },
   },
 
@@ -1180,6 +1181,7 @@ const fr: typeof en = {
       unavailable: "Les relevés ne sont pas disponibles pour le moment.",
       action: "Choisissez l'aperçu ou la création.",
       details: "Vérifiez les informations du relevé et réessayez.",
+      aiConsent: "Mettez OneLedger à jour pour activer les analyses IA. L'application demande maintenant votre accord avant de partager les chiffres de vos rapports.",
     },
   },
 

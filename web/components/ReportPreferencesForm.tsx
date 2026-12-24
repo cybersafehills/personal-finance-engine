@@ -4,10 +4,13 @@ import { useState, useTransition } from "react";
 import { saveReportPreferences } from "../app/settings/reports/actions";
 import { REPORT_TIMEZONE_OPTIONS } from "../lib/timezones";
 import { DEFAULT_ALERT_THRESHOLDS } from "../lib/report-math";
+import type { AiProviderName } from "../lib/ai/insights-consent";
 import type { ReportPreferencesRow } from "../lib/queries";
 
 const inputClass =
   "min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-sm text-text-primary";
+
+const AI_COMPANY = { anthropic: "Anthropic", openai: "OpenAI" } as const;
 
 /** Parse a number input's string value; NaN for blank/invalid so the server rejects it. */
 function num(value: string): number {
@@ -16,9 +19,11 @@ function num(value: string): number {
 
 export function ReportPreferencesForm({
   preferences,
+  aiProvider,
   suggestedEmail,
 }: {
   preferences: ReportPreferencesRow | null;
+  aiProvider: AiProviderName;
   suggestedEmail: string | null;
 }) {
   const [dailyReportEnabled, setDailyReportEnabled] = useState(
@@ -38,6 +43,10 @@ export function ReportPreferencesForm({
   const [includeAiAnalysis, setIncludeAiAnalysis] = useState(
     preferences?.include_ai_analysis ?? false,
   );
+  // Turning it on asks first; the yes is sent with Save.
+  const [askingAi, setAskingAi] = useState(false);
+  const [aiAgreed, setAiAgreed] = useState(false);
+  const aiCompany = AI_COMPANY[aiProvider];
 
   // Alert thresholds - seeded from the stored row, falling back to the
   // system defaults. Kept as strings so the number inputs can be cleared
@@ -87,6 +96,7 @@ export function ReportPreferencesForm({
             emailEnabled,
             deliveryEmail,
             includeAiAnalysis,
+            aiConsentProvider: includeAiAnalysis && aiAgreed ? aiProvider : undefined,
             alertThresholds: {
               largeTransactionRwf: num(largeTransaction),
               highDailySpendRwf: num(highDailySpend),
@@ -154,19 +164,62 @@ export function ReportPreferencesForm({
         <input
           type="checkbox"
           checked={includeAiAnalysis}
-          onChange={(event) => setIncludeAiAnalysis(event.target.checked)}
+          onChange={(event) => {
+            setAskingAi(event.target.checked);
+            if (!event.target.checked) {
+              setIncludeAiAnalysis(false);
+              setAiAgreed(false);
+            }
+          }}
           className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
         />
         <span>
           <span className="block font-medium text-text-primary">AI commentary</span>
           <span className="block text-text-muted">
             Add a short, AI-generated interpretation of your report (&ldquo;OneLedger Insights&rdquo;) grounded
-            only in the figures already in the report. Turning this on sends those figures and your category names
-            to an external AI provider. Informational only, never financial advice - and if it&apos;s
+            only in the figures already in the report. It sends report figures and category names to {aiCompany}, an AI
+            company, and asks you first. Informational only, never financial advice - and if it&apos;s
             ever unavailable, the rest of the report is unaffected.
           </span>
         </span>
       </label>
+
+      {askingAi && (
+        <div
+          role="group"
+          aria-labelledby="ai-consent-title"
+          className="flex flex-col gap-3 rounded-control border border-border-strong bg-background p-3 text-sm"
+        >
+          <p id="ai-consent-title" role="status" className="font-medium text-text-primary">
+            Share report figures with {aiCompany}?
+          </p>
+          <p className="text-text-muted">
+            To write AI Insights, OneLedger sends figures from your reports to {aiCompany}, an AI company: your
+            balance, totals, budget progress, alerts and category names. It doesn&apos;t send the names of people or
+            businesses you pay, phone numbers or message text.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setIncludeAiAnalysis(true);
+                setAiAgreed(true);
+                setAskingAi(false);
+              }}
+              className="min-h-11 rounded-control border border-border-strong px-4 font-medium text-text-primary"
+            >
+              Allow
+            </button>
+            <button
+              type="button"
+              onClick={() => setAskingAi(false)}
+              className="min-h-11 rounded-control border border-border-strong px-4 font-medium text-text-primary"
+            >
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
 
       <fieldset className="flex flex-col gap-3 border-t border-border-subtle pt-4">
         <legend className="text-sm font-medium text-text-primary">Alert thresholds</legend>
@@ -181,7 +234,7 @@ export function ReportPreferencesForm({
             type="number"
             inputMode="numeric"
             min={1}
-            step={1000}
+            step={1}
             value={largeTransaction}
             onChange={(event) => setLargeTransaction(event.target.value)}
             className={`${inputClass} w-40`}
@@ -194,7 +247,7 @@ export function ReportPreferencesForm({
             type="number"
             inputMode="numeric"
             min={1}
-            step={1000}
+            step={1}
             value={highDailySpend}
             onChange={(event) => setHighDailySpend(event.target.value)}
             className={`${inputClass} w-40`}
@@ -207,7 +260,7 @@ export function ReportPreferencesForm({
             type="number"
             inputMode="numeric"
             min={1}
-            step={500}
+            step={1}
             value={elevatedFees}
             onChange={(event) => setElevatedFees(event.target.value)}
             className={`${inputClass} w-40`}
@@ -230,7 +283,7 @@ export function ReportPreferencesForm({
             type="number"
             inputMode="numeric"
             min={0}
-            step={1000}
+            step={1}
             value={lowBalance}
             disabled={!lowBalanceEnabled}
             onChange={(event) => setLowBalance(event.target.value)}

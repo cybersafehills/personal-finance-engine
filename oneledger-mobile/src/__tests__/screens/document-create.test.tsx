@@ -1,4 +1,5 @@
-import {fireEvent,render,screen,waitFor} from '@testing-library/react-native';
+import {Alert} from 'react-native';
+import {act,fireEvent,render,screen,waitFor} from '@testing-library/react-native';
 import Create from '@/app/(app)/statement-create';
 import Settings from '@/app/(app)/report-settings';
 import {router,resetRouterMock} from '@/test/router-mock';
@@ -29,6 +30,13 @@ it('shows access failures instead of enabling generation',async()=>{
 });
 it('loads saved schedule settings and writes only on Save',async()=>{
  await render(<Settings/>);await screen.findByLabelText('Scheduled summaries');expect(mockSave).not.toHaveBeenCalled();await fireEvent(screen.getByLabelText('Scheduled summaries'),'valueChange',true);await fireEvent.changeText(screen.getByLabelText('Generate at (HH:MM)'),'06:30');await fireEvent.press(screen.getByText('Save schedule'));await screen.findByText('Schedule saved.');expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({dailyReportEnabled:true,generationTime:'06:30',emailEnabled:false}));
+});
+describe('AI Insights asks before sharing figures',()=>{
+ const answer=async(label:string)=>{const alert=jest.spyOn(Alert,'alert').mockImplementation(()=>{});await render(<Settings/>);await fireEvent(await screen.findByLabelText('AI Insights'),'valueChange',true);expect(alert.mock.calls[0][0]).toBe('Share report figures with Anthropic?');expect(screen.getByLabelText('AI Insights').props.value).toBe(false);const button=alert.mock.calls[0][2]?.find(b=>b.text===label);await act(async()=>{button?.onPress?.();});alert.mockRestore();};
+ const save=async()=>{await fireEvent.press(screen.getByText('Save schedule'));await screen.findByText('Schedule saved.');return mockSave.mock.calls[0][0];};
+ it('Not now leaves it off and sends no yes',async()=>{await answer('Not now');const sent=await save();expect(sent.includeAiAnalysis??false).toBe(false);expect(sent.aiConsentProvider).toBeUndefined();});
+ it('Allow turns it on and sends the company named',async()=>{await answer('Allow');expect(screen.getByLabelText('AI Insights').props.value).toBe(true);expect(await save()).toMatchObject({includeAiAnalysis:true,aiConsentProvider:'anthropic'});});
+ it('turning it off again takes the yes back before saving',async()=>{await answer('Allow');await fireEvent(screen.getByLabelText('AI Insights'),'valueChange',false);const sent=await save();expect(sent.includeAiAnalysis).toBe(false);expect(sent.aiConsentProvider).toBeUndefined();});
 });
 it('does not save when preference loading failed',async()=>{mockPrefs.mockResolvedValue({ok:false,message:'Settings unavailable'});await render(<Settings/>);await waitFor(()=>expect(screen.getByText('Settings unavailable')).toBeTruthy());expect(screen.queryByText('Save schedule')).toBeNull();});
 

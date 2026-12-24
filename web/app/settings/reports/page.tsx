@@ -9,6 +9,8 @@ import { PageHeader } from "../../../components/PageHeader";
 import { ReportPreferencesForm } from "../../../components/ReportPreferencesForm";
 import { ReportStatusBadge } from "../../../components/ReportStatusBadge";
 import { EmptyState } from "../../../components/EmptyState";
+import { allowAiInsights } from "../../../lib/ai/insights-consent";
+import { resolveProviderName } from "../../../lib/ai/report-commentary";
 import { formatZonedDate, formatZonedDateTime } from "../../../lib/format";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +44,10 @@ export default async function ReportSettingsPage() {
     workspace ? getReportRuns(RECENT_REPORTS_LIMIT, workspace.id) : Promise.resolve([]),
   ]);
 
+  // On only if they have also agreed to the AI company in use.
+  const aiProvider = resolveProviderName();
+  const aiAllowed = allowAiInsights(aiProvider, user?.user_metadata) !== null;
+
   return (
     <div>
       <PageHeader
@@ -57,7 +63,14 @@ export default async function ReportSettingsPage() {
         </p>
       )}
 
-      <ReportPreferencesForm preferences={preferences} suggestedEmail={user?.email ?? null} />
+      <ReportPreferencesForm
+        preferences={preferences && {
+          ...preferences,
+          include_ai_analysis: preferences.include_ai_analysis && aiAllowed,
+        }}
+        aiProvider={aiProvider}
+        suggestedEmail={user?.email ?? null}
+      />
 
       <section className="mt-6">
         <div className="mb-3 flex items-center justify-between">

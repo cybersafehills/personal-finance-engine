@@ -36,7 +36,8 @@ import type {
 } from "./report-types";
 import { budgetAlertMessage, reportAlertMessage } from "./report-alert-messages";
 import { reserveCredit, finishCredit } from "./pricing-credits";
-import { generateReportCommentary } from "./ai/report-commentary";
+import { generateReportCommentary, resolveProviderName } from "./ai/report-commentary";
+import { aiInsightsAllowedFor } from "./ai/insights-consent";
 import {
   balanceScopeFor,
   type ReportScope,
@@ -719,16 +720,24 @@ export async function generateDailyReportForCandidate(
 
     // Optional AI enrichment (Phase I) - persisted in its own column,
     // never blocking generation. generateReportCommentary already
-    // swallows every failure mode and returns null; per-user opt-in via
-    // report_preferences.include_ai_analysis is the gate here.
-    const aiReservation = candidate.include_ai_analysis ? await reserveCredit(supabase, candidate.workspace_id, "ai", key, 1, boughtOk, candidate.user_id) : null;
+    // swallows every failure mode and returns null. Two gates, both before a
+    // credit is held: report_preferences.include_ai_analysis, and the
+    // person's own yes to the AI company in use.
+    const aiAllowed = candidate.include_ai_analysis
+      ? await aiInsightsAllowedFor(
+        resolveProviderName(),
+        async () => (await supabase.auth.admin.getUserById(candidate.user_id)).data.user?.user_metadata,
+      )
+      : null;
+    const aiReservation = aiAllowed ? await reserveCredit(supabase, candidate.workspace_id, "ai", key, 1, boughtOk, candidate.user_id) : null;
     aiReserved = aiReservation === "acquired";
-    const aiPayload = aiReserved || aiReservation === "disabled"
+    const aiPayload = aiAllowed && (aiReserved || aiReservation === "disabled")
       ? await generateReportCommentary(
         reportPayload,
         [...alerts.map(reportAlertMessage), ...(
           budgetSection.overallStatus === "no_active_budget" ? [] : budgetSection.alerts.map(budgetAlertMessage)
         )],
+        aiAllowed,
       )
       : null;
 

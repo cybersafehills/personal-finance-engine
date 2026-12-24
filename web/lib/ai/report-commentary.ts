@@ -4,6 +4,7 @@ import OpenAI from "openai";
 import { formatDateKeyLabel } from "../format";
 import { buildCommentaryPrompt, buildSanitizedReportFacts } from "./facts";
 import { parseAndValidateCommentaryResponse } from "./validate";
+import type { AiInsightsAllowed, AiProviderName } from "./insights-consent";
 import type { AiCommentaryPayload, ReportPayload } from "../report-types";
 
 // Optional AI enrichment (Phase I) - the ONLY function reporting code
@@ -22,9 +23,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 const DEFAULT_ANTHROPIC_MODEL = "claude-haiku-4-5-20251001";
 const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 
-type AiProviderName = "anthropic" | "openai";
-
-function resolveProviderName(): AiProviderName {
+export function resolveProviderName(): AiProviderName {
   const configured = process.env.AI_PROVIDER?.toLowerCase();
   return configured === "openai" ? "openai" : "anthropic";
 }
@@ -101,7 +100,9 @@ export async function requestAiText(prompt: { system: string; user: string }): P
 export async function generateReportCommentary(
   payload: ReportPayload,
   alertSummaries: string[],
+  allowed: AiInsightsAllowed,
 ): Promise<AiCommentaryPayload | null> {
+  void allowed; // only its existence matters: see insights-consent.ts
   const provider = resolveProviderName();
 
   const facts = buildSanitizedReportFacts(payload, formatDateKeyLabel(payload.dateKey), alertSummaries);
