@@ -1,0 +1,751 @@
+// The adaptive reader. The exact patterns in ingest-momo/parser.ts read the
+// wordings we have seen; this reads a message by what each PART of it is, so a
+// provider can reorder or reword a message and it still reads correctly.
+//
+// It is deterministic (no model, no network) and strict. A wrong record is
+// worse than an unread message, so it returns a transaction only when there is
+//   - a provider that is certain (identity.ts),
+//   - a finished event: not an offer, a request, a loan notice or a reminder,
+//   - exactly one amount that moved, every other amount having its own label,
+//   - exactly one direction,
+//   - evidence from the provider beside the amount (see `corroborated`).
+// Anything else is returned as unread, with the reason.
+
+import type {
+  ParsedTransaction,
+  TransactionType,
+} from "../../ingest-momo/types.ts";
+import { type MessageOwner, withoutSenderNote } from "./identity.ts";
+
+export const ADAPTIVE_READER_VERSION = "adaptive-reader-v1";
+
+export type UnreadReason =
+  | "not_a_transaction"
+  | "unfinished"
+  | "reversal"
+  | "no_amount"
+  | "several_amounts"
+  | "unclear_amount"
+  | "unclear_direction"
+  | "unclear_status"
+  | "unclear_date"
+  | "too_little_evidence";
+
+export type Reading =
+  | { ok: true; transaction: ParsedTransaction }
+  | { ok: false; reason: UnreadReason };
+
+// ---------------------------------------------------------------- amounts
+
+const CUR = "(?:RWF|FRW|RWFS|RF)";
+const GROUPED = "\\d{1,3}(?:[,.]\\d{3})+(?:\\.\\d{1,2})?(?!\\d)";
+const PLAIN = "\\d+(?:\\.\\d{1,2})?(?!\\d)";
+const EURO = "\\d{1,3}(?:\\.\\d{3})+,\\d{2}(?!\\d)";
+const NUM = `(?:${EURO}|${GROUPED}|${PLAIN})`;
+/** "10 000": read as one number only right after a word that introduces an amount. */
+const SPACED = "\\d{1,3}(?: \\d{3})+(?:,\\d{2})?(?!\\d)";
+const INTRODUCES =
+  "(?:[:=]|\\b(?:de|of|sent|paid|received|balance|bal|fee|envoyé|envoyée|reçu|payé|retiré|débité|crédité|transféré|solde|frais|montant|amount|ni|is|est))\\s*";
+
+type Role = "principal" | "fee" | "balance" | "other" | "none" | "unclear";
+type Money = { value: number; start: number; end: number; role: Role };
+
+/** "5,000", "5.000", "5000.00" -> 5000. Null when it is not a clean number. */
+export function toAmount(text: string): number | null {
+  // French style: "175 000,00", "175.000,00".
+  const t = text.trim()
+    .replace(/^(\d{1,3}(?:[ .]\d{3})+),(\d{2})$/, "$1.$2")
+    .replace(/(\d) (?=\d{3})/g, "$1,");
+  if (/^\d{1,3}(?:[,.]\d{3})+(?:\.\d{1,2})?$/.test(t)) {
+    const cents = t.match(/[,.]\d{3}(\.\d{1,2})$/)?.[1] ?? "";
+    const whole = t.slice(0, t.length - cents.length).replace(/[,.]/g, "");
+    return Number(whole + cents);
+  }
+  return /^\d+(?:\.\d{1,2})?$/.test(t) ? Number(t) : null;
+}
+
+const FEE =
+  "(?:fees?|charges?|commission|frais|cost|tax|vat|excise|levy|ikiguzi|amafaranga y['’]ikiguzi)";
+const BALANCE =
+  "(?:balance|bal|solde|asigaye(?:ho)?|usigaranye|umusigire|avail(?:able)?|disponible)";
+const OTHER =
+  "(?:limit|total|cashback|bonus|points|savings?|outstanding|minimum|maximum|limite|plafond|reward)";
+const MOVED =
+  "(?:amount|montant|umubare|sent|send|paid|pay|payment|paiement|received|transferred|transfer|transfert|withdrawn|withdrew|withdrawal|cash ?out|charged|used|moved|deducted|debit|credit|dr|cr|amt|airtime|top-?up|recharge|retrait|retiré|deposited|deposit|dépôt|debited|débité|credited|crédité|purchased|purchase|bought|envoyé|reçu|payé|wohereje|kohereza|wakiriye|yakiriye|wishyuye|wabikuje|wabikije|transaction|sum|with|by|worth)";
+const JOIN =
+  "(?:\\s|[:=.,()-]|is|was|are|remains?|after|this|actuel|of|de|for|est|ni|now|a|an|the|account|transaction|amounting to|applied|charged|sms|ussd)*";
+
+const has = (text: string, words: string) =>
+  new RegExp(`(?<![\\p{L}])${words}(?![\\p{L}])`, "iu").test(text);
+
+/** The words that belong to an amount: back to the last sentence end that has words after it. */
+function segmentBefore(text: string): string {
+  const parts = text.split(/(?<=[.;!?|])\s+|\n|(?<=\d|\))\.(?=[A-Z])/);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    if (/\p{L}{2}/u.test(parts[i])) return parts.slice(i).join(" ");
+  }
+  return text;
+}
+
+function roleOf(before: string, after: string): Role {
+  const segment = segmentBefore(before);
+  const adjacent = (w: string) =>
+    new RegExp(`(?<![\\p{L}])${w}(?![\\p{L}])${JOIN}$`, "iu").test(segment);
+  // "20 RWF fee", "as a fee of", said after the amount.
+  const labelledAfter = new RegExp(
+    `^\\s*(?:(?:as|in|for|of|de)\\s+)?(?:a\\s+|the\\s+)?(?:transaction\\s+|transfer\\s+|service\\s+)?${FEE}(?![\\p{L}])`,
+    "iu",
+  ).test(after);
+
+  if (adjacent(OTHER)) return "other";
+  if (adjacent(BALANCE)) return "balance";
+  if (adjacent(FEE)) return "fee";
+  if (labelledAfter) return "fee";
+  const fee = has(segment, FEE);
+  const balance = has(segment, BALANCE);
+  const other = has(segment, OTHER);
+  const moved = has(segment, MOVED);
+  if (moved && !fee && !balance && !other) return "principal";
+  if (balance && !fee && !other && !moved) return "balance";
+  if (fee && !balance && !other && !moved) return "fee";
+  if (other && !fee && !balance && !moved) return "other";
+  if (!moved && !fee && !balance && !other) return "none";
+  return "unclear";
+}
+
+/** Every amount in the message, or null when a number could belong to two currency words. */
+export function findMoney(message: string): Money[] | null {
+  const spaced = `(?<=${INTRODUCES})${SPACED}`;
+  const before = [
+    ...message.matchAll(
+      new RegExp(
+        `(?<![\\w.,]|\\*\\*)(${spaced}|${NUM})\\s?${CUR}\\b`,
+        "gi",
+      ),
+    ),
+  ].map((m) => ({
+    text: m[1],
+    start: m.index,
+    end: m.index + m[0].length,
+    word: m.index + m[0].search(new RegExp(CUR, "i")),
+  }));
+  const after = [
+    ...message.matchAll(
+      new RegExp(`(?<![a-z])${CUR}\\s?[:.]?\\s?(${NUM})(?![\\d*])`, "gi"),
+    ),
+  ].map((m) => ({
+    text: m[1],
+    start: m.index,
+    end: m.index + m[0].length,
+    word: m.index,
+  }));
+
+  // "SHOP 12 500 RWF", "RWF 500 200": one number or two? We do not guess.
+  if (
+    before.some((m) =>
+      /^\d{3}(?!\d)/.test(m.text) && /\d $/.test(message.slice(0, m.start))
+    ) ||
+    after.some((m) =>
+      /^\d{1,3}$/.test(m.text) && /^ \d{3}(?!\d)/.test(message.slice(m.end))
+    )
+  ) return null;
+
+  // A currency word with a number on both sides: use the side the rest of the
+  // message uses. If the message does not settle it, we do not guess.
+  const words = new Set([...before, ...after].map((m) => m.word));
+  const sides = [...words].map((w) => ({
+    b: before.find((m) => m.word === w),
+    a: after.find((m) => m.word === w),
+  }));
+  const onlyBefore = sides.filter((s) => s.b && !s.a).length;
+  const onlyAfter = sides.filter((s) => s.a && !s.b).length;
+  const both = sides.some((s) => s.a && s.b);
+  if (both && (onlyBefore > 0) === (onlyAfter > 0)) return null;
+  const chosen = sides.map((s) =>
+    s.a && s.b ? (onlyBefore > 0 ? s.b : s.a) : (s.a ?? s.b)!
+  ).sort((x, y) => x.start - y.start);
+
+  // Labels without a currency: "Balance: 3,675", "Fee 20".
+  const labelled = [
+    ...message.matchAll(
+      new RegExp(
+        `(?<![\\p{L}])(?:${FEE}|${BALANCE})\\s*(?:[:=.]|is|of)?\\s*(${NUM})(?![\\d*/:-]|\\s?${CUR})`,
+        "giu",
+      ),
+    ),
+  ].map((m) => {
+    const start = m.index + m[0].length - m[1].length;
+    return { text: m[1], start, end: start + m[1].length };
+  }).filter((l) => !chosen.some((c) => l.start < c.end && c.start < l.end));
+
+  const all = [...chosen, ...labelled].sort((x, y) => x.start - y.start);
+  const out: Money[] = [];
+  let previousEnd = 0;
+  for (const m of all) {
+    const value = toAmount(m.text);
+    if (value === null) return null;
+    const role = roleOf(
+      message.slice(previousEnd, m.start),
+      message.slice(m.end),
+    );
+    // "-1,250": a wallet can be overdrawn, but we do not keep negative
+    // balances, so the balance is unknown. No other amount may be negative.
+    const at = message.indexOf(m.text, m.start);
+    const negative =
+      /(?:^|[^\w])-\s?(?:RWF\s?)?$/i.test(message.slice(0, at)) &&
+      !/\s-\s$/.test(message.slice(0, at));
+    out.push({
+      value,
+      start: m.start,
+      end: m.end,
+      role: !negative ? role : role === "balance" ? "other" : "unclear",
+    });
+    previousEnd = m.end;
+  }
+  return out;
+}
+
+// ------------------------------------------------------- what kind of notice
+
+/** Never a finished movement of the person's money, whatever amounts it has. */
+const NOT_A_TRANSACTION =
+  /\b(?:loans?|overdraft|mokash|inguzanyo|pr[eê]t|overdue|due (?:on|date)|repay|otp|one[- ]time|verification code|code de v[ée]rification|do not share|promo(?:tion)?|win|winner|congratulations|f[ée]licitations|jackpot|lottery|bet|offers?|discount|subscribe|eligible|qualif(?:y|ied)|you can now|get up to|up to (?:RWF|FRW)|statement is ready|balance enquiry|your limit|limit for|new limit)\b/i;
+const UNFINISHED =
+  /\b(?:pending|processing|being processed|in progress|en cours|en attente|awaiting|will be|sera|to be (?:debited|credited|paid)|scheduled|reminder|rappel|requests?|requesting|requested|approve|authori[sz]e|enter (?:your )?pin|confirm (?:the|this|your)|to confirm|to complete|please pay|invoice|if you did|initiated)\b/i;
+const REVERSAL =
+  /\b(?:revers(?:ed|al)|refund(?:ed)?|rembours[ée]e?|cancell?ed|annul[ée]e?|chargeback|returned)\b/i;
+const FAILED =
+  /\b(?:failed|unsuccessful|not (?:been )?(?:successful|completed|processed)|declined|rejected|insufficient|could not|[ée]chou[ée]e?|[ée]chec|refus[ée]e?|ntibyakunze|byanze)\b/i;
+const DONE =
+  /(?<!\p{L})(?:complete|done|debit|credit|dr|cr|charged|deducted|moved|used for|deposit|yakiriye|successful(?:ly)?|completed|confirmed|sent|paid|received|transferred|debited|credited|withdrawn|withdrew|deposited|purchased|bought|r[ée]ussie?|effectu[ée]e?|re[çc]u|envoy[ée]e?|pay[ée]e?|retir[ée]e?|d[ée]bit[ée]e?|cr[ée]dit[ée]e?|wohereje|wakiriye|wishyuye|wabikuje|wabikije|byagenze neza)(?!\p{L})/iu;
+
+const FEE_WORD = /\b(?:fees?|frais|charges?|ikiguzi|commission)\b/i;
+const UNPLACED_FEE =
+  /\b(?:and|plus|incl(?:uding|\.)?|et|dont)\s+(?:(?:RWF|FRW|RF)\s?)?\d[\d,.]*\s?(?:(?:RWF|FRW|RF)\s)?(?:\w+\s)?(?:fees?|charges?|frais|commission|tax)\b|\b(?:incl(?:uding|\.|usive of)?|dont)\s+(?:\w+\s)?(?:fees?|charges?|frais|tax)\b/i;
+const NAMED_MOVEMENT =
+  /\b(?:withdrawal|purchase|payment|transfer|cash out|retrait|paiement|achat|transfert)\b/i;
+
+// --------------------------------------------------------------- direction
+
+const ACCOUNT = "(?:account|a\\/?c|wallet|card|compte|konti)";
+const IN: readonly RegExp[] = [
+  /^\W*(?:money )?received\b/i,
+  /\bmoney received\b/i,
+  /\bcredit\b(?! (?:card|limit|score))/i,
+  /\bcr (?=(?:alert|RWF|FRW|RF)\b)/i,
+  /\d cr\b/i,
+  /\b(?:deposit|received) (?=(?:RWF|FRW|RF)\b)/i,
+  /\b(?:moved|deposited|credited)\b[^.]{0,30}\b(?:in)?to your\b/i,
+  /\bcash deposit\b/i,
+  /\bdeposit of\b[^.]{0,40}\bto your\b/i,
+  /\bkonti yawe\b[^.]{0,40}\b(?:yakiriye|yishyuweho)\b/i,
+  /\byou(?:'ve| have)?(?: successfully)? received\b/i,
+  new RegExp(
+    `\\b(?:sent|transferred|paid|deposited|added)\\s+(?:in)?to your\\b`,
+    "i",
+  ),
+  new RegExp(
+    `\\byour\\b[^.]{0,50}\\b${ACCOUNT}\\b[^.]{0,50}\\bcredited\\b`,
+    "i",
+  ),
+  /\bcredited (?:to|with|into|on)\b/i,
+  /\b(?:has )?sent you\b/i,
+  /\byou(?: have)?(?: successfully)? deposited\b/i,
+  /\b(?:cash )?deposit of\b/i,
+  /\bvous avez re[çc]u\b/i,
+  /\bvotre compte\b[^.]{0,50}\bcr[ée]dit[ée]/i,
+  /\bwakiriye\b/i,
+  /\bwabikije\b/i,
+];
+const OUT: readonly RegExp[] = [
+  /^\W*(?:sent|paid|withdrawn)\b/i,
+  /[.|:]\s*(?:sent|paid|withdrawn) (?=(?:RWF|FRW|RF|\d))/i,
+  /\bdebit\b(?! card)/i,
+  /\bdr (?=(?:alert|RWF|FRW|RF)\b)/i,
+  /\d dr\b/i,
+  /\bmoney sent\b/i,
+  /\bhas left your\b/i,
+  /\bcard\b[^.]{0,30}\bused (?:for|at)\b/i,
+  /\bretrait de\b/i,
+  /\bmoved to your\b[^.]{0,30}\bbank\b/i,
+  /\b(?:was|been) (?:charged|used for|deducted)\b/i,
+  /\b(?:withdrawn|deducted|moved) from\b/i,
+  /\bcash ?out\b/i,
+  /\btransfer complete\b/i,
+  /\b(?:airtime|data|bundle)\b[^.]{0,20}\b(?:top-?up|purchase|recharge)\b/i,
+  /\brecharge successful\b/i,
+  /\b(?:merchant|marchand)\s*:/i,
+  /\bpaiement r[ée]ussi\b/i,
+  /\byou(?:'ve| have)?(?: successfully)? (?:sent|paid|transferred|bought|purchased|withdrawn|withdrew)\b/i,
+  /\byou have\b[^.]{0,120}\bwithdrawn\b/i,
+  // MTN's wording for a merchant that takes the payment itself.
+  /\btransaction (?:of|with amount)\b[^.]{0,120}\b(?:by|for)\b/i,
+  /\byour (?:payment|transfer|purchase|withdrawal|bill payment)\b/i,
+  /\b(?:payment|purchase|transfer|withdrawal) of\b/i,
+  /\b(?:transferred|sent|paid) (?:successfully )?to (?!your\b)/i,
+  /\bdebited\b/i,
+  /\bvous avez (?:envoy[ée]|pay[ée]|transf[ée]r[ée]|retir[ée]|achet[ée])/i,
+  /\bvotre (?:paiement|transfert|achat|retrait)\b/i,
+  /\bvotre compte\b[^.]{0,50}\bd[ée]bit[ée]/i,
+  /\b(?:wohereje|wishyuye|wabikuje|waguze)\b/i,
+];
+/** Said from someone else's side: which way the money went is not certain. */
+const OTHER_SIDE =
+  /\breceived (?:by|your)\b|\byour (?:payment|transfer) (?:has been |was )?received\b|\b(?:payment|transfer) (?:has been |was )?received from\b/i;
+
+function directionOf(text: string): "in" | "out" | null {
+  if (OTHER_SIDE.test(text)) return null;
+  // "transferred to your account" also contains the outgoing words, so what is
+  // read as incoming is taken out before looking for outgoing.
+  let rest = text;
+  let incoming = false;
+  for (const r of IN) {
+    if (r.test(rest)) {
+      incoming = true;
+      rest = rest.replace(new RegExp(r.source, "gi"), " ~ ");
+    }
+  }
+  const outgoing = OUT.some((r) => r.test(rest));
+  if (incoming === outgoing) return null;
+  return incoming ? "in" : "out";
+}
+
+// -------------------------------------------------------------------- date
+
+const MONTHS: Record<string, number> = {
+  jan: 1,
+  feb: 2,
+  fev: 2,
+  mar: 3,
+  apr: 4,
+  avr: 4,
+  may: 5,
+  mai: 5,
+  jun: 6,
+  juin: 6,
+  jul: 7,
+  juil: 7,
+  aug: 8,
+  aou: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
+};
+const TIME =
+  "(?:\\s*(?:,|at|a|à|T|saa|-)?\\s*(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?\\s*(am|pm)?\\s*(Z|[+-]\\d{2}:?\\d{2})?(?![\\d:]))?";
+const DAY_MS = 86_400_000;
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function kigali(
+  y: number,
+  mo: number,
+  d: number,
+  h: number,
+  mi: number,
+  s: number,
+  zone = "+02:00",
+): string | null {
+  const check = new Date(Date.UTC(y, mo - 1, d));
+  if (
+    check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 ||
+    check.getUTCDate() !== d || h > 23 || mi > 59 || s > 59
+  ) return null;
+  return `${y}-${pad(mo)}-${pad(d)}T${pad(h)}:${pad(mi)}:${pad(s)}${zone}`;
+}
+
+type When = { at: string; from: "message" | "message_day" | "received" };
+
+/** When it happened. "unclear" when the message gives a date that cannot be right. */
+function findDate(
+  message: string,
+  receivedAt: string | null,
+): When | "unclear" | null {
+  const received = receivedAt ? Date.parse(receivedAt) : NaN;
+  const known = Number.isFinite(received);
+  let ymd: [number, number, number][] = [];
+  let time: (string | undefined)[] = [];
+
+  const iso = message.match(
+    new RegExp(
+      `(?<!\\d)(20\\d{2})[-/.](\\d{1,2})[-/.](\\d{1,2})(?!\\d)${TIME}`,
+      "i",
+    ),
+  );
+  const named = message.match(
+    new RegExp(
+      `(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?[-/. ]([a-zéû]{3,9})\\.?[-/., ]\\s?(20\\d{2}|\\d{2})(?!\\d)${TIME}`,
+      "i",
+    ),
+  );
+  const monthFirst = message.match(
+    new RegExp(
+      `(?<![a-z])([a-z]{3,9})\\.? (\\d{1,2})(?:st|nd|rd|th)?,? (20\\d{2})(?!\\d)${TIME}`,
+      "i",
+    ),
+  );
+  const monthOf = (word: string) => {
+    const key = word.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "");
+    return MONTHS[key.slice(0, 4)] ?? MONTHS[key.slice(0, 3)];
+  };
+  const dmy = message.match(
+    new RegExp(
+      `(?<!\\d)(\\d{1,2})[-/.](\\d{1,2})[-/.](20\\d{2}|\\d{2})(?!\\d)${TIME}`,
+      "i",
+    ),
+  );
+  const year = (v: string) => (v.length === 2 ? 2000 + Number(v) : Number(v));
+  if (iso) {
+    ymd = [[Number(iso[1]), Number(iso[2]), Number(iso[3])]];
+    time = iso.slice(4);
+  } else if (named && monthOf(named[2])) {
+    ymd = [[year(named[3]), monthOf(named[2]), Number(named[1])]];
+    time = named.slice(4);
+  } else if (monthFirst && monthOf(monthFirst[1])) {
+    ymd = [[
+      Number(monthFirst[3]),
+      monthOf(monthFirst[1]),
+      Number(monthFirst[2]),
+    ]];
+    time = monthFirst.slice(4);
+  }
+  if (ymd.length === 0 && dmy) {
+    const y = year(dmy[3]);
+    // Rwanda writes the day first; the other order is considered only when it
+    // is the one that fits the time the phone received the message.
+    ymd = [[y, Number(dmy[2]), Number(dmy[1])], [
+      y,
+      Number(dmy[1]),
+      Number(dmy[2]),
+    ]];
+    time = dmy.slice(4);
+  }
+  if (ymd.length === 0) {
+    return known
+      ? { at: new Date(received).toISOString(), from: "received" }
+      : null;
+  }
+
+  const [hh, mm, ss, half, zoneRaw] = time;
+  let hour = hh === undefined ? 12 : Number(hh);
+  if (half) {
+    if (hour < 1 || hour > 12) return "unclear";
+    hour = (hour % 12) + (half.toLowerCase() === "pm" ? 12 : 0);
+  }
+  const zone = zoneRaw
+    ? zoneRaw.toUpperCase() === "Z"
+      ? "Z"
+      : zoneRaw.replace(/^([+-]\d{2}):?(\d{2})$/, "$1:$2")
+    : "+02:00";
+  const readings = ymd
+    .map(([y, mo, d]) =>
+      kigali(y, mo, d, hour, Number(mm ?? 0), Number(ss ?? 0), zone)
+    )
+    .filter((v): v is string => v !== null);
+  if (readings.length === 0) return "unclear";
+  const near = (at: string) =>
+    Math.abs(Date.parse(at) - received) <= 3 * DAY_MS;
+  const at = known ? readings.find(near) ?? readings[0] : readings[0];
+
+  if (known) {
+    if (Date.parse(at) - received > DAY_MS) return "unclear"; // in the future
+    if (hh === undefined) {
+      // Only the day: use the phone's time if it is the same day.
+      const day = new Date(received + 2 * 3_600_000).toISOString().slice(0, 10);
+      if (at.startsWith(day)) {
+        return { at: new Date(received).toISOString(), from: "received" };
+      }
+    }
+  }
+  return { at, from: hh === undefined ? "message_day" : "message" };
+}
+
+// --------------------------------------------------------------- reference
+
+/** Labels of an id the provider gives out once, strongest first. */
+const STRONG_ID: readonly RegExp[] = [
+  /\bFinancial Transaction Id\s*[:.#-]*\s*([A-Z0-9][A-Z0-9./-]*)/i,
+  /\b(?:Transaction|Trans|Txn|Tx|T)\.?\s?(?:ID|No|Number|Ref|Reference)\.?\s*[:.#-]*\s*([A-Z0-9][A-Z0-9./-]*)/i,
+  /\bFT\s?Id\s*[:.#-]*\s*([A-Z0-9][A-Z0-9./-]*)/i,
+  /\b(?:Receipt|Re[çc]u)\s?(?:No|Number|ID)?\.?\s*[:.#-]+\s*([A-Z0-9][A-Z0-9./-]*)/i,
+];
+const BARE_ID: readonly RegExp[] = [
+  /(?<!agent |meter |client |customer |user |till |student |merchant )\bID(?: Trans(?:action)?)?\s*[:.#-]*\s*([A-Z0-9][A-Z0-9./-]*\d)/i,
+  /\btransaction\s+(\d{8,})/i,
+  /\b(?:nomero|num[ée]ro)\s*[:.#-]*\s*(\d{8,})/i,
+];
+const WEAK_ID =
+  /\b(?:Ref(?:erence)?|R[ée]f(?:[ée]rence)?|Txn|Receipt)\s?(?:No|Number)?\.?\s*[:.#-]*\s*([A-Z0-9][A-Z0-9./-]*)/i;
+
+const digits = (s: string) => s.replace(/\D/g, "").length;
+const tidyId = (s: string) => s.replace(/[./-]+$/, "");
+
+function findReference(
+  message: string,
+): { unique: string | null; any: string | null } {
+  for (const r of STRONG_ID) {
+    const id = tidyId(message.match(r)?.[1] ?? "");
+    // Short ids can repeat, and a repeated id would hide a real transaction.
+    if (id.length >= 6 && digits(id) >= 4) return { unique: id, any: id };
+  }
+  for (const r of BARE_ID) {
+    const id = tidyId(message.match(r)?.[1] ?? "");
+    if (id.length >= 8 && digits(id) >= 6) return { unique: id, any: id };
+  }
+  const weak = tidyId(message.match(WEAK_ID)?.[1] ?? "");
+  if (weak && digits(weak) > 0) {
+    return {
+      unique: weak.length >= 8 && digits(weak) >= 6 ? weak : null,
+      any: weak,
+    };
+  }
+  return { unique: null, any: null };
+}
+
+// ------------------------------------------------------------ counterparty
+
+const PHONE = "(?:\\+?250|0)?7[2389]\\d{7}|(?:\\+?250)?[*xX]{3,}\\d{2,4}";
+const STOP =
+  "(?=\\s*(?:$|,\\d|[.;|(]\\s|[.;|]$|\\(|,\\s|\\s(?:on|at|le|ku wa)\\s+\\d|\\s(?:sur votre|in your|nti\\p{L}+)\\b|\\s(?:on|at)\\s+[a-z]{3}\\s?\\d|\\s(?:was|has|is|have)\\s|\\s(?:ref|r[ée]f|fee|frais|charges?|bal|balance|solde|txn|tid|transaction|trans|via|using|from your|to your|on your|into|a\\/c|as|kuri|tariki|avuye|uvanye|till|with token|reference|completed|successfully|successful|for|pour|date|time)\\b))";
+
+/** Words that say how or where, not who. Better no name than a false one. */
+const NOT_A_NAME =
+  /^(?:self|airtime|konti|konti yawe|momo|mtn|airtel(?: money)?|account|(?:.* )?(?:atm\b.*|account|a\/c|wallet|branch))$/i;
+
+function findCounterparty(
+  message: string,
+  direction: "in" | "out",
+): {
+  name: string | null;
+  reference: string | null;
+  institution: string | null;
+} {
+  const label = direction === "in"
+    ? "(?:from|de la part de|de|par|bivuye kuri|ivuye kuri|avuye kuri|by)"
+    : "(?:to|at|à|au profit de|via (?:[a-z&]+ )?agent|kuri|kwa|(?<=transaction of [^a-z]{1,16}RWF )by)";
+  const labelled = direction === "in"
+    ? "(?:from|sender|exp[ée]diteur)"
+    : "(?:merchant|marchand|recipient|b[ée]n[ée]ficiaire)";
+  const candidates = [
+    // "Merchant: NAME", "From: NAME |"
+    ...message.matchAll(
+      new RegExp(`(?<!\\p{L})${labelled}\\s*:\\s*(.+?)(?=\\s*[.|;,])`, "giu"),
+    ),
+    // "NAME has sent you"
+    ...(direction === "in"
+      ? message.matchAll(
+        /(?:^|[.!:]\s*)([^.!:]{3,60}?)\s+(?:has )?sent you\b/giu,
+      )
+      : []),
+    ...message.matchAll(
+      new RegExp(`(?<!\\p{L})${label}\\s+(.+?)${STOP}`, "giu"),
+    ),
+  ];
+  for (const m of candidates) {
+    let name = m[1].trim();
+    if (/^(?:your|votre|the|\d{4}-)/i.test(name)) continue;
+    const following = message.slice(
+      m.index + m[0].length,
+      m.index + m[0].length + 24,
+    );
+    const phone = name.match(new RegExp(PHONE))?.[0] ??
+      following.match(new RegExp(`^\\s*\\(\\s*(${PHONE}|[*xX\\d]{6,})\\s*\\)`))
+        ?.[1] ??
+      null;
+    name = name.replace(new RegExp(PHONE, "g"), " ").replace(/[()]/g, " ")
+      .replace(/\s+/g, " ").replace(/^[\s,.:-]+|[\s,.:-]+$/g, "");
+    // "to agent NAME", "to your friend on MTN MoMo": keep the name, not the network.
+    name = name.replace(/^(?:an? |the )?(?:agent|merchant)\s+/i, "")
+      .replace(
+        /^(?:an? )?(?:mtn|airtel)\b[^,]*?\b(?:wallet|number|account|customer|transfer to|user)\b[\s,]*(?:of\s+)?/i,
+        "",
+      ).replace(/\s+on\s+(?:mtn|airtel)\b.*$/i, "").trim();
+    let institution: string | null = null;
+    const at = name.match(/^(.+)\s(?:at|chez)\s(.+)$/i);
+    if (at) [name, institution] = [at[1], at[2]];
+    const account = name.match(/^(.*?)\s*(\d{5,})$/);
+    let reference = phone;
+    if (account) {
+      name = account[1].trim();
+      reference ??= account[2];
+    }
+    const usable = !NOT_A_NAME.test(name) && /\p{L}{2}/u.test(name) &&
+      name.length <= 60 &&
+      name.split(" ").length <= 9 &&
+      !new RegExp(`\\b${CUR}\\b`, "i").test(name);
+    if (usable || reference) {
+      return { name: usable ? name : null, reference, institution };
+    }
+  }
+  return { name: null, reference: null, institution: null };
+}
+
+function typeOf(
+  text: string,
+  direction: "in" | "out",
+  otherInstitution: boolean,
+): TransactionType {
+  if (direction === "in") {
+    return /\b(?:deposit(?:ed)?|d[ée]p[ôo]t|wabikije)\b/i.test(text)
+      ? "cash_deposit"
+      : "money_received";
+  }
+  if (
+    /\b(?:airtime|bundles?|data pack|credit d'appel|ama-?inite)\b/i.test(text)
+  ) {
+    return "airtime";
+  }
+  if (
+    /\b(?:withdraw(?:n|al)|withdrew|retrait|retir[ée]|wabikuje|cash ?out)\b/i
+      .test(text)
+  ) {
+    return "cash_withdrawal";
+  }
+  // "Your payment ... to NAME at Airtel" is money sent to a person elsewhere.
+  if (otherInstitution) return "send_money";
+  if (
+    /\b(?:paid|payment|purchased?|bought|paiement|pay[ée]|achat|wishyuye|waguze)\b/i
+      .test(text)
+  ) {
+    return "merchant_payment";
+  }
+  if (
+    /\b(?:sent|transferred|transfer|envoy[ée]|transf[ée]r[ée]|transfert|wohereje)\b/i
+      .test(text)
+  ) {
+    return "send_money";
+  }
+  return "other";
+}
+
+/** The end of the person's own account as the message shows it ("a/c **1234"). */
+export function ownAccountDigits(message: string): string | null {
+  const text = withoutSenderNote(message.replace(/\s+/g, " "));
+  const number = "((?:[\\dxX*]+[- ]?)*\\d{2,})";
+  return text.match(
+    new RegExp(
+      `\\b(?:your|votre|konti yawe)\\b[^.]{0,30}?\\b(?:account|a/?c|card|compte|yawe)\\b[^\\dxX*]{0,20}${number}`,
+      "i",
+    ),
+  )?.[1] ??
+    // Alert style: "Acct ***2067". Only when partly hidden, and not "to A/C".
+    text.match(
+      /(?<!\bto )\b(?:acct?|a\/c|account)\b\s*[:.]?\s*(?=[\dxX-]*[*xX]{2})((?:[\dxX*]+-?)*\d{2,})/i,
+    )?.[1] ?? null;
+}
+
+// ------------------------------------------------------------------ reading
+
+export function readByFields(
+  rawMessage: string,
+  owner: MessageOwner,
+  receivedAt: string | null,
+): Reading {
+  const unread = (reason: UnreadReason): Reading => ({ ok: false, reason });
+  const message = withoutSenderNote(
+    rawMessage.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim(),
+  );
+
+  // A note was cut out together with a fee we can no longer place: the total
+  // would be wrong, so we stop.
+  if (FEE_WORD.test(rawMessage) && !FEE_WORD.test(message)) {
+    return unread("unclear_amount");
+  }
+  // "5,000 to NAME and 150 charges": the figure before is a total, or the
+  // charge has no currency. Either way the split is not certain.
+  if (UNPLACED_FEE.test(message)) return unread("unclear_amount");
+
+  if (NOT_A_TRANSACTION.test(message)) return unread("not_a_transaction");
+  if (REVERSAL.test(message)) return unread("reversal");
+  if (UNFINISHED.test(message)) return unread("unfinished");
+  const failed = FAILED.test(message);
+  if (failed && /(?<!un|not )\bsuccessful(?:ly)?\b/i.test(message)) {
+    return unread("unclear_status");
+  }
+
+  const money = findMoney(message);
+  if (!money) return unread("unclear_amount");
+  if (money.some((m) => m.role === "unclear")) return unread("unclear_amount");
+  // An amount with no label is the one that moved only if nothing else claims to be.
+  const labelled = money.filter((m) => m.role === "principal");
+  const plain = money.filter((m) => m.role === "none");
+  const moved = [...labelled, ...plain];
+  if (moved.length === 0) return unread("no_amount");
+  if (moved.some((m) => m.value !== moved[0].value)) {
+    return unread("several_amounts");
+  }
+  const principal = moved[0].value;
+  if (!Number.isInteger(principal) || principal <= 0) {
+    return unread("unclear_amount");
+  }
+
+  // "ATM withdrawal of RWF 5,000 ... Avail Bal": a named movement is finished
+  // when the provider already gives the balance it left.
+  if (
+    !failed && !DONE.test(message) &&
+    !(NAMED_MOVEMENT.test(message) && money.some((m) => m.role === "balance"))
+  ) return unread("unclear_status");
+
+  // Only an attempt to send or pay is ever reported as failed.
+  const direction = directionOf(message) ?? (failed ? "out" : null);
+  if (!direction) return unread("unclear_direction");
+
+  const fees = money.filter((m) => m.role === "fee").map((m) => m.value);
+  const fee = failed ? 0 : fees.reduce((a, b) => a + b, 0);
+  if (!Number.isInteger(fee)) return unread("unclear_amount");
+  if (fee > principal) return unread("unclear_amount");
+  if (direction === "in" && fee > 0) return unread("unclear_amount");
+
+  const balances = money.filter((m) => m.role === "balance").map((m) =>
+    Math.round(m.value)
+  );
+  if (new Set(balances).size > 1) return unread("unclear_amount");
+  const balance = balances[0] ?? null;
+  if (
+    !failed && direction === "in" && balance !== null && balance < principal
+  ) {
+    return unread("unclear_amount");
+  }
+
+  const when = findDate(message, receivedAt);
+  if (when === "unclear" || when === null) return unread("unclear_date");
+
+  // Anyone can type "You have received 50,000 RWF" and send it. Money in is
+  // believed only with two details a stranger would not have: the provider's
+  // reference, the balance, the person's own account. Money out needs one.
+  const reference = findReference(message);
+  const details = [reference.any, balance, ownAccountDigits(message)]
+    .filter((d) => d !== null).length;
+  const corroborated = details >= (direction === "in" ? 2 : 1);
+  if (!corroborated) return unread("too_little_evidence");
+
+  const party = findCounterparty(message, direction);
+  const type = typeOf(message, direction, party.institution !== null);
+  return {
+    ok: true,
+    transaction: {
+      external_transaction_id: reference.unique,
+      transaction_type: type,
+      direction,
+      status: failed ? "failed" : "success",
+      amount_rwf: principal,
+      fee_rwf: fee,
+      balance_after_rwf: balance,
+      counterparty_name: party.name ?? (type === "airtime" ? "Airtime" : null),
+      counterparty_reference: party.reference,
+      occurred_at: when.at,
+      metadata: {
+        parser_pattern: "adaptive",
+        reader: ADAPTIVE_READER_VERSION,
+        occurred_at_from: when.from,
+        ...(owner.institution
+          ? { provider_institution: owner.institution }
+          : {}),
+        ...(party.institution ? { institution: party.institution } : {}),
+        ...(!reference.unique && reference.any
+          ? { provider_reference: reference.any }
+          : {}),
+      },
+    },
+  };
+}

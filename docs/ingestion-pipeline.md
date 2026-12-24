@@ -13,7 +13,8 @@ ledger row logic, factored as **pure dependency-injected** code (like
 It mirrors `ingest-momo/index.ts`'s post-evidence steps exactly:
 
 ```
-parse (parseMomoMessage)                → null ⇒ needs_review
+read (message-reader/read.ts)           → not certain ⇒ needs_review
+wallet of the message's own provider    → none, or several ⇒ needs_review
 exact MTN transaction-id dedupe         → hit  ⇒ duplicate_transaction (evidence superseded)
 computeAccountingEffect                 → throw ⇒ accounting_failed
 live account re-check (findActiveAccount)→ gone ⇒ account_unavailable
@@ -34,6 +35,42 @@ touch ingestion_connections.last_used_at┘
 - **Never creates a second transaction row; never auto-merges a duplicate.**
 - Result: `processed | needs_review | duplicate_transaction | account_unavailable
   | accounting_failed | db_error`.
+
+## The message reader (`_shared/message-reader/`)
+
+Providers change how they word their messages. The reader has to keep up without
+ever recording something false, so it follows one rule: **a message left unread
+is better than a wrong transaction.**
+
+1. **Who is speaking** (`identity.ts`). MTN, Airtel or one of the listed banks,
+   and only when the message speaks *as* that provider: its heading, "your
+   Equity account", its signature, or a form only it writes. Naming a provider
+   is not enough, and the note a sender typed is removed first. Nobody, or two
+   at once: no owner, nothing recorded.
+2. **Exact MTN wordings** (`ingest-momo/parser.ts`), unchanged, always first.
+3. **Field reader** (`fields.ts`) for every other wording. It looks for the
+   amount, fee, balance, direction, date, reference and other party by their
+   labels, not by a fixed sentence. It refuses codes, offers, loans, requests,
+   pending payments and reversals; two different amounts; a fee it cannot
+   place; a balance that contradicts the amount. Money in needs two details a
+   stranger would not have (reference, balance, own account); money out needs
+   one.
+4. **Which wallet** (`wallet.ts`). The connected wallet if it is of that
+   provider, else the same person's only wallet of that provider in the same
+   Space. Banks are also told apart by the wallet's name and account number.
+   None, or several: not recorded. MTN messages that reach a bank wallet are no
+   longer recorded in it.
+
+An Airtel or bank message with no matching wallet is refused by `/capture`
+(`422`) before anything is stored. Such transactions carry `source`
+`airtel_money` or `bank_sms`; what the field reader read carries
+`parser_version = adaptive-reader-v1`.
+
+To add a provider or a wording, add invented messages to
+`_shared/tests/message-reader-cases.json` first. The test fails on any wrong
+amount, fee, balance, direction or provider. Never put a real customer message
+there. `ProviderMatchers.kt` is a port of `identity.ts`: change both, and add
+the case to `provider-cases.json`, which both sides run.
 
 ### `ingest-momo` still runs its own copy
 

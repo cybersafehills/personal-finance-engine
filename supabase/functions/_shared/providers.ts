@@ -21,6 +21,11 @@
 // run against this module (`tests/provider_cases_test.ts`) AND against the
 // mobile app's Kotlin port (`ProviderCasesTest`), so the two cannot drift.
 
+import {
+  identifyOwner,
+  reportsMoneyMoving,
+} from "./message-reader/identity.ts";
+
 export type DetectedProvider = {
   /** Canonical provider identifier, e.g. `mtn_momo`. */
   providerKey: string;
@@ -55,6 +60,8 @@ const MTN_VERBS = [
 
 function looksLikeMtnMomo(message: string): boolean {
   if (!/\bRWF\b/i.test(message)) return false;
+  const owner = identifyOwner(message);
+  if (owner && owner.provider !== "mtn_momo") return false;
   return MTN_MARKERS.some((r) => r.test(message)) ||
     MTN_VERBS.some((r) => r.test(message));
 }
@@ -75,12 +82,30 @@ function looksLikeUtilityReceipt(message: string): boolean {
     /\bRWF\b/i.test(message);
 }
 
+// Airtel Money and banks: only when the message itself speaks as that provider
+// (message-reader/identity.ts) and reports money moving. They come before MTN,
+// whose verbs ("you have received 5,000 RWF") every provider uses.
+const speaksFor = (provider: string) => (message: string): boolean =>
+  identifyOwner(message)?.provider === provider && reportsMoneyMoving(message);
+
 export const PROVIDER_MATCHERS: ProviderMatcher[] = [
   {
     providerKey: "utility_receipt",
     connectorKey: "utility_receipt_sms_v1",
     channel: "sms",
     detect: looksLikeUtilityReceipt,
+  },
+  {
+    providerKey: "airtel_money",
+    connectorKey: "airtel_money_sms_v1",
+    channel: "sms",
+    detect: speaksFor("airtel_money"),
+  },
+  {
+    providerKey: "bank_sms",
+    connectorKey: "bank_sms_v1",
+    channel: "sms",
+    detect: speaksFor("bank_sms"),
   },
   {
     providerKey: "mtn_momo",

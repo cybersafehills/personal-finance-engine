@@ -24,6 +24,12 @@ import {
   validateCaptureEnvelope,
 } from "../_shared/pairing.ts";
 import { detectProvider } from "../_shared/providers.ts";
+import {
+  identifyOwner,
+  type MessageOwner,
+} from "../_shared/message-reader/identity.ts";
+import { ownAccountDigits } from "../_shared/message-reader/fields.ts";
+import type { WalletChoice } from "../_shared/message-reader/wallet.ts";
 import { normalizeMessage } from "../ingest-momo/parser-utils.ts";
 
 export type HandlerResult = {
@@ -283,6 +289,12 @@ export type CaptureDeps = {
     providerKey: string;
     clientVersion: string;
   }) => Promise<CaptureRecordResult>;
+  /** The person's wallet for an Airtel or bank message (message-reader/wallet.ts). */
+  chooseWallet: (
+    route: CaptureRoute,
+    owner: MessageOwner,
+    accountDigits: string | null,
+  ) => Promise<WalletChoice>;
   recordEvent: (event: PairingEvent) => Promise<void>;
   /**
    * Stamps device_credentials.last_used_at - the only signal
@@ -347,6 +359,29 @@ export async function handleCapture(
     // Same posture as ingest-momo's not_rwf_message: an unrecognised message
     // is turned away, not stored as evidence.
     return { status: 422, body: { ok: false, error: "UNKNOWN_PROVIDER" } };
+  }
+
+  // An Airtel or bank message is kept only when the person has a wallet for it.
+  // Otherwise it is turned away unstored, never put in another provider's wallet.
+  const owner = provider.providerKey === "airtel_money" ||
+      provider.providerKey === "bank_sms"
+    ? identifyOwner(message)
+    : null;
+  if (owner) {
+    const choice = await deps.chooseWallet(
+      route,
+      owner,
+      ownAccountDigits(message),
+    );
+    if (!choice.ok) {
+      await deps.recordEvent({
+        event: "capture_rejected",
+        reasonCode: choice.reason,
+        deviceCredentialId: route.deviceCredentialId,
+        connectorInstallationId: route.connectorInstallationId,
+      });
+      return { status: 422, body: { ok: false, error: choice.reason } };
+    }
   }
 
   // Same normalized-message digest ingest-momo uses, so a message that arrives

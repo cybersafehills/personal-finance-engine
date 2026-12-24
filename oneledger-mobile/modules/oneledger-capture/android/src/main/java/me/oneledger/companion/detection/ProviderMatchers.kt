@@ -50,8 +50,147 @@ private val MTN_VERBS: List<Regex> = listOf(
     Regex("transaction with amount\\s+[\\d,]+\\s+RWF", RegexOption.IGNORE_CASE),
 )
 
+// Whose message is this? Port of `_shared/message-reader/identity.ts`; the
+// reasoning is written there. A brand counts only when the message speaks AS
+// that provider, never when it merely names it.
+private fun rx(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE)
+
+private const val AIRTEL = "airtel ?money|airtel rwanda|airtel"
+private const val MTN = "mtn ?(?:momo|mobile ?money|rwanda)|momo by mtn|momo ?rwanda|mtn|momo"
+
+private val BANKS: List<String> = listOf(
+    "bank of kigali|bk",
+    "bank of africa|boa(?: bank)?",
+    "equity(?: bank)?|eazzy ?app|eazzy ?banking",
+    "i ?& ?m(?: bank)?|i and m bank",
+    "bpr(?: bank)?",
+    "kcb(?: bank)?",
+    "cogebanque",
+    "ecobank",
+    "access ?bank",
+    "gt ?bank|guaranty trust bank",
+    "ncba(?: bank)?",
+    "urwego(?: bank)?",
+    "unguka(?: bank)?",
+    "zigama(?: css)?",
+    "umwalimu sacco",
+    "ab bank",
+    "duterimbere(?: imf)?",
+)
+
+private val MTN_FORMS: List<Regex> = listOf(
+    rx("""\by['’]ello\b"""),
+    rx("""\*(?:RW|EN)#\s*$"""),
+    rx("""^\s*\*1\d\d\*"""),
+    rx("""\b(?:FT|ET)\s?Id\s*:"""),
+    rx("""\bFinancial Transaction Id\s*:"""),
+    rx("""\bon your mobile money account\b"""),
+)
+
+private val NOTE_START = rx(
+    """\b(?:message from (?:the )?(?:sender|receiver|recipient)|sender['’]?s? message|(?<!with )message|reason|narration|remarks?|motif|raison|impamvu|ubutumwa|note)\s*:""",
+)
+private val CLOSING = rx(
+    """\b(?:(?:airtel ?money|momo|wallet|account)\s+)?(?:your new balance|new balance|balance|bal|nouveau solde|solde|asigaye(?:ho)?|usigaranye)\b\s*(?:available|disponible|actuel)?\s*(?:is|:|\.|-)*\s*(?:(?:RWF|FRW|RF)\s*)?\d""",
+)
+private val INCOMING = rx(
+    """\b(?:received|credited|sent you|re[çc]u|cr[ée]dit[ée]|wakiriye|yakiriye)""",
+)
+private val FEE_BEFORE_CLOSING = rx(
+    """\b(?:fees?|frais|charges?)\b\s*:?\s*(?:(?:RWF|FRW|RF)\s?)?\d[\d,.]*(?:\s?(?:RWF|FRW|RF)\b)?[\s.,;|]*$""",
+)
+
+/** Removes the part another person wrote. */
+private fun withoutSenderNote(message: String): String {
+    val start = NOTE_START.find(message) ?: return message
+    val before = message.substring(0, start.range.first)
+    if (CLOSING.containsMatchIn(before)) return before.trim()
+    val rest = message.substring(start.range.last + 1)
+    var last = CLOSING.findAll(rest).lastOrNull()?.range?.first ?: return before.trim()
+    if (!INCOMING.containsMatchIn(before)) {
+        FEE_BEFORE_CLOSING.find(rest.substring(0, last))?.let { last = it.range.first }
+    }
+    return "$before. ${rest.substring(last)}".trim()
+}
+
+private fun headedBy(message: String, brand: String): Boolean {
+    val name = """(?:$brand)(?: (?:rwanda|mobile|app|plc|ltd|css|imf|sacco|international))*"""
+    return listOf(
+        """^\W*(?:from\s+)?$name\s*(?:[:.|\]>!-]|(?:debit |credit |txn |transaction |e-?)?alerte?\b|notification\b)""",
+        """^\W*(?:dear|hello|hi|cher|chere|bonjour|muraho|mukiriya)[^.:!?]{0,40}[,:]\s*$name\s*[:.!-]""",
+    ).any { rx(it).containsMatchIn(message) }
+}
+
+private fun speaksAs(message: String, brand: String): Boolean {
+    val name = """(?:$brand)(?: (?:rwanda|mobile|plc|ltd))*"""
+    val event =
+        "(?:account|wallet|a/?c|card|compte|carte|balance|solde|transfer|transaction|withdrawal|payment|purchase|recharge|deposit)"
+    return listOf(
+        """^\W*$name\s+$event\b""",
+        """\b(?:your|votre|vos|yawe)\s+$name\s+(?:[a-z-]+\s+)?$event\b""",
+        """\b(?:your|votre)\s+(?:account|wallet|a/?c|card|compte|carte)\s+(?:(?:number|no\.?|ending|ending in)\s*)?(?:[\dx*.-]+\s+)?(?:at|with|in|chez|a|à)\s+$name\b""",
+        """\bvotre\s+compte\s+$name\b""",
+        """\b(?:konti|compte)\s+(?:yawe\s+)?(?:ya|yo muri|muri|chez)\s+$name\b""",
+        """\b$name\s+(?:new\s+)?(?:balance|bal|solde|transaction id|txn(?: id)?|receipt)\b""",
+        """\b(?:balance|solde)\s+$name\s*:""",
+        """\b(?:thank you for|merci (?:de|d'|pour)|murakoze)\s+(?:using|banking with|choosing|utiliser|choisir|gukoresha|votre confiance)?\s*$name\b""",
+        """[.!|]\s*$name\s*[.!|]""",
+        """(?:[.!|]|\s[-–]|:\d\d(?: ?[ap]m)?)\s*(?:regards,?\s*|by\s+)?$name\s*[.!]?\s*(?:\d[\d/.:\sTapm-]*)?$""",
+    ).any { rx(it).containsMatchIn(message) }
+}
+
+private fun paidWith(message: String, brand: String): Boolean =
+    !rx("""\b(?:account|a/c|acct|acc|card)\b""").containsMatchIn(message) &&
+        rx("""\byou(?:'ve| have)? (?:successfully )?(?:paid|bought|purchased)\b[^.]{0,120}\b(?:via|using|with)\s+(?:$brand)\b""")
+            .containsMatchIn(message)
+
+private fun accountMovementAt(message: String, brand: String): Boolean =
+    rx("""\byour (?:account|a/?c|card)\b[^.]{0,40}\b(?:has been |was |is )?(?:debited|credited)\b""")
+        .containsMatchIn(message) &&
+        rx("""\bat (?:$brand)\s*[.,]""").containsMatchIn(message)
+
+/** The provider that speaks, or null when nobody or more than one does. */
+private fun identifyOwner(rawMessage: String): String? {
+    val message = withoutSenderNote(rawMessage.replace(Regex("\\s+"), " ").trim())
+
+    val first = mutableListOf<String>()
+    if (MTN_FORMS.any { it.containsMatchIn(message) } || headedBy(message, MTN)) first += "mtn_momo"
+    if (headedBy(message, AIRTEL)) first += "airtel_money"
+    for (brand in BANKS) if (headedBy(message, brand)) first += "bank_sms"
+    if (first.isNotEmpty()) return first.singleOrNull()
+
+    val second = mutableListOf<String>()
+    if (speaksAs(message, MTN) || paidWith(message, MTN)) second += "mtn_momo"
+    if (speaksAs(message, AIRTEL) || paidWith(message, AIRTEL)) second += "airtel_money"
+    for (brand in BANKS) {
+        if (speaksAs(message, brand) || accountMovementAt(message, brand)) second += "bank_sms"
+    }
+    return second.singleOrNull()
+}
+
+private val HAS_AMOUNT = rx(
+    """(?:\b(?:RWF|FRW|RF)\s?[:.]?\s?\d|\d\s?(?:RWF|FRW|RF)\b)""",
+)
+private val REPORTS_MOVEMENT = rx(
+    """\b(?:sent|paid|payment|purchased?|bought|received|transferred|transfer|debit|credit|withdrawn|withdrew|withdrawal|deposit|charged|envoy|pay|retir|re[çc]u|transf[ée]r|d[ée]bit|cr[ée]dit|yakiriye|wohereje|wakiriye|wishyuye|wabikuje|wabikije)""",
+)
+private val NEVER_KEPT = rx(
+    """\b(?:otp|one[- ]time|verification code|code is|do not share|promo|promotion|win|winner|congratulations|jackpot|loan|inguzanyo|overdue|eligible|statement is ready)\b""",
+)
+
+private fun reportsMoneyMoving(rawMessage: String): Boolean {
+    val message = withoutSenderNote(rawMessage.replace(Regex("\\s+"), " ").trim())
+    return HAS_AMOUNT.containsMatchIn(message) && REPORTS_MOVEMENT.containsMatchIn(message) &&
+        !NEVER_KEPT.containsMatchIn(message)
+}
+
+private fun speaksFor(provider: String): (String) -> Boolean =
+    { identifyOwner(it) == provider && reportsMoneyMoving(it) }
+
 private fun looksLikeMtnMomo(message: String): Boolean {
     if (!Regex("\\bRWF\\b", RegexOption.IGNORE_CASE).containsMatchIn(message)) return false
+    val owner = identifyOwner(message)
+    if (owner != null && owner != "mtn_momo") return false
     return MTN_MARKERS.any { it.containsMatchIn(message) } ||
         MTN_VERBS.any { it.containsMatchIn(message) }
 }
@@ -79,6 +218,23 @@ private val PROVIDER_MATCHERS: List<ProviderMatcher> = listOf(
             channel = "sms",
         ),
         detect = ::looksLikeUtilityReceipt,
+    ),
+    // Before MTN, whose verbs every provider uses.
+    ProviderMatcher(
+        provider = DetectedProvider(
+            providerKey = "airtel_money",
+            connectorKey = "airtel_money_sms_v1",
+            channel = "sms",
+        ),
+        detect = speaksFor("airtel_money"),
+    ),
+    ProviderMatcher(
+        provider = DetectedProvider(
+            providerKey = "bank_sms",
+            connectorKey = "bank_sms_v1",
+            channel = "sms",
+        ),
+        detect = speaksFor("bank_sms"),
     ),
     ProviderMatcher(
         provider = DetectedProvider(

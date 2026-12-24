@@ -9,6 +9,7 @@
 // Supabase Functions URL in `capture_url`.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { findWalletFor } from "../_shared/message-reader/wallet-lookup.ts";
 import { createRateLimiter } from "../_shared/pairing.ts";
 import { readTextWithLimit, withBodyDrained } from "../_shared/read-body.ts";
 import {
@@ -272,6 +273,10 @@ Deno.serve(withBodyDrained(async (req: Request) => {
           };
           return { ok: true, route };
         },
+        chooseWallet: (route, owner, accountDigits) =>
+          route.accountId
+            ? findWalletFor(supabase, route.accountId, owner, accountDigits)
+            : Promise.resolve({ ok: false, reason: "NO_MATCHING_WALLET" }),
         recordRawEvent: async (args) => {
           const { data, error } = await supabase
             .from("raw_financial_events")

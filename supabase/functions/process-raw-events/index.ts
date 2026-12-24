@@ -25,6 +25,7 @@ import {
 } from "./lib.ts";
 import { type Keyring, parseKeyring } from "../_shared/sensitive-crypto.ts";
 import { processUtilityReceipt } from "./utility.ts";
+import { findWalletFor } from "../_shared/message-reader/wallet-lookup.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
@@ -73,6 +74,8 @@ type ClaimedRow = {
 
 function buildDeps(): PipelineDeps {
   return {
+    chooseWallet: (boundAccountId, owner, accountDigits) =>
+      findWalletFor(supabase, boundAccountId, owner, accountDigits),
     findActiveAccount: async (accountId) => {
       const { data } = await supabase
         .from("accounts")

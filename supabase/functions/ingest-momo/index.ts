@@ -1,6 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { evaluatePolicies } from "./policy-engine.ts";
-import { parseMomoMessage } from "./parser.ts";
+import { readFinancialMessage } from "../_shared/message-reader/read.ts";
+import {
+  ADAPTIVE_READER_VERSION,
+  ownAccountDigits,
+} from "../_shared/message-reader/fields.ts";
+import { identifyOwner } from "../_shared/message-reader/identity.ts";
+import { findWalletFor } from "../_shared/message-reader/wallet-lookup.ts";
 import { type Keyring, parseKeyring } from "../_shared/sensitive-crypto.ts";
 import { storeUtilityToken } from "./sensitive-store.ts";
 import {
@@ -511,6 +517,29 @@ Deno.serve(withBodyDrained(async (req: Request) => {
     }
 
     // ========================================================
+    // THE WALLET OF THE MESSAGE'S OWN PROVIDER
+    // ========================================================
+    //
+    // This phone is connected to one wallet but receives messages from every
+    // provider. An Airtel or bank message with no wallet of its own is turned
+    // away unstored; it is never put in another provider's wallet.
+
+    const messageOwner = identifyOwner(rawMessage) ??
+      { provider: "mtn_momo" as const, institution: null };
+    const wallet = await findWalletFor(
+      supabase,
+      connection.account_id,
+      messageOwner,
+      ownAccountDigits(rawMessage),
+    );
+    if (!wallet.ok && messageOwner.provider !== "mtn_momo") {
+      return jsonResponse(
+        { ok: false, error: wallet.reason.toLowerCase() },
+        422,
+      );
+    }
+
+    // ========================================================
     // RAW MESSAGE DUPLICATE CHECK
     // ========================================================
 
@@ -742,17 +771,28 @@ Deno.serve(withBodyDrained(async (req: Request) => {
     // DETERMINISTIC TRANSACTION PARSING
     // ========================================================
 
-    const parsed = adapterEnvelope
-      ? (mtnMomoSmsAdapter.normalize({
-        message: adapterEnvelope.payload.message,
-        receivedAt: adapterEnvelope.payload.received_at,
-        sourceExternalRef: adapterEnvelope.source_external_ref,
-        accountExternalRef: adapterEnvelope.account_external_ref,
-        providerEventReference: adapterEnvelope.provider_event_reference,
-      })[0] ?? null)
-      : parseMomoMessage(rawMessage);
+    // The exact MTN patterns first (through the adapter where it is on), then
+    // the adaptive reader.
+    const envelope = adapterEnvelope;
+    const reading = readFinancialMessage(
+      rawMessage,
+      deviceReceivedAt,
+      envelope
+        ? () =>
+          mtnMomoSmsAdapter.normalize({
+            message: envelope.payload.message,
+            receivedAt: envelope.payload.received_at,
+            sourceExternalRef: envelope.source_external_ref,
+            accountExternalRef: envelope.account_external_ref,
+            providerEventReference: envelope.provider_event_reference,
+          })[0] ?? null
+        : undefined,
+    );
 
-    if (!parsed) {
+    if (!reading.ok || !wallet.ok) {
+      const code = reading.ok && !wallet.ok
+        ? wallet.reason
+        : "UNRECOGNIZED_MOMO_FORMAT";
       await supabase
         .from("momo_messages")
         .update({
@@ -771,13 +811,15 @@ Deno.serve(withBodyDrained(async (req: Request) => {
         .from("processing_errors")
         .insert({
           momo_message_id: momoMessageId,
-          stage: "parsing",
-          error_code: "UNRECOGNIZED_MOMO_FORMAT",
-          error_message:
-            "The SMS contains RWF but did not match a known MTN MoMo parser pattern.",
+          stage: reading.ok ? "classification" : "parsing",
+          error_code: code,
+          error_message: reading.ok
+            ? "No single wallet of this message's provider; it was not recorded in another provider's wallet."
+            : "The message could not be read with certainty.",
           parser_version: PARSER_VERSION,
           error_details: {
             message_fingerprint: fingerprint,
+            ...(reading.ok ? {} : { reason: reading.reason }),
           },
         });
 
@@ -786,6 +828,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
         status: "needs_review",
       });
     }
+    const { parsed, source: transactionSource } = reading;
 
     // ========================================================
     // MTN TRANSACTION-ID DUPLICATE CHECK
@@ -911,7 +954,10 @@ Deno.serve(withBodyDrained(async (req: Request) => {
     // the request fails closed rather than silently routing into an
     // account the workspace owner explicitly retired.
 
-    const routeResult = await resolveAccountRoute(connection, {
+    const routeResult = await resolveAccountRoute({
+      ...connection,
+      account_id: wallet.walletId,
+    }, {
       findActiveAccountById: async (accountId) => {
         const { data, error } = await supabase
           .from("accounts")
@@ -1043,6 +1089,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
       const { data: fp, error: fpError } = await supabase.rpc(
         "compute_transaction_fingerprint",
         fingerprintArgs(parsed, {
+          source: transactionSource,
           maskedIdentifier: resolvedSourceMaskedIdentifier,
         }),
       );
@@ -1121,7 +1168,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
           dedupe_fingerprint: dedupeFingerprint,
           dedupe_state: dedupeState,
           external_transaction_id: parsed.external_transaction_id,
-          source: "mtn_momo",
+          source: transactionSource,
           transaction_type: parsed.transaction_type,
           direction: parsed.direction,
           status: parsed.status,
@@ -1140,7 +1187,9 @@ Deno.serve(withBodyDrained(async (req: Request) => {
           category_decision_status: classification.decisionStatus,
           suggested_category: classification.suggestedCategory,
           suggested_subcategory: classification.suggestedSubcategory,
-          parser_version: PARSER_VERSION,
+          parser_version: parsed.metadata.parser_pattern === "adaptive"
+            ? ADAPTIVE_READER_VERSION
+            : PARSER_VERSION,
           metadata: {
             ...parsed.metadata,
             original_counterparty_name: parsed.counterparty_name,
@@ -1205,7 +1254,11 @@ Deno.serve(withBodyDrained(async (req: Request) => {
         .update({
           parse_status: "normalized",
           canonical_transaction_id: insertedTransaction.id,
-          financial_source_id: resolvedFinancialSourceId,
+          // A rerouted wallet's source belongs to another installation; the
+          // evidence keeps the source it came through.
+          ...(wallet.rerouted
+            ? {}
+            : { financial_source_id: resolvedFinancialSourceId }),
         })
         .eq("id", rawFinancialEventId);
 

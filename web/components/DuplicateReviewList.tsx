@@ -22,6 +22,10 @@ function sourceLabel(source: string): string {
   switch (source) {
     case "mtn_momo":
       return "MTN MoMo";
+    case "airtel_money":
+      return "Airtel Money";
+    case "bank_sms":
+      return "Bank message";
     case "manual":
       return "Manual entry";
     case "statement":

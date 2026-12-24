@@ -76,10 +76,11 @@ function providerAgrees(
   txnSource: string,
 ): boolean {
   if (!intentProvider) return true;
-  if (intentProvider === "mtn" || intentProvider === "airtel") {
-    // Both MTN and Airtel SMS ingest as `mtn_momo`-shaped today; tighten
-    // when a dedicated source exists (mirrors the SQL).
-    return txnSource === "mtn_momo";
+  // Mirrors the SQL (20270417000000): a payment to an Airtel number can be paid
+  // from an MTN wallet or an Airtel one.
+  if (intentProvider === "mtn") return txnSource === "mtn_momo";
+  if (intentProvider === "airtel") {
+    return txnSource === "mtn_momo" || txnSource === "airtel_money";
   }
   return true;
 }
