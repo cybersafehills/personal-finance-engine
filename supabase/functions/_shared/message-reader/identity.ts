@@ -64,7 +64,7 @@ const NOTE_START =
 const CLOSING =
   /\b(?:(?:airtel ?money|momo|wallet|account)\s+)?(?:your new balance|new balance|balance|bal|nouveau solde|solde|asigaye(?:ho)?|usigaranye)\b\s*(?:available|disponible|actuel)?\s*(?:is|:|\.|-)*\s*(?:(?:RWF|FRW|RF)\s*)?\d/gi;
 
-const INCOMING =
+export const INCOMING =
   /\b(?:received|credited|sent you|re[çc]u|cr[ée]dit[ée]|wakiriye|yakiriye)/i;
 const FEE_BEFORE_CLOSING =
   /\b(?:fees?|frais|charges?)\b\s*:?\s*(?:(?:RWF|FRW|RF)\s?)?\d[\d,.]*(?:\s?(?:RWF|FRW|RF)\b)?[\s.,;|]*$/i;
@@ -103,6 +103,8 @@ function headedBy(message: string, brand: string): boolean {
     `^\\W*(?:from\\s+)?${name}\\s*(?:[:.|\\]>!-]|(?:debit |credit |txn |transaction |e-?)?alerte?\\b|notification\\b)`,
     // "Dear customer, Equity Bank: ..."
     `^\\W*(?:dear|hello|hi|cher|chere|bonjour|muraho|mukiriya)[^.:!?]{0,40}[,:]\\s*${name}\\s*[:.!-]`,
+    // "Airtel Money balance: RWF 500": nobody else reports that balance.
+    `\\b${name}\\s+(?:new\\s+)?(?:balance|bal|solde)\\s*(?:is|:)?\\s*(?:(?:RWF|FRW|RF)\\s?)?\\d`,
   ].some((p) => new RegExp(p, "i").test(message));
 }
 
@@ -114,6 +116,8 @@ function speaksAs(message: string, brand: string): boolean {
   return [
     // "Airtel Money transaction 123 successful"
     `^\\W*${name}\\s+${event}\\b`,
+    // "Dear Customer, KCB account 44XXX9052 has been debited"
+    `^\\W*dear [a-z ]{2,30}, ${name}\\s+(?:account|a/?c)\\s+[\\dx*]{4,}`,
     // your own account there
     `\\b(?:your|votre|vos|yawe)\\s+${name}\\s+(?:[a-z-]+\\s+)?${event}\\b`,
     `\\b(?:your|votre)\\s+(?:account|wallet|a/?c|card|compte|carte)\\s+(?:(?:number|no\\.?|ending|ending in)\\s*)?(?:[\\dx*.-]+\\s+)?(?:at|with|in|chez|a|à)\\s+${name}\\b`,
@@ -145,6 +149,9 @@ function accountMovementAt(message: string, brand: string): boolean {
     new RegExp(`\\bat (?:${brand})\\s*[.,]`, "i").test(message);
 }
 
+/** Case matters: "I sent", not the I of "I&M". */
+const FIRST_PERSON = /(?:^|\s)I(?:['’](?:m|ve|ll|d))?\s+[a-z]/;
+
 export function identifyOwner(rawMessage: string): MessageOwner | null {
   const message = withoutSenderNote(rawMessage.replace(/\s+/g, " ").trim());
   const mtn: MessageOwner = { provider: "mtn_momo", institution: null };
@@ -163,6 +170,13 @@ export function identifyOwner(rawMessage: string): MessageOwner | null {
     }
   }
   if (first.length > 0) return first.length === 1 ? first[0] : null;
+
+  // No heading. If a second provider is named at all, or the text is written by
+  // "I", it is not certain whose words these are.
+  const named = [MTN, AIRTEL, ...BANKS.map(([, brand]) => brand)].filter((b) =>
+    new RegExp(`(?<![a-z0-9])(?:${b})(?![a-z0-9])`, "i").test(message)
+  );
+  if (named.length > 1 || FIRST_PERSON.test(message)) return null;
 
   const second: MessageOwner[] = [];
   if (speaksAs(message, MTN) || paidWith(message, MTN)) second.push(mtn);

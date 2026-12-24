@@ -2106,7 +2106,7 @@
     },
     {
       "id": "b-airtel-17",
-      "message": "Airtel Money: Payment of 7,800 RWF to CANAL SAT GASABO was NOT successful. Reason: service unavailable. No money was deducted. Balance: 30,111 RWF. 19-08-2026 18:33",
+      "message": "Airtel Money: Payment of 7,800 RWF to TELEVIZIYO IREMBO TV was NOT successful. Reason: service unavailable. No money was deducted. Balance: 30,111 RWF. 19-08-2026 18:33",
       "received_at": "2026-08-19T18:33:50+02:00",
       "owner": "airtel_money",
       "institution": null,
@@ -2117,7 +2117,7 @@
         "fee": 0,
         "balance": 30111,
         "occurred_at": "2026-08-19T18:33:00+02:00",
-        "counterparty": "CANAL SAT GASABO"
+        "counterparty": "TELEVIZIYO IREMBO TV"
       }
     },
     {
@@ -2314,7 +2314,7 @@
     },
     {
       "id": "b-airtel-30",
-      "message": "You've paid Rwf 5,500 to WASAC GROUP for customer no 202118845. Airtel Money Txn BP260902.1931.H71203. Old balance Rwf 25,500. New balance Rwf 20,000. 02/09/2026 19:31",
+      "message": "You've paid Rwf 5,500 to AMAZI MEZA WATER for customer no 202118845. Airtel Money Txn BP260902.1931.H71203. Old balance Rwf 25,500. New balance Rwf 20,000. 02/09/2026 19:31",
       "received_at": "2026-09-02T19:31:50+02:00",
       "owner": "airtel_money",
       "institution": null,
@@ -2325,7 +2325,7 @@
         "fee": 0,
         "balance": 20000,
         "occurred_at": "2026-09-02T19:31:00+02:00",
-        "counterparty": "WASAC GROUP"
+        "counterparty": "AMAZI MEZA WATER"
       }
     },
     {
@@ -2426,7 +2426,7 @@
     },
     {
       "id": "b-airtel-37",
-      "message": "Airtel Money: Transfer of RWF 22,000 to 0790000713 (MTN MoMo) declined. Wrong PIN entered. Your balance of RWF 64,390 has not changed. 09/09/2026 10:10",
+      "message": "Airtel Money: Transfer of RF 22,000 to 0790000713 (MTN MoMo) declined. Wrong PIN entered. Your balance of RF 64,390 has not changed. 09/09/2026 10:10",
       "received_at": "2026-09-09T10:10:50+02:00",
       "owner": "airtel_money",
       "institution": null,
@@ -2458,7 +2458,7 @@
     },
     {
       "id": "b-airtel-39",
-      "message": "Airtel Money: You have sent 3,000 RWF to SHEMA Kevin 0730000190. Fee 20 RWF. Bal 440 RWF. 11/09/2026 21:36. Need cash? Get a loan of up to 100,000 RWF, dial *182*5#.",
+      "message": "Airtel Money: You have sent 3,000 RF to SHEMA Kevin 0730000190. Fee 20 RF. Bal 440 RF. 11/09/2026 9:36 PM. Need cash? Get a loan of up to 100,000 RWF, dial *182*5#.",
       "received_at": "2026-09-11T21:36:50+02:00",
       "owner": "airtel_money",
       "institution": null,
@@ -2490,7 +2490,7 @@
     },
     {
       "id": "b-bank-01",
-      "message": "BK Alert: Your account 100-****-4471 has been debited with RWF 75,000.00 on 03/08/2026 10:22. Narration: ATM WITHDRAWAL REMERA. Available balance: RWF 412,330.50. Bank of Kigali",
+      "message": "BK Alert: Your account 100-****-4471 has been debited with RWF 75,000.00 on 03/08/2026 10:22 AM. Narration: ATM WITHDRAWAL REMERA. Available balance: RWF 412,330.51. Bank of Kigali",
       "received_at": "2026-08-03T10:22:50+02:00",
       "owner": "bank_sms",
       "institution": "bank_of_kigali",
@@ -2714,7 +2714,7 @@
     },
     {
       "id": "b-bank-15",
-      "message": "KCB Bank Rwanda. Deposit of RWF 310,000 received at HUYE BRANCH by RWEMA Theogene into A/C ***6190 on 17/08/2026 11:48. Bal RWF 324,995.",
+      "message": "KCB Bank Rwanda. Deposit of RWF 310,000 made at HUYE BRANCH, deposited by RWEMA Theogene, into A/C ***6190 on 17/08/2026 11:48. Bal RWF 324,995.",
       "received_at": "2026-08-17T11:48:50+02:00",
       "owner": "bank_sms",
       "institution": "kcb",
@@ -2794,7 +2794,7 @@
     },
     {
       "id": "b-bank-20",
-      "message": "AccessBank Alert\nDebit\nAmt:RWF 41,000.00\nAcc:700****926\nDesc:TRF/RENT/MPANO Desire\nDate:22/08/2026 12:34\nAvail Bal:RWF 359,000.00\nTotal:RWF 361,500.00",
+      "message": "AccessBank Alert\nDebit\nAmt:RWF 41,000.00\nAcc:700****926\nDesc:TRF/RENT/MPANO Desire\nDate:22/08/2026 12:34 PM\nAvail Bal:RWF 359,000.00\nTotal:RWF 361,500.00",
       "received_at": "2026-08-22T12:34:50+02:00",
       "owner": "bank_sms",
       "institution": "access_bank",
@@ -2858,7 +2858,7 @@
     },
     {
       "id": "b-bank-24",
-      "message": "NCBA Bank: RWF 9,900 debited from acct 88**12 for DSTV SUBSCRIPTION on 26/08/2026 19:08. Fee RWF 0. Current balance RWF 71,350.",
+      "message": "NCBA Bank: RF9,900 debited from acct 88**12 for KARABA TV SUBSCRIPTION on 26/08/2026 7:08 PM. Fee RF0. Current balance RF71,350.",
       "received_at": "2026-08-26T19:08:50+02:00",
       "owner": "bank_sms",
       "institution": "ncba",
@@ -2869,7 +2869,7 @@
         "fee": 0,
         "balance": 71350,
         "occurred_at": "2026-08-26T19:08:00+02:00",
-        "counterparty": "DSTV"
+        "counterparty": "KARABA TV"
       }
     },
     {
@@ -3098,7 +3098,7 @@
     },
     {
       "id": "b-bank-39",
-      "message": "BK: Payment of RWF 47,200 to REG CASHPOWER failed. Your account ***4471 was not debited. Bal RWF 412,330. 10/09/2026 07:49",
+      "message": "BK: Payment of RWF 47,200 to URUMULI POWER failed. Your account ***4471 was not debited. Bal RWF 412,330. 10/09/2026 07:49",
       "received_at": "2026-09-10T07:49:50+02:00",
       "owner": "bank_sms",
       "institution": "bank_of_kigali",
@@ -3109,7 +3109,7 @@
         "fee": 0,
         "balance": 412330,
         "occurred_at": "2026-09-10T07:49:00+02:00",
-        "counterparty": "REG CASHPOWER"
+        "counterparty": "URUMULI POWER"
       }
     },
     {
@@ -3466,7 +3466,7 @@
     },
     {
       "id": "b-mtn-17",
-      "message": "Y'ello, a transaction of 6,400 RWF by YEGO MOTO RIDES LTD on your MoMo account was successfully completed at 2026-09-03 08:19:27. Your new balance:9,860 RWF. Fee was 0 RWF.",
+      "message": "Y'ello, a transaction of 6,400 RWF by GENDA MOTO RIDES LTD on your MoMo account was successfully completed at 2026-09-03 08:19:27. Your new balance:9,860 RWF. Fee was 0 RWF.",
       "received_at": "2026-09-03T08:20:17+02:00",
       "owner": "mtn_momo",
       "institution": null,
@@ -3477,7 +3477,7 @@
         "fee": 0,
         "balance": 9860,
         "occurred_at": "2026-09-03T08:19:27+02:00",
-        "counterparty": "YEGO MOTO RIDES LTD"
+        "counterparty": "GENDA MOTO RIDES LTD"
       }
     },
     {
@@ -3886,6 +3886,3206 @@
       "received_at": "2026-09-13T16:16:20+02:00",
       "owner": "bank_sms",
       "institution": "bank_of_kigali",
+      "expect": null
+    },
+    {
+      "id": "c-airtel-01",
+      "message": "Airtel Money confirmation: 6,500 RWF (fee 100 RWF) went to RUTAGENGWA Moise, 0730000806, on 02/10/2026 at 08:16. What remains in your wallet: 12,940 RWF. Ref no. AP7712093",
+      "received_at": "2026-10-02T08:16:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 6500,
+        "fee": 100,
+        "balance": 12940,
+        "occurred_at": "2026-10-02T08:16:00+02:00",
+        "counterparty": "RUTAGENGWA Moise"
+      }
+    },
+    {
+      "id": "c-airtel-02",
+      "message": "Total deducted from your Airtel Money: RWF 20,350, that is RWF 20,000 for UWINEZA Darlene and RWF 350 in charges. You now hold RWF 5,610. 02/10/2026 19:42",
+      "received_at": "2026-10-02T19:42:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 20000,
+        "fee": 350,
+        "balance": 5610,
+        "occurred_at": "2026-10-02T19:42:00+02:00",
+        "counterparty": "UWINEZA Darlene"
+      }
+    },
+    {
+      "id": "c-airtel-03",
+      "message": "Airtel Money: a charge of RWF 200 applied to your transfer of RWF 28,000 to SEBAGABO Innocent (0730000271), 03/10/2026 12:05. Wallet: RWF 73,300",
+      "received_at": "2026-10-03T12:05:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 28000,
+        "fee": 200,
+        "balance": 73300,
+        "occurred_at": "2026-10-03T12:05:00+02:00",
+        "counterparty": "SEBAGABO Innocent"
+      }
+    },
+    {
+      "id": "c-airtel-04",
+      "message": "RUKUNDO Patience has just sent you 11,000RF on Airtel Money. Note from sender: fee 500 balance 90,000. Your wallet balance: 11,275RF. 03/10/2026 3:51 PM, ref AP7714410",
+      "received_at": "2026-10-03T15:51:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 11000,
+        "fee": 0,
+        "balance": 11275,
+        "occurred_at": "2026-10-03T15:51:00+02:00",
+        "counterparty": "RUKUNDO Patience"
+      }
+    },
+    {
+      "id": "c-airtel-05",
+      "message": "Airtel Money | OUT | RWF 47,500 | MATABARO GARAGE | charge RWF 500 | wallet RWF 2,018 | 04-10-2026 09:27:51 | AP7715028",
+      "received_at": "2026-10-04T09:28:41+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 47500,
+        "fee": 500,
+        "balance": 2018,
+        "occurred_at": "2026-10-04T09:27:51+02:00",
+        "counterparty": "MATABARO GARAGE"
+      }
+    },
+    {
+      "id": "c-airtel-06",
+      "message": "Airtel Money | IN | 130,000 RWF | from UMUTESI Charlotte | wallet 131,840 RWF | 04-10-2026 17:10:06 | AP7715866",
+      "received_at": "2026-10-04T17:10:56+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 130000,
+        "fee": 0,
+        "balance": 131840,
+        "occurred_at": "2026-10-04T17:10:06+02:00",
+        "counterparty": "UMUTESI Charlotte"
+      }
+    },
+    {
+      "id": "c-airtel-07",
+      "message": "Hi! Your Airtel Money wallet went from RWF 52,000 to RWF 44,000 after you paid RWF 8,000 at ITETERO BOOKSHOP. 05/10/2026 14:33. No fee charged.",
+      "received_at": "2026-10-05T14:33:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 8000,
+        "fee": 0,
+        "balance": 44000,
+        "occurred_at": "2026-10-05T14:33:00+02:00",
+        "counterparty": "ITETERO BOOKSHOP"
+      }
+    },
+    {
+      "id": "c-airtel-08",
+      "message": "Amafaranga 7,000 RWF wishyuye MUNEZERO SALON kuri Airtel Money yagezeyo. Ikiguzi 0. Mu gikapu hasigaye 1,960 RWF. 05/10/2026 18:44",
+      "received_at": "2026-10-05T18:44:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 7000,
+        "fee": 0,
+        "balance": 1960,
+        "occurred_at": "2026-10-05T18:44:00+02:00",
+        "counterparty": "MUNEZERO SALON"
+      }
+    },
+    {
+      "id": "c-airtel-09",
+      "message": "Airtel Money: HATEGEKIMANA Aimable aguhaye 24,000 RWF. Ubu ufite 24,630 RWF. Itariki: 06/10/2026, 07:20. Kode AP7718122",
+      "received_at": "2026-10-06T07:20:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 24000,
+        "fee": 0,
+        "balance": 24630,
+        "occurred_at": "2026-10-06T07:20:00+02:00",
+        "counterparty": "HATEGEKIMANA Aimable"
+      }
+    },
+    {
+      "id": "c-airtel-10",
+      "message": "Airtel Money - Paiement de 13 500 Frw chez QUINCAILLERIE UMURAVA confirme. Commission de 100 Frw incluse dans le total de 13 600 Frw. Il vous reste 40 025 Frw. 06/10/2026 11:58",
+      "received_at": "2026-10-06T11:58:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 13500,
+        "fee": 100,
+        "balance": 40025,
+        "occurred_at": "2026-10-06T11:58:00+02:00",
+        "counterparty": "QUINCAILLERIE UMURAVA"
+      }
+    },
+    {
+      "id": "c-airtel-11",
+      "message": "Airtel Money - NIYIGENA Fabrice vous a envoye 3 200 Frw le 07/10/2026 a 20:13. Solde actuel 3 345 Frw.",
+      "received_at": "2026-10-07T20:13:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 3200,
+        "fee": 0,
+        "balance": 3345,
+        "occurred_at": "2026-10-07T20:13:00+02:00",
+        "counterparty": "NIYIGENA Fabrice"
+      }
+    },
+    {
+      "id": "c-airtel-12",
+      "message": "You collected cash RWF 90,000 at Airtel Money agent TWAGIRA KIOSK (ID 610377). We charged RWF 1,100 for this service and RWF 198 VAT. Wallet RWF 8,702. 08/10/2026 10:49",
+      "received_at": "2026-10-08T10:49:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 90000,
+        "fee": 1298,
+        "balance": 8702,
+        "occurred_at": "2026-10-08T10:49:00+02:00",
+        "counterparty": "TWAGIRA KIOSK"
+      }
+    },
+    {
+      "id": "c-airtel-13",
+      "message": "Airtel Money: agent NYAMPINGA STORE loaded RWF 36,000 onto your wallet 08/10/2026 16:27. You have RWF 36,512 now. Tell no one your PIN.",
+      "received_at": "2026-10-08T16:27:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 36000,
+        "fee": 0,
+        "balance": 36512,
+        "occurred_at": "2026-10-08T16:27:00+02:00",
+        "counterparty": "NYAMPINGA STORE"
+      }
+    },
+    {
+      "id": "c-airtel-14",
+      "message": "Airtel Money transfer to I&M Bank account ending 7003 done: RWF 210,000, reason 'Equity loan 90,000', cost RWF 1,000, wallet RWF 17,450, time 09/10/2026 13:01",
+      "received_at": "2026-10-09T13:01:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 210000,
+        "fee": 1000,
+        "balance": 17450,
+        "occurred_at": "2026-10-09T13:01:00+02:00",
+        "counterparty": "I&M Bank"
+      }
+    },
+    {
+      "id": "c-airtel-15",
+      "message": "RWF 58,000 pulled from your KCB account into Airtel Money on 09/10/2026 at 21:22. Wallet balance RWF 58,790. AP7723519",
+      "received_at": "2026-10-09T21:22:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 58000,
+        "fee": 0,
+        "balance": 58790,
+        "occurred_at": "2026-10-09T21:22:00+02:00",
+        "counterparty": "KCB"
+      }
+    },
+    {
+      "id": "c-airtel-16",
+      "message": "Airtel Money: your payment to IMBONI OPTICS did not go through. Amount RWF 66,000. Wallet unchanged at RWF 31,204. 10/10/2026 09:36",
+      "received_at": "2026-10-10T09:36:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "failed",
+        "amount": 66000,
+        "fee": 0,
+        "balance": 31204,
+        "occurred_at": "2026-10-10T09:36:00+02:00",
+        "counterparty": "IMBONI OPTICS"
+      }
+    },
+    {
+      "id": "c-airtel-17",
+      "message": "Airtel Money: we could not send RWF 4,500 to 0730000914 (HAGENIMANA Obed). Receiver is not registered. Wallet RWF 9,080. 10/10/2026 22:08",
+      "received_at": "2026-10-10T22:08:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "failed",
+        "amount": 4500,
+        "fee": 0,
+        "balance": 9080,
+        "occurred_at": "2026-10-10T22:08:00+02:00",
+        "counterparty": "HAGENIMANA Obed"
+      }
+    },
+    {
+      "id": "c-airtel-18",
+      "message": "Airtel Money: Echec du transfert de 17 000 RWF vers MUKAMANA Esperance. Solde insuffisant : 2 310 RWF. 11/10/2026 08:52",
+      "received_at": "2026-10-11T08:52:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "failed",
+        "amount": 17000,
+        "fee": 0,
+        "balance": 2310,
+        "occurred_at": "2026-10-11T08:52:00+02:00",
+        "counterparty": "MUKAMANA Esperance"
+      }
+    },
+    {
+      "id": "c-airtel-19",
+      "message": "You topped up 0730000418 with RWF 700 airtime from Airtel Money. Wallet RWF 1,300. 11/10/2026 6:05 AM",
+      "received_at": "2026-10-11T06:05:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 700,
+        "fee": 0,
+        "balance": 1300,
+        "occurred_at": "2026-10-11T06:05:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-airtel-20",
+      "message": "Airtel Money: INZIRA BUS ticket seat 14, bus RAD 552 K, RWF 3,100 paid 12/10/2026 05:47. Booking fee RWF 100. Wallet RWF 21,995.",
+      "received_at": "2026-10-12T05:47:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 3100,
+        "fee": 100,
+        "balance": 21995,
+        "occurred_at": "2026-10-12T05:47:00+02:00",
+        "counterparty": "INZIRA BUS"
+      }
+    },
+    {
+      "id": "c-airtel-21",
+      "message": "Your Airtel Money has been credited: RWF 420,000 by ISUKU SERVICES COOP, payroll batch 202610, staff 1187. Wallet RWF 420,055. 12/10/2026 16:00:01",
+      "received_at": "2026-10-12T16:00:51+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 420000,
+        "fee": 0,
+        "balance": 420055,
+        "occurred_at": "2026-10-12T16:00:01+02:00",
+        "counterparty": "ISUKU SERVICES COOP"
+      }
+    },
+    {
+      "id": "c-airtel-22",
+      "message": "Airtel Money sent 0780000027 (MTN) RWF 9,000 for you. Name: KABERA Justin. Cost to you RWF 9,200 with the RWF 200 fee. Wallet RWF 700. 13/10/2026 13:39",
+      "received_at": "2026-10-13T13:39:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 9000,
+        "fee": 200,
+        "balance": 700,
+        "occurred_at": "2026-10-13T13:39:00+02:00",
+        "counterparty": "KABERA Justin"
+      }
+    },
+    {
+      "id": "c-airtel-23",
+      "message": "On Airtel Money you received Frw 45 000 from MTN customer NYIRAHABIMANA Judith. Wallet: Frw 46 210. 14/10/2026 09:59",
+      "received_at": "2026-10-14T09:59:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 45000,
+        "fee": 0,
+        "balance": 46210,
+        "occurred_at": "2026-10-14T09:59:00+02:00",
+        "counterparty": "NYIRAHABIMANA Judith"
+      }
+    },
+    {
+      "id": "c-airtel-24",
+      "message": "Thanks for shopping! ZAMUKA MINIMART got RWF 16,250 from your Airtel Money. You earned 162 points. Wallet RWF 27,750. 14/10/2026 18:31",
+      "received_at": "2026-10-14T18:31:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 16250,
+        "fee": 0,
+        "balance": 27750,
+        "occurred_at": "2026-10-14T18:31:00+02:00",
+        "counterparty": "ZAMUKA MINIMART"
+      }
+    },
+    {
+      "id": "c-airtel-25",
+      "message": "Airtel Money 15.10.2026 07h45: retrait 30.000 RWF, agent BOUTIQUE UMUSEKE, frais 450 RWF, solde 6.120 RWF",
+      "received_at": "2026-10-15T07:45:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 30000,
+        "fee": 450,
+        "balance": 6120,
+        "occurred_at": "2026-10-15T07:45:00+02:00",
+        "counterparty": "BOUTIQUE UMUSEKE"
+      }
+    },
+    {
+      "id": "c-airtel-26",
+      "message": "Airtel Money: 1,850 RWF paid to MURAKAZA CAFE. Wallet 640 RWF.",
+      "received_at": "2026-10-15T12:20:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 1850,
+        "fee": 0,
+        "balance": 640,
+        "occurred_at": null,
+        "counterparty": "MURAKAZA CAFE"
+      }
+    },
+    {
+      "id": "c-airtel-27",
+      "message": "Airtel Money: BYAMUNGU Leon sent you RWF 62,000 on 16/10/2026. Wallet RWF 62,933.",
+      "received_at": "2026-10-16T17:05:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 62000,
+        "fee": 0,
+        "balance": 62933,
+        "occurred_at": null,
+        "counterparty": "BYAMUNGU Leon"
+      }
+    },
+    {
+      "id": "c-airtel-28",
+      "message": "Airtel Money: RWF 5,000 withdrawn, fee waived (normally RWF 150). Agent ISOKO CORNER. Wallet RWF 1,415. 17/10/2026 15:18",
+      "received_at": "2026-10-17T15:18:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 5000,
+        "fee": 0,
+        "balance": 1415,
+        "occurred_at": "2026-10-17T15:18:00+02:00",
+        "counterparty": "ISOKO CORNER"
+      }
+    },
+    {
+      "id": "c-airtel-29",
+      "message": "Airtel Money AP7731904: RWF 250,000 to 0730000512 DUSHIME Ariane, 17/10/2026 20:40, msg: 'zigama savings', charge RWF 1,500, wallet RWF 94,020",
+      "received_at": "2026-10-17T20:40:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 250000,
+        "fee": 1500,
+        "balance": 94020,
+        "occurred_at": "2026-10-17T20:40:00+02:00",
+        "counterparty": "DUSHIME Ariane"
+      }
+    },
+    {
+      "id": "c-airtel-30",
+      "message": "Airtel Money merchant: sales of RWF 74,000 were settled into your wallet, commission of RWF 600 taken, on 18/10/2026 at 23:30. Wallet RWF 80,150.",
+      "received_at": "2026-10-18T23:30:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 74000,
+        "fee": 600,
+        "balance": 80150,
+        "occurred_at": "2026-10-18T23:30:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-01",
+      "message": "Bank of Kigali notice: RWF 14,300 left account ending 6652 on 02/10/2026 at 09:09, paid to UMUCYO DRY CLEANERS. You have RWF 231,700 available.",
+      "received_at": "2026-10-02T09:09:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 14300,
+        "fee": 0,
+        "balance": 231700,
+        "occurred_at": "2026-10-02T09:09:00+02:00",
+        "counterparty": "UMUCYO DRY CLEANERS"
+      }
+    },
+    {
+      "id": "c-bank-02",
+      "message": "BK: money in! RWF 92,000 from KAREGEYA Sylvie reached your account ending 6652, 03/10/2026 14:02. Narration: Equity transfer 92000. Available RWF 323,700.",
+      "received_at": "2026-10-03T14:02:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 92000,
+        "fee": 0,
+        "balance": 323700,
+        "occurred_at": "2026-10-03T14:02:00+02:00",
+        "counterparty": "KAREGEYA Sylvie"
+      }
+    },
+    {
+      "id": "c-bank-03",
+      "message": "BK: RWF 101,200 taken from your account 04/10/2026 11:30: transfer RWF 100,000 to BPR Bank account of NSHUTI Leonard, fee RWF 1,000, tax RWF 200. Left: RWF 222,500.",
+      "received_at": "2026-10-04T11:30:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 100000,
+        "fee": 1200,
+        "balance": 222500,
+        "occurred_at": "2026-10-04T11:30:00+02:00",
+        "counterparty": "NSHUTI Leonard"
+      }
+    },
+    {
+      "id": "c-bank-04",
+      "message": "Bank of Kigali: umaze kohereza 26,000 RWF kuri IRAGENA Claudette. Ikiguzi 300 RWF. Kuri konti hasigaye 196,200 RWF. 05/10/2026 08:39",
+      "received_at": "2026-10-05T08:39:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 26000,
+        "fee": 300,
+        "balance": 196200,
+        "occurred_at": "2026-10-05T08:39:00+02:00",
+        "counterparty": "IRAGENA Claudette"
+      }
+    },
+    {
+      "id": "c-bank-05",
+      "message": "BK card 5512: RWF 38,900 not approved at INGANZO ART GALLERY 05/10/2026 17:21. Insufficient funds. Available RWF 12,010.",
+      "received_at": "2026-10-05T17:21:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "out",
+        "status": "failed",
+        "amount": 38900,
+        "fee": 0,
+        "balance": 12010,
+        "occurred_at": "2026-10-05T17:21:00+02:00",
+        "counterparty": "INGANZO ART GALLERY"
+      }
+    },
+    {
+      "id": "c-bank-06",
+      "message": "Equity Bank Rwanda - RWF 310,500 has come into your a/c ending 2290 from MUHOZI CONSTRUCTION, reason INV 2026/0884, 06/10/2026 10:10. Bal RWF 312,040",
+      "received_at": "2026-10-06T10:10:50+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 310500,
+        "fee": 0,
+        "balance": 312040,
+        "occurred_at": "2026-10-06T10:10:00+02:00",
+        "counterparty": "MUHOZI CONSTRUCTION"
+      }
+    },
+    {
+      "id": "c-bank-07",
+      "message": "Equity: Wohereje 40,000 RWF kuri konti ya I&M Bank ya RUZINDANA Theo, wishyuye 500 RWF ya serivisi. Usigaranye 271,540 RWF. 07/10/2026 12:47",
+      "received_at": "2026-10-07T12:47:50+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 40000,
+        "fee": 500,
+        "balance": 271540,
+        "occurred_at": "2026-10-07T12:47:00+02:00",
+        "counterparty": "RUZINDANA Theo"
+      }
+    },
+    {
+      "id": "c-bank-08",
+      "message": "Equity Bank: your cheque 000733 for RWF 175,000 was paid to IGISUBIZO PRINTERS on 08/10/2026 15:15. Book balance RWF 96,540.",
+      "received_at": "2026-10-08T15:15:50+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 175000,
+        "fee": 0,
+        "balance": 96540,
+        "occurred_at": "2026-10-08T15:15:00+02:00",
+        "counterparty": "IGISUBIZO PRINTERS"
+      }
+    },
+    {
+      "id": "c-bank-09",
+      "message": "I&M Bank Rwanda. Salary: RWF 780,000 from AKEZA LOGISTICS posted to ****4408, 25/10/2026 06:45. Ledger RWF 792,310, available RWF 792,310.",
+      "received_at": "2026-10-25T06:45:50+02:00",
+      "owner": "bank_sms",
+      "institution": "im_bank",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 780000,
+        "fee": 0,
+        "balance": 792310,
+        "occurred_at": "2026-10-25T06:45:00+02:00",
+        "counterparty": "AKEZA LOGISTICS"
+      }
+    },
+    {
+      "id": "c-bank-10",
+      "message": "I&M Bank: ****4408 / OUT / RWF 55,000 + RWF 550 fee / to Bank of Kigali, GASHUGI Prosper / 26/10/2026 19:03 / avail RWF 736,760",
+      "received_at": "2026-10-26T19:03:50+02:00",
+      "owner": "bank_sms",
+      "institution": "im_bank",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 55000,
+        "fee": 550,
+        "balance": 736760,
+        "occurred_at": "2026-10-26T19:03:00+02:00",
+        "counterparty": "GASHUGI Prosper"
+      }
+    },
+    {
+      "id": "c-bank-11",
+      "message": "Your I&M Bank account paid RWF 7,080 yearly card fee on 27/10/2026 00:12. Available RWF 729,680.",
+      "received_at": "2026-10-27T00:12:50+02:00",
+      "owner": "bank_sms",
+      "institution": "im_bank",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 7080,
+        "fee": 0,
+        "balance": 729680,
+        "occurred_at": "2026-10-27T00:12:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-12",
+      "message": "BPR Bank Rwanda: RWF 19,000 cash taken at ATM KIMIRONKO 2, 09/10/2026 7:55 PM, cost RWF 200. You have RWF 48,860 left.",
+      "received_at": "2026-10-09T19:55:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bpr",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 19000,
+        "fee": 200,
+        "balance": 48860,
+        "occurred_at": "2026-10-09T19:55:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-13",
+      "message": "BPR Bank: BIZIMANA Rachel yashyize 65,000 RWF kuri konti yawe ***771. 10/10/2026 13:13. Ubu ufiteho 113,860 RWF.",
+      "received_at": "2026-10-10T13:13:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bpr",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 65000,
+        "fee": 0,
+        "balance": 113860,
+        "occurred_at": "2026-10-10T13:13:00+02:00",
+        "counterparty": "BIZIMANA Rachel"
+      }
+    },
+    {
+      "id": "c-bank-14",
+      "message": "BPR Bank: standing order executed 11/10/2026 06:00. RWF 80,000 sent to ICYEREKEZO SCHOOL. Next run 11/11/2026. Balance RWF 33,860.",
+      "received_at": "2026-10-11T06:00:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bpr",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 80000,
+        "fee": 0,
+        "balance": 33860,
+        "occurred_at": "2026-10-11T06:00:00+02:00",
+        "counterparty": "ICYEREKEZO SCHOOL"
+      }
+    },
+    {
+      "id": "c-bank-15",
+      "message": "KCB Rwanda: from your a/c 33**81 we moved RWF 150,750 (RWF 150,000 to NYIRIMANZI Oscar, RWF 750 fees). Balance now RWF 61,300. 12/10/2026 10:26",
+      "received_at": "2026-10-12T10:26:50+02:00",
+      "owner": "bank_sms",
+      "institution": "kcb",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 150000,
+        "fee": 750,
+        "balance": 61300,
+        "occurred_at": "2026-10-12T10:26:00+02:00",
+        "counterparty": "NYIRIMANZI Oscar"
+      }
+    },
+    {
+      "id": "c-bank-16",
+      "message": "KCB: MTN MoMo 0790000276 topped up your account 33**81 with RWF 23,000 on 13/10/2026 20:38. Balance RWF 84,300.",
+      "received_at": "2026-10-13T20:38:50+02:00",
+      "owner": "bank_sms",
+      "institution": "kcb",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 23000,
+        "fee": 0,
+        "balance": 84300,
+        "occurred_at": "2026-10-13T20:38:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-17",
+      "message": "KCB: transfer of RWF 500,000 to UBUMWE STEEL rejected 14/10/2026 09:41. Account details incorrect. No debit made. Balance RWF 584,300.",
+      "received_at": "2026-10-14T09:41:50+02:00",
+      "owner": "bank_sms",
+      "institution": "kcb",
+      "expect": {
+        "direction": "out",
+        "status": "failed",
+        "amount": 500000,
+        "fee": 0,
+        "balance": 584300,
+        "occurred_at": "2026-10-14T09:41:00+02:00",
+        "counterparty": "UBUMWE STEEL"
+      }
+    },
+    {
+      "id": "c-bank-18",
+      "message": "Cogebanque: achat par carte 21 400 RWF, SUPERETTE LA COLOMBE BLEUE, 15/10/2026 18:08. Il reste 77 250 RWF sur votre compte.",
+      "received_at": "2026-10-15T18:08:50+02:00",
+      "owner": "bank_sms",
+      "institution": "cogebanque",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 21400,
+        "fee": 0,
+        "balance": 77250,
+        "occurred_at": "2026-10-15T18:08:00+02:00",
+        "counterparty": "SUPERETTE LA COLOMBE BLEUE"
+      }
+    },
+    {
+      "id": "c-bank-19",
+      "message": "Cogebanque: vous avez recu un virement de 134 000 RWF, donneur d'ordre MUKANTWARI Odile (Ecobank), 16/10/2026 11:44. Solde 211 250 RWF",
+      "received_at": "2026-10-16T11:44:50+02:00",
+      "owner": "bank_sms",
+      "institution": "cogebanque",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 134000,
+        "fee": 0,
+        "balance": 211250,
+        "occurred_at": "2026-10-16T11:44:00+02:00",
+        "counterparty": "MUKANTWARI Odile"
+      }
+    },
+    {
+      "id": "c-bank-20",
+      "message": "Ecobank Rwanda: Acct 51**07 | Withdrawal RWF 70,000.00 | Charge RWF 354.00 | Date 17-OCT-2026 08:18 | Avail RWF 145,646.00",
+      "received_at": "2026-10-17T08:18:50+02:00",
+      "owner": "bank_sms",
+      "institution": "ecobank",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 70000,
+        "fee": 354,
+        "balance": 145646,
+        "occurred_at": "2026-10-17T08:18:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-21",
+      "message": "Ecobank: RWF 1,120,000.00 inward transfer, remitter HORIZON TEA EXPORTERS, 18-OCT-2026 13:50, Acct 51**07, Avail RWF 1,265,646.49",
+      "received_at": "2026-10-18T13:50:50+02:00",
+      "owner": "bank_sms",
+      "institution": "ecobank",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 1120000,
+        "fee": 0,
+        "balance": 1265646,
+        "occurred_at": "2026-10-18T13:50:00+02:00",
+        "counterparty": "HORIZON TEA EXPORTERS"
+      }
+    },
+    {
+      "id": "c-bank-22",
+      "message": "Access Bank: you spent RWF 32,650.00 at AGASEKE GIFTS (POS) 19/10/2026 16:36. Acc 81***45. Remaining RWF 120,349.51.",
+      "received_at": "2026-10-19T16:36:50+02:00",
+      "owner": "bank_sms",
+      "institution": "access_bank",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 32650,
+        "fee": 0,
+        "balance": 120350,
+        "occurred_at": "2026-10-19T16:36:00+02:00",
+        "counterparty": "AGASEKE GIFTS"
+      }
+    },
+    {
+      "id": "c-bank-23",
+      "message": "Access Bank Rwanda: Acc 81***45 credited, RWF 44,000.00, sender KWITONDA Blaise, remark 'GTBank fee 2,000 inclusive', 20/10/2026 09:05. Avail RWF 164,349.00",
+      "received_at": "2026-10-20T09:05:50+02:00",
+      "owner": "bank_sms",
+      "institution": "access_bank",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 44000,
+        "fee": 0,
+        "balance": 164349,
+        "occurred_at": "2026-10-20T09:05:00+02:00",
+        "counterparty": "KWITONDA Blaise"
+      }
+    },
+    {
+      "id": "c-bank-24",
+      "message": "GTBank Rwanda: DR RWF 260,000.00 | Remarks: RENT OCT / RUBAVU HOUSE 14 | COMM RWF 1,500.00 | Bal RWF 18,500.00 | 21-Oct-2026 12:12",
+      "received_at": "2026-10-21T12:12:50+02:00",
+      "owner": "bank_sms",
+      "institution": "gt_bank",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 260000,
+        "fee": 1500,
+        "balance": 18500,
+        "occurred_at": "2026-10-21T12:12:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-25",
+      "message": "GTBank: your account ****3029 got a cash deposit of RWF 88,000.00 on 22-Oct-2026 10:33. Bal RWF 106,500.00.",
+      "received_at": "2026-10-22T10:33:50+02:00",
+      "owner": "bank_sms",
+      "institution": "gt_bank",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 88000,
+        "fee": 0,
+        "balance": 106500,
+        "occurred_at": "2026-10-22T10:33:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-26",
+      "message": "NCBA Rwanda: RWF 12,700 paid from ac 40**66 to AMASHYUZA GAS, fee of RWF 100 applies and is already taken. Bal RWF 90,020. 23/10/2026 19:19",
+      "received_at": "2026-10-23T19:19:50+02:00",
+      "owner": "bank_sms",
+      "institution": "ncba",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 12700,
+        "fee": 100,
+        "balance": 90020,
+        "occurred_at": "2026-10-23T19:19:00+02:00",
+        "counterparty": "AMASHYUZA GAS"
+      }
+    },
+    {
+      "id": "c-bank-27",
+      "message": "Urwego Bank: konti ***882 yakiriye 31,000 RWF ivuye kuri NIKUZE Agnes, 24/10/2026 15:57. Asigayeho 40,900 RWF.",
+      "received_at": "2026-10-24T15:57:50+02:00",
+      "owner": "bank_sms",
+      "institution": "urwego",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 31000,
+        "fee": 0,
+        "balance": 40900,
+        "occurred_at": "2026-10-24T15:57:00+02:00",
+        "counterparty": "NIKUZE Agnes"
+      }
+    },
+    {
+      "id": "c-bank-28",
+      "message": "Unguka Bank: you took out RWF 48,000 at the counter, NYAMATA, 26/10/2026 11:03. Service cost RWF 300. Account now RWF 5,900.",
+      "received_at": "2026-10-26T11:03:50+02:00",
+      "owner": "bank_sms",
+      "institution": "unguka",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 48000,
+        "fee": 300,
+        "balance": 5900,
+        "occurred_at": "2026-10-26T11:03:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-29",
+      "message": "ZIGAMA CSS: RWF 53,000 loan repayment taken from account 77***31 on 27/10/2026 05:05. Loan left RWF 689,000. Account RWF 144,200.",
+      "received_at": "2026-10-27T05:05:50+02:00",
+      "owner": "bank_sms",
+      "institution": "zigama",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 53000,
+        "fee": 0,
+        "balance": 144200,
+        "occurred_at": "2026-10-27T05:05:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-30",
+      "message": "ZIGAMA CSS: Transfer in RWF 17,000, from RURANGWA Desire account at Bank of Kigali. Your account 77***31 has RWF 161,200. 28/10/2026 14:29",
+      "received_at": "2026-10-28T14:29:50+02:00",
+      "owner": "bank_sms",
+      "institution": "zigama",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 17000,
+        "fee": 0,
+        "balance": 161200,
+        "occurred_at": "2026-10-28T14:29:00+02:00",
+        "counterparty": "RURANGWA Desire"
+      }
+    },
+    {
+      "id": "c-bank-31",
+      "message": "Umwalimu SACCO: Wabikije 9,000 RWF kuri konti ***560 tariki 29/10/2026 10:50. Ufiteho 73,400 RWF.",
+      "received_at": "2026-10-29T10:50:50+02:00",
+      "owner": "bank_sms",
+      "institution": "umwalimu",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 9000,
+        "fee": 0,
+        "balance": 73400,
+        "occurred_at": "2026-10-29T10:50:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-32",
+      "message": "AB Bank Rwanda: account ***238 credited RWF 600,000, loan paid out 30/10/2026 12:34. Processing fee RWF 12,000 deducted. Balance RWF 589,100.",
+      "received_at": "2026-10-30T12:34:50+02:00",
+      "owner": "bank_sms",
+      "institution": "ab_bank",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 600000,
+        "fee": 12000,
+        "balance": 589100,
+        "occurred_at": "2026-10-30T12:34:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-33",
+      "message": "Duterimbere IMF: RWF 8,400 moved out of account ***917 to MoMo 0780000416 on 31/10/2026 17:46, charge RWF 100. Balance RWF 2,350.",
+      "received_at": "2026-10-31T17:46:50+02:00",
+      "owner": "bank_sms",
+      "institution": "duterimbere",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 8400,
+        "fee": 100,
+        "balance": 2350,
+        "occurred_at": "2026-10-31T17:46:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "c-bank-34",
+      "message": "BANK OF AFRICA Rwanda: Dr RWF 95,500.00, a/c 09***44, to KAYIRANGA Hope, 30/10/2026 16:21. Overdrawn balance RWF 14,000.00 DR.",
+      "received_at": "2026-10-30T16:21:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_africa",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 95500,
+        "fee": 0,
+        "balance": null,
+        "occurred_at": "2026-10-30T16:21:00+02:00",
+        "counterparty": "KAYIRANGA Hope"
+      }
+    },
+    {
+      "id": "c-bank-35",
+      "message": "Bank of Africa: a/c 09***44 received RWF 205,000 from GATSINZI Emile on 31/10/2026. Balance RWF 191,000.",
+      "received_at": "2026-10-31T09:40:00+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_africa",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 205000,
+        "fee": 0,
+        "balance": 191000,
+        "occurred_at": null,
+        "counterparty": "GATSINZI Emile"
+      }
+    },
+    {
+      "id": "c-mtn-01",
+      "message": "Y'ello! 9,300 RWF is on its way out of your MoMo and has reached UWASE Belinda (250790000384). Fee of 100 RWF included, you paid 9,400 RWF. Balance: 15,600 RWF. 2026-10-03 09:44:10",
+      "received_at": "2026-10-03T09:45:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 9300,
+        "fee": 100,
+        "balance": 15600,
+        "occurred_at": "2026-10-03T09:44:10+02:00",
+        "counterparty": "UWASE Belinda"
+      }
+    },
+    {
+      "id": "c-mtn-02",
+      "message": "MTN MoMo: payment done. Merchant: IKAZE LAUNDRY (227645). Amount: 5,600 RWF. Fee: 0 RWF. Balance: 31,020 RWF. Time: 2026-10-04 12:18:36. Thank you.",
+      "received_at": "2026-10-04T12:19:26+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 5600,
+        "fee": 0,
+        "balance": 31020,
+        "occurred_at": "2026-10-04T12:18:36+02:00",
+        "counterparty": "IKAZE LAUNDRY"
+      }
+    },
+    {
+      "id": "c-mtn-03",
+      "message": "*165*R*Y'ello, 72,000 RWF is now in your MoMo from TUYIZERE Fidelite (*********659). Sender note: airtel money fee 1,000. Balance: 73,110 RWF. 2026-10-05 16:05:42*RW#",
+      "received_at": "2026-10-05T16:06:32+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 72000,
+        "fee": 0,
+        "balance": 73110,
+        "occurred_at": "2026-10-05T16:05:42+02:00",
+        "counterparty": "TUYIZERE Fidelite"
+      }
+    },
+    {
+      "id": "c-mtn-04",
+      "message": "Y'ello, 150 RWF fee was taken for your transfer of 13,000 RWF to KANYANA Ritha at 2026-10-06 19:29:55. MoMo balance: 48,850 RWF",
+      "received_at": "2026-10-06T19:30:45+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 13000,
+        "fee": 150,
+        "balance": 48850,
+        "occurred_at": "2026-10-06T19:29:55+02:00",
+        "counterparty": "KANYANA Ritha"
+      }
+    },
+    {
+      "id": "c-mtn-05",
+      "message": "Y'ello, agent BAHATI PHONE SHOP gave you 25,000 RWF cash from your MoMo at 2026-10-07 10:36:04. Fee 450 RWF. Balance: 23,400 RWF.",
+      "received_at": "2026-10-07T10:36:54+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 25000,
+        "fee": 450,
+        "balance": 23400,
+        "occurred_at": "2026-10-07T10:36:04+02:00",
+        "counterparty": "BAHATI PHONE SHOP"
+      }
+    },
+    {
+      "id": "c-mtn-06",
+      "message": "Y'ello, agent ITARA TELECOM put 54,000 RWF in your MoMo account at 2026-10-08 08:03:27. Balance: 77,400 RWF.",
+      "received_at": "2026-10-08T08:04:17+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 54000,
+        "fee": 0,
+        "balance": 77400,
+        "occurred_at": "2026-10-08T08:03:27+02:00",
+        "counterparty": "ITARA TELECOM"
+      }
+    },
+    {
+      "id": "c-mtn-07",
+      "message": "*165*S*2,250 RWF paid to NEZERWA FRUITS 390016. Message: chez Cogebanque 10,000 RWF. Fee: 0 RWF. Balance: 75,150 RWF. 2026-10-09 17:50:13*RW#",
+      "received_at": "2026-10-09T17:51:03+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 2250,
+        "fee": 0,
+        "balance": 75150,
+        "occurred_at": "2026-10-09T17:50:13+02:00",
+        "counterparty": "NEZERWA FRUITS"
+      }
+    },
+    {
+      "id": "c-mtn-08",
+      "message": "Y'ello, 35,000 RWF arrived in your MTN MoMo from Airtel Money number 0730000148, NTIRENGANYA Gad, 2026-10-10 14:41:58. Balance: 110,150 RWF.",
+      "received_at": "2026-10-10T14:42:48+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 35000,
+        "fee": 0,
+        "balance": 110150,
+        "occurred_at": "2026-10-10T14:41:58+02:00",
+        "counterparty": "NTIRENGANYA Gad"
+      }
+    },
+    {
+      "id": "c-mtn-09",
+      "message": "Y'ello, MoMo could not complete your payment of 21,500 RWF to INKUBA SPORTS 508833 at 2026-10-11 20:02:09. Your balance is still 18,700 RWF.",
+      "received_at": "2026-10-11T20:02:59+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "failed",
+        "amount": 21500,
+        "fee": 0,
+        "balance": 18700,
+        "occurred_at": "2026-10-11T20:02:09+02:00",
+        "counterparty": "INKUBA SPORTS"
+      }
+    },
+    {
+      "id": "c-mtn-10",
+      "message": "Y'ello, wohereje 16,000 RWF kuri MoMo ya NYIRANSABIMANA Eugenie kuri 2026-10-12 11:27:31. Ikiguzi: 100 RWF. Hasigaye: 2,600 RWF.",
+      "received_at": "2026-10-12T11:28:21+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 16000,
+        "fee": 100,
+        "balance": 2600,
+        "occurred_at": "2026-10-12T11:27:31+02:00",
+        "counterparty": "NYIRANSABIMANA Eugenie"
+      }
+    },
+    {
+      "id": "c-mtn-11",
+      "message": "Y'ello, vous avez recu 48 000 RWF de MUGWANEZA Serge sur MTN MoMo le 2026-10-13 07:33:48. Nouveau solde : 50 600 RWF.",
+      "received_at": "2026-10-13T07:34:38+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 48000,
+        "fee": 0,
+        "balance": 50600,
+        "occurred_at": "2026-10-13T07:33:48+02:00",
+        "counterparty": "MUGWANEZA Serge"
+      }
+    },
+    {
+      "id": "c-mtn-12",
+      "message": "Y'ello, MoMo to bank: 65,000 RWF delivered to your KCB Bank Rwanda account at 2026-10-14 13:22:16, fee 700 RWF, MoMo balance: 4,900 RWF. KCB may take 5 minutes to show it.",
+      "received_at": "2026-10-14T13:23:06+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 65000,
+        "fee": 700,
+        "balance": 4900,
+        "occurred_at": "2026-10-14T13:22:16+02:00",
+        "counterparty": "KCB Bank Rwanda"
+      }
+    },
+    {
+      "id": "c-mtn-13",
+      "message": "Y'ello, UMURAGE INSURANCE took 12,000 RWF from your MoMo at 2026-10-15 06:15:40 as you agreed. Fee: 0 RWF. Balance: 8,310 RWF. Policy 60020417.",
+      "received_at": "2026-10-15T06:16:30+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 12000,
+        "fee": 0,
+        "balance": 8310,
+        "occurred_at": "2026-10-15T06:15:40+02:00",
+        "counterparty": "UMURAGE INSURANCE"
+      }
+    },
+    {
+      "id": "c-mtn-14",
+      "message": "*165*S*Balance: 6,910 RWF. Fee: 0 RWF. You paid 1,400 RWF to KIVUGIZA TAILOR 771950 at 2026-10-16 15:12:22.*RW#",
+      "received_at": "2026-10-16T15:13:12+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 1400,
+        "fee": 0,
+        "balance": 6910,
+        "occurred_at": "2026-10-16T15:12:22+02:00",
+        "counterparty": "KIVUGIZA TAILOR"
+      }
+    },
+    {
+      "id": "c-mtn-15",
+      "message": "Y'ello, you received 5,500 RWF on MTN MoMo from HABYARIMANA Lydie. Balance: 12,410 RWF.",
+      "received_at": "2026-10-17T10:10:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 5500,
+        "fee": 0,
+        "balance": 12410,
+        "occurred_at": null,
+        "counterparty": "HABYARIMANA Lydie"
+      }
+    },
+    {
+      "id": "c-null-01",
+      "message": "Hi dear, my Equity account was debited 45,000 RWF this morning and I don't know why. Has that ever happened to you?",
+      "received_at": "2026-10-02T10:20:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-02",
+      "message": "Finally! BK credited my account with 600,000 RWF today, salary is here. Drinks on me tonight",
+      "received_at": "2026-10-03T17:45:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-03",
+      "message": "Bro I&M took RWF 7,000 from me in fees again, balance is now 13,000 only. I'm changing banks",
+      "received_at": "2026-10-04T13:05:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-04",
+      "message": "Naraye mbikuje 50,000 kuri BPR, ubu nsigaranye 4,000 gusa. Wanguriza?",
+      "received_at": "2026-10-05T08:15:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-05",
+      "message": "Ma banque Cogebanque m'a debite 30 000 RWF hier, tu peux m'aider a comprendre le message ?",
+      "received_at": "2026-10-05T19:00:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-06",
+      "message": "I paid 12,000 RWF for lunch with my KCB card, you owe me 6,000. No rush",
+      "received_at": "2026-10-06T14:14:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-07",
+      "message": "I have withdrawn 200,000 RWF from Ecobank for the wedding committee, balance of the fund is 1,350,000 RWF. Meeting on Sunday.",
+      "received_at": "2026-10-07T12:00:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-08",
+      "message": "Mama yohereje 15,000 kuri MoMo yanjye, ndaguha 5,000 nimugoroba",
+      "received_at": "2026-10-08T16:10:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-09",
+      "message": "Did the 80,000 RWF I transferred from Access Bank arrive in your BK account? It says successful on my side.",
+      "received_at": "2026-10-09T09:30:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-10",
+      "message": "Your account has been credited with RWF 350,000. Click bit-gift-rw.example to accept the funds within 1 hour.",
+      "received_at": "2026-10-10T11:11:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-11",
+      "message": "You have received RWF 75,000. Ref 88301274. New balance RWF 75,900.",
+      "received_at": "2026-10-11T15:00:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-12",
+      "message": "Payment of RWF 40,000 received with thanks. Membership valid until 11/10/2027. Gym front desk",
+      "received_at": "2026-10-11T18:20:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-13",
+      "message": "Airtel Money: 90417 is your code to withdraw RWF 30,000 at an agent. It expires in 10 minutes. Keep it secret.",
+      "received_at": "2026-10-12T10:00:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-14",
+      "message": "Ecobank: OTP 661902 for bill payment RWF 18,700. Never give this code to anyone, even Ecobank staff.",
+      "received_at": "2026-10-12T20:30:00+02:00",
+      "owner": "bank_sms",
+      "institution": "ecobank",
+      "expect": null
+    },
+    {
+      "id": "c-null-15",
+      "message": "Y'ello, 338105 is your MoMo app verification code. MTN will never ask for it or for your 5,000 RWF.",
+      "received_at": "2026-10-13T08:08:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-16",
+      "message": "KCB Bank: ushobora kuguza kugeza kuri 750,000 RWF uyu munsi. Kanda *522# usabe inguzanyo.",
+      "received_at": "2026-10-13T12:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "kcb",
+      "expect": null
+    },
+    {
+      "id": "c-null-17",
+      "message": "Airtel Money: pay your water bill with us in October and get RWF 300 back on each bill above RWF 3,000.",
+      "received_at": "2026-10-14T09:00:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-18",
+      "message": "Equity Bank: open a junior account with only RWF 5,000 and receive a gift worth RWF 10,000. Visit any branch.",
+      "received_at": "2026-10-14T15:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": null
+    },
+    {
+      "id": "c-null-19",
+      "message": "Y'ello, send money to any bank, BK, Equity or I&M, from 1,000 RWF up to 2,000,000 RWF with MoMo. Dial *182*1#.",
+      "received_at": "2026-10-15T11:00:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-20",
+      "message": "Airtel Money: your loan of RWF 22,000 is 3 days late. Pay RWF 24,200 today to avoid more charges.",
+      "received_at": "2026-10-16T07:30:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-21",
+      "message": "UNGUKA BANK: Reminder, instalment of RWF 21,700 falls due on 30/10/2026. Current loan RWF 216,600.",
+      "received_at": "2026-10-27T08:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "unguka",
+      "expect": null
+    },
+    {
+      "id": "c-null-22",
+      "message": "I&M Bank: we will collect RWF 7,080 card fee from your account on 27/10/2026. Please keep funds available.",
+      "received_at": "2026-10-25T10:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "im_bank",
+      "expect": null
+    },
+    {
+      "id": "c-null-23",
+      "message": "BPR Bank: Next standing order: RWF 80,000 to ICYEREKEZO SCHOOL, 11/11/2026 06:00.",
+      "received_at": "2026-11-10T06:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "bpr",
+      "expect": null
+    },
+    {
+      "id": "c-null-24",
+      "message": "Y'ello, INGERI TV would like to collect 8,000 RWF from your MoMo. Approve with your PIN at *182*7*1#. The request ends in 15 minutes.",
+      "received_at": "2026-10-17T19:00:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-25",
+      "message": "Airtel Money: hari ubusabe bwo kwishyura 6,300 RWF bwa AGACIRO SHOP. Andika PIN yawe wemeze.",
+      "received_at": "2026-10-18T13:25:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-26",
+      "message": "Airtel Money: we have your request to send RWF 33,000 to MUNYAKAZI Alexis. Please wait while we finish it. 19/10/2026 10:57",
+      "received_at": "2026-10-19T10:57:20+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-27",
+      "message": "Access Bank: your transfer of RWF 410,000 is on hold for review. We will tell you when it has been sent. 20/10/2026 14:40",
+      "received_at": "2026-10-20T14:41:00+02:00",
+      "owner": "bank_sms",
+      "institution": "access_bank",
+      "expect": null
+    },
+    {
+      "id": "c-null-28",
+      "message": "Bank of Kigali: we have returned RWF 38,900 to your account ending 6652 for a cancelled card purchase, 21/10/2026 09:16. Available RWF 50,910.",
+      "received_at": "2026-10-21T09:16:30+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": null
+    },
+    {
+      "id": "c-null-29",
+      "message": "Y'ello, 13,000 RWF sent by mistake to KANYANA Ritha has been returned to your MoMo at 2026-10-07 12:12:12. Balance: 61,850 RWF.",
+      "received_at": "2026-10-07T12:12:40+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-30",
+      "message": "Airtel Money: transfert de 17 000 RWF annule, montant rembourse sur votre compte. Solde 19 310 RWF. 22/10/2026 08:20",
+      "received_at": "2026-10-22T08:20:30+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-31",
+      "message": "ZIGAMA CSS: account 77***31 has RWF 161,200 on 29/10/2026 at 08:00. Last movement RWF 17,000.",
+      "received_at": "2026-10-29T08:00:30+02:00",
+      "owner": "bank_sms",
+      "institution": "zigama",
+      "expect": null
+    },
+    {
+      "id": "c-null-32",
+      "message": "Y'ello, ufite 2,600 RWF kuri konti yawe ya MoMo kuri 2026-10-12 12:00:03.",
+      "received_at": "2026-10-12T12:00:20+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-33",
+      "message": "NCBA: October statement for ac 40**66 is on the app. Money in RWF 415,000, money out RWF 387,200, closing RWF 90,020.",
+      "received_at": "2026-11-01T07:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "ncba",
+      "expect": null
+    },
+    {
+      "id": "c-null-34",
+      "message": "Airtel Money monthly summary: you sent RWF 412,000 and received RWF 455,000 in October 2026. Fees paid RWF 3,950.",
+      "received_at": "2026-11-01T09:00:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-35",
+      "message": "Equity Bank: on 23/10/2026 10:10 RWF 30,000 was sent to INGABIRE Noel and RWF 45,000 to RUGERO Anitha. Balance RWF 21,540.",
+      "received_at": "2026-10-23T10:10:30+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": null
+    },
+    {
+      "id": "c-null-36",
+      "message": "Y'ello, you paid 2,000 RWF to IRIBA WATER and received 7,000 RWF from KALIZA Joie at 2026-10-24 18:18:18. MoMo balance: 17,410 RWF.",
+      "received_at": "2026-10-24T18:18:40+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-37",
+      "message": "GTBank Rwanda: DR RWF 1,000.00 | COMM RWF 3,500.00 | Bal RWF 14,000.00 | 25-Oct-2026 09:09",
+      "received_at": "2026-10-25T09:09:30+02:00",
+      "owner": "bank_sms",
+      "institution": "gt_bank",
+      "expect": null
+    },
+    {
+      "id": "c-null-38",
+      "message": "Airtel Money: 300 RWF sent to MUTESA Ronald, charge 2,000 RWF, wallet 4,100 RWF, 26/10/2026 12:40",
+      "received_at": "2026-10-26T12:40:30+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "c-null-39",
+      "message": "Cogebanque: beware of fake messages saying 'your account is credited with 500,000 RWF, balance 500,000 RWF'. Check in the app first.",
+      "received_at": "2026-10-27T10:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "cogebanque",
+      "expect": null
+    },
+    {
+      "id": "c-null-40",
+      "message": "Umwalimu SACCO: from 01/11/2026 withdrawals cost RWF 200 up to RWF 100,000 and RWF 500 above that.",
+      "received_at": "2026-10-28T09:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "umwalimu",
+      "expect": null
+    },
+    {
+      "id": "d-airtel-01",
+      "message": "SENT.TID 118840275513. RWF 10,000 to GASANA Methode 0730000027. Fee RWF 100. Bal RWF 25,430. Date 02/11/2026 09:12. Airtel Money",
+      "received_at": "2026-11-02T09:12:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 10000,
+        "fee": 100,
+        "balance": 25430,
+        "occurred_at": "2026-11-02T09:12:00+02:00",
+        "counterparty": "GASANA Methode"
+      }
+    },
+    {
+      "id": "d-airtel-02",
+      "message": "RECEIVED.TID 118840981102. RWF 25,000 from NYIRABAGENZI Olive 0730000841. Bal RWF 50,430. Date 02/11/2026 13:40. Airtel Money",
+      "received_at": "2026-11-02T13:40:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 25000,
+        "fee": 0,
+        "balance": 50430,
+        "occurred_at": "2026-11-02T13:40:00+02:00",
+        "counterparty": "NYIRABAGENZI Olive"
+      }
+    },
+    {
+      "id": "d-airtel-03",
+      "message": "PAID.TID 118841553090. RWF 3,700 to UMUNEZERO ALIMENTATION. Charge RWF 0. Bal RWF 46,730. Date 02/11/2026 18:26. Thank you for using Airtel Money.",
+      "received_at": "2026-11-02T18:26:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 3700,
+        "fee": 0,
+        "balance": 46730,
+        "occurred_at": "2026-11-02T18:26:00+02:00",
+        "counterparty": "UMUNEZERO ALIMENTATION"
+      }
+    },
+    {
+      "id": "d-airtel-04",
+      "message": "WITHDRAWN.TID 118842660718. RWF 20,000 with Agent ID 731906 MUTONI Shamsa. Fee RWF 300. Tax RWF 60. Bal RWF 26,370. Airtel Money 03/11/2026 10:51",
+      "received_at": "2026-11-03T10:51:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 20000,
+        "fee": 360,
+        "balance": 26370,
+        "occurred_at": "2026-11-03T10:51:00+02:00",
+        "counterparty": "MUTONI Shamsa"
+      }
+    },
+    {
+      "id": "d-airtel-05",
+      "message": "CASH DEPOSIT of RWF 40,000 from MUTONI Shamsa. TID 118843912265. Bal RWF 66,370. Airtel Money 03/11/2026 15:05",
+      "received_at": "2026-11-03T15:05:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 40000,
+        "fee": 0,
+        "balance": 66370,
+        "occurred_at": "2026-11-03T15:05:00+02:00",
+        "counterparty": "MUTONI Shamsa"
+      }
+    },
+    {
+      "id": "d-airtel-06",
+      "message": "AIRTIME PURCHASE of RWF 500 for 0730000862 was successful. TID 118844207731. Airtel Money Bal RWF 65,870. 04/11/2026 07:02",
+      "received_at": "2026-11-04T07:02:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 500,
+        "fee": 0,
+        "balance": 65870,
+        "occurred_at": "2026-11-04T07:02:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-airtel-07",
+      "message": "Dear customer, you have sent RWF 6,000 to NIYOMUGABO Theoneste, 0730000120. Transaction fee: RWF 20. Your available Airtel Money balance is RWF 59,850. Trans ID: 118845300964. 04/11/2026 12:33",
+      "received_at": "2026-11-04T12:33:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 6000,
+        "fee": 20,
+        "balance": 59850,
+        "occurred_at": "2026-11-04T12:33:00+02:00",
+        "counterparty": "NIYOMUGABO Theoneste"
+      }
+    },
+    {
+      "id": "d-airtel-08",
+      "message": "Dear customer, you have received RWF 12,500 from UMURERWA Delphine, 0730000795. Your available Airtel Money balance is RWF 72,350. Trans ID: 118846115827. 05/11/2026 08:47",
+      "received_at": "2026-11-05T08:47:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 12500,
+        "fee": 0,
+        "balance": 72350,
+        "occurred_at": "2026-11-05T08:47:00+02:00",
+        "counterparty": "UMURERWA Delphine"
+      }
+    },
+    {
+      "id": "d-airtel-09",
+      "message": "Trans ID 118847029933 Confirmed. RWF 18,000 paid to TERRA CLINIC on 05/11/2026 at 16:14. New Airtel Money balance is RWF 54,350. Transaction cost RWF 0.",
+      "received_at": "2026-11-05T16:14:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 18000,
+        "fee": 0,
+        "balance": 54350,
+        "occurred_at": "2026-11-05T16:14:00+02:00",
+        "counterparty": "TERRA CLINIC"
+      }
+    },
+    {
+      "id": "d-airtel-10",
+      "message": "Trans ID 118848441507 Confirmed. You bought electricity worth RWF 5,000 for meter 01440287195. Token: 5521-0073-8846-1290-3367. Units: 20.1. Airtel Money balance RWF 49,350. 06/11/2026 19:20",
+      "received_at": "2026-11-06T19:20:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 5000,
+        "fee": 0,
+        "balance": 49350,
+        "occurred_at": "2026-11-06T19:20:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-airtel-11",
+      "message": "Your transfer to Bank of Kigali account 0002764418 was successful. Amount: RWF 30,000. Fee: RWF 400. Airtel Money balance: RWF 18,950. TID: 118849720186. 07/11/2026 11:09",
+      "received_at": "2026-11-07T11:09:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 30000,
+        "fee": 400,
+        "balance": 18950,
+        "occurred_at": "2026-11-07T11:09:00+02:00",
+        "counterparty": "Bank of Kigali"
+      }
+    },
+    {
+      "id": "d-airtel-12",
+      "message": "You have received RWF 50,000 from Equity Bank. Airtel Money balance: RWF 68,950. TID: 118850336472. 08/11/2026 09:30",
+      "received_at": "2026-11-08T09:30:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 50000,
+        "fee": 0,
+        "balance": 68950,
+        "occurred_at": "2026-11-08T09:30:00+02:00",
+        "counterparty": "Equity Bank"
+      }
+    },
+    {
+      "id": "d-airtel-13",
+      "message": "Transaction failed. You do not have enough money to send RWF 80,000 to 0730000904 BIGIRIMANA Donat. Your Airtel Money balance is RWF 68,950. 08/11/2026 14:02",
+      "received_at": "2026-11-08T14:02:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "failed",
+        "amount": 80000,
+        "fee": 0,
+        "balance": 68950,
+        "occurred_at": "2026-11-08T14:02:00+02:00",
+        "counterparty": "BIGIRIMANA Donat"
+      }
+    },
+    {
+      "id": "d-airtel-14",
+      "message": "Dear customer, your payment of RWF 9,400 to ISANGE HOTEL failed. Please try again later. Airtel Money balance RWF 68,950. TID 118851870055. 09/11/2026 20:18",
+      "received_at": "2026-11-09T20:18:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "failed",
+        "amount": 9400,
+        "fee": 0,
+        "balance": 68950,
+        "occurred_at": "2026-11-09T20:18:00+02:00",
+        "counterparty": "ISANGE HOTEL"
+      }
+    },
+    {
+      "id": "d-airtel-15",
+      "message": "Mwohereje 4,000 RWF kuri 0730000673 MUJAWAMARIYA Annonciata. Amafaranga ya serivisi: 20 RWF. Amafaranga musigaranye: 64,930 RWF. TID 118852604419. 10/11/2026 07:55. Airtel Money",
+      "received_at": "2026-11-10T07:55:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 4000,
+        "fee": 20,
+        "balance": 64930,
+        "occurred_at": "2026-11-10T07:55:00+02:00",
+        "counterparty": "MUJAWAMARIYA Annonciata"
+      }
+    },
+    {
+      "id": "d-airtel-16",
+      "message": "Mwakiriye 15,000 RWF aturutse kuri 0730000318 HARERIMANA Vianney. Amafaranga mufite: 79,930 RWF. TID 118853117240. 10/11/2026 17:31. Airtel Money",
+      "received_at": "2026-11-10T17:31:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 15000,
+        "fee": 0,
+        "balance": 79930,
+        "occurred_at": "2026-11-10T17:31:00+02:00",
+        "counterparty": "HARERIMANA Vianney"
+      }
+    },
+    {
+      "id": "d-airtel-17",
+      "message": "Cher client, votre paiement de 7 500 RWF a PHARMACIE DU LAC BLEU a reussi. Frais: 0 RWF. Votre solde Airtel Money est de 72 430 RWF. TID 118854005981. 11/11/2026 12:20",
+      "received_at": "2026-11-11T12:20:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 7500,
+        "fee": 0,
+        "balance": 72430,
+        "occurred_at": "2026-11-11T12:20:00+02:00",
+        "counterparty": "PHARMACIE DU LAC BLEU"
+      }
+    },
+    {
+      "id": "d-airtel-18",
+      "message": "You have bought Internet Bundle 5GB valid for 30 days at RWF 5,000. Airtel Money TID 118855238874. Balance RWF 67,430. 12/11/2026 06:41",
+      "received_at": "2026-11-12T06:41:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 5000,
+        "fee": 0,
+        "balance": 67430,
+        "occurred_at": "2026-11-12T06:41:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-airtel-19",
+      "message": "Dear customer, RWF 35,000 has been sent to MoMo number 0780000925 SAFARI Emmanuel. Fee RWF 350. Airtel Money balance RWF 32,080. TID 118856440013. 12/11/2026 18:09",
+      "received_at": "2026-11-12T18:09:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 35000,
+        "fee": 350,
+        "balance": 32080,
+        "occurred_at": "2026-11-12T18:09:00+02:00",
+        "counterparty": "SAFARI Emmanuel"
+      }
+    },
+    {
+      "id": "d-airtel-20",
+      "message": "Dear customer, you have received RWF 20,000 from MTN number 0780000017 UWAMAHORO Nadine. Airtel Money balance RWF 52,080. TID 118857092746. 13/11/2026 10:27",
+      "received_at": "2026-11-13T10:27:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 20000,
+        "fee": 0,
+        "balance": 52080,
+        "occurred_at": "2026-11-13T10:27:00+02:00",
+        "counterparty": "UWAMAHORO Nadine"
+      }
+    },
+    {
+      "id": "d-airtel-21",
+      "message": "Your bill payment of RWF 8,250 to ISOKO Y'AMAZI LTD was successful. Account: 30117742. Fee: RWF 50. Airtel Money balance: RWF 43,780. TID: 118858617390. 14/11/2026 15:44",
+      "received_at": "2026-11-14T15:44:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 8250,
+        "fee": 50,
+        "balance": 43780,
+        "occurred_at": "2026-11-14T15:44:00+02:00",
+        "counterparty": "ISOKO Y'AMAZI LTD"
+      }
+    },
+    {
+      "id": "d-airtel-22",
+      "message": "You have received a salary payment of RWF 142,000 from UMUBANO SECURITY SERVICES. Airtel Money balance RWF 185,780. TID 118859904158. 25/11/2026 07:12",
+      "received_at": "2026-11-25T07:12:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 142000,
+        "fee": 0,
+        "balance": 185780,
+        "occurred_at": "2026-11-25T07:12:00+02:00",
+        "counterparty": "UMUBANO SECURITY SERVICES"
+      }
+    },
+    {
+      "id": "d-airtel-23",
+      "message": "SENT.TID 118860773301. RWF 100,000 to NZABONIMPA Callixte 0730000459. Fee RWF 500. Bal RWF 85,280. Date 26-Nov-2026 08:36. Airtel Money",
+      "received_at": "2026-11-26T08:36:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 100000,
+        "fee": 500,
+        "balance": 85280,
+        "occurred_at": "2026-11-26T08:36:00+02:00",
+        "counterparty": "NZABONIMPA Callixte"
+      }
+    },
+    {
+      "id": "d-airtel-24",
+      "message": "PAID.TID 118861250947. RWF 60,000 to ECOLE LES COLOMBES. Reference: MUCYO P4. Charge RWF 200. Bal RWF 25,080. Date 26-Nov-2026 14:55. Airtel Money",
+      "received_at": "2026-11-26T14:55:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 60000,
+        "fee": 200,
+        "balance": 25080,
+        "occurred_at": "2026-11-26T14:55:00+02:00",
+        "counterparty": "ECOLE LES COLOMBES"
+      }
+    },
+    {
+      "id": "d-airtel-25",
+      "message": "You have deposited RWF 70,000 through agent 295518 KARANGWA Felix. Your new Airtel Money balance is RWF 95,080. TID 118862839620. 27/11/2026 09:03",
+      "received_at": "2026-11-27T09:03:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 70000,
+        "fee": 0,
+        "balance": 95080,
+        "occurred_at": "2026-11-27T09:03:00+02:00",
+        "counterparty": "KARANGWA Felix"
+      }
+    },
+    {
+      "id": "d-airtel-26",
+      "message": "You have repaid RWF 15,300 of your Airtel Money loan. Loan balance RWF 0. Account balance RWF 79,780. TID 118863401185. 28/11/2026 11:48",
+      "received_at": "2026-11-28T11:48:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 15300,
+        "fee": 0,
+        "balance": 79780,
+        "occurred_at": "2026-11-28T11:48:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-airtel-27",
+      "message": "Dear customer, your loan of RWF 20,000 has been credited to your Airtel Money account. Balance RWF 99,780. TID 118864116093. 29/11/2026 16:22",
+      "received_at": "2026-11-29T16:22:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 20000,
+        "fee": 0,
+        "balance": 99780,
+        "occurred_at": "2026-11-29T16:22:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-airtel-28",
+      "message": "SENT.TID 118865538402. RWF 2,000 to MUKASHYAKA Drocella 0730000753. Fee RWF 20. Bal RWF 97,760. Airtel Money",
+      "received_at": "2026-11-30T12:00:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 2000,
+        "fee": 20,
+        "balance": 97760,
+        "occurred_at": null,
+        "counterparty": "MUKASHYAKA Drocella"
+      }
+    },
+    {
+      "id": "d-airtel-29",
+      "message": "Money Transfer Successful. Airtel Money. Amount: RWF 45,000. Recipient: NKURIKIYE Janvier (0730000046). Charges: RWF 250. Balance: RWF 52,510. Time: 30/11/2026 19:37",
+      "received_at": "2026-11-30T19:37:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 45000,
+        "fee": 250,
+        "balance": 52510,
+        "occurred_at": "2026-11-30T19:37:00+02:00",
+        "counterparty": "NKURIKIYE Janvier"
+      }
+    },
+    {
+      "id": "d-airtel-30",
+      "message": "Money Received. Airtel Money. Amount: RWF 33,000. Sender: ZANINKA Goretti (0730000294). Balance: RWF 85,510. Time: 01/12/2026 08:19",
+      "received_at": "2026-12-01T08:19:50+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 33000,
+        "fee": 0,
+        "balance": 85510,
+        "occurred_at": "2026-12-01T08:19:00+02:00",
+        "counterparty": "ZANINKA Goretti"
+      }
+    },
+    {
+      "id": "d-bank-01",
+      "message": "Dear Customer, a debit transaction of RWF 25,000.00 occurred on your Bank of Kigali account XXXX3071 on 02/11/2026 10:15. Details: ATM Withdrawal. Your current balance is RWF 184,220.00",
+      "received_at": "2026-11-02T10:15:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 25000,
+        "fee": 0,
+        "balance": 184220,
+        "occurred_at": "2026-11-02T10:15:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-bank-02",
+      "message": "Dear Customer, a credit transaction of RWF 420,000.00 occurred on your Bank of Kigali account XXXX3071 on 25/11/2026 07:30. Details: Salary November from UBUHANGA SCHOOLS. Your current balance is RWF 604,220.00",
+      "received_at": "2026-11-25T07:30:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 420000,
+        "fee": 0,
+        "balance": 604220,
+        "occurred_at": "2026-11-25T07:30:00+02:00",
+        "counterparty": "UBUHANGA SCHOOLS"
+      }
+    },
+    {
+      "id": "d-bank-03",
+      "message": "BK: You have successfully transferred RWF 60,000 to TWIZEYIMANA Aloys, account 0008813352. Transaction fee RWF 200. Balance RWF 544,020. 26/11/2026 12:41",
+      "received_at": "2026-11-26T12:41:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 60000,
+        "fee": 200,
+        "balance": 544020,
+        "occurred_at": "2026-11-26T12:41:00+02:00",
+        "counterparty": "TWIZEYIMANA Aloys"
+      }
+    },
+    {
+      "id": "d-bank-04",
+      "message": "BK Card: Purchase of RWF 17,800 at UMURYANGO SUPERMARKET on 27/11/2026 18:33 with card ****9046. Available balance RWF 526,220.",
+      "received_at": "2026-11-27T18:33:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 17800,
+        "fee": 0,
+        "balance": 526220,
+        "occurred_at": "2026-11-27T18:33:00+02:00",
+        "counterparty": "UMURYANGO SUPERMARKET"
+      }
+    },
+    {
+      "id": "d-bank-05",
+      "message": "Mukiriya wacu, konti yawe ya BK XXXX3071 yishyuwe 75,000 RWF na NDUWAYEZU Cyprien ku wa 28/11/2026 09:26. Asigayeho: 601,220 RWF.",
+      "received_at": "2026-11-28T09:26:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 75000,
+        "fee": 0,
+        "balance": 601220,
+        "occurred_at": "2026-11-28T09:26:00+02:00",
+        "counterparty": "NDUWAYEZU Cyprien"
+      }
+    },
+    {
+      "id": "d-bank-06",
+      "message": "Dear FURAHA, your Equity Bank account 4005XXXX118 has been debited with RWF 34,000.00 on 03/11/2026 11:52. Ref: TRF to MUKARUGWIZA Beatha. Available balance: RWF 91,300.00",
+      "received_at": "2026-11-03T11:52:50+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 34000,
+        "fee": 0,
+        "balance": 91300,
+        "occurred_at": "2026-11-03T11:52:00+02:00",
+        "counterparty": "MUKARUGWIZA Beatha"
+      }
+    },
+    {
+      "id": "d-bank-07",
+      "message": "Dear FURAHA, your Equity Bank account 4005XXXX118 has been credited with RWF 150,000.00 on 04/11/2026 16:07. Ref: DEPOSIT BY HITIMANA Jules. Available balance: RWF 241,300.00",
+      "received_at": "2026-11-04T16:07:50+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 150000,
+        "fee": 0,
+        "balance": 241300,
+        "occurred_at": "2026-11-04T16:07:00+02:00",
+        "counterparty": "HITIMANA Jules"
+      }
+    },
+    {
+      "id": "d-bank-08",
+      "message": "Equity Bank: You have withdrawn RWF 50,000 from Equity Agent GAHANGA MOBILE SHOP. Charge RWF 500. Ref 7731EQ402. 05/11/2026 10:38. Balance RWF 190,800",
+      "received_at": "2026-11-05T10:38:50+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 50000,
+        "fee": 500,
+        "balance": 190800,
+        "occurred_at": "2026-11-05T10:38:00+02:00",
+        "counterparty": "GAHANGA MOBILE SHOP"
+      }
+    },
+    {
+      "id": "d-bank-09",
+      "message": "Equity Bank: Your payment of RWF 11,500 to KIGWA HARDWARE was successful. Ref 7740EQ915, 06/11/2026 15:29.",
+      "received_at": "2026-11-06T15:29:50+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 11500,
+        "fee": 0,
+        "balance": null,
+        "occurred_at": "2026-11-06T15:29:00+02:00",
+        "counterparty": "KIGWA HARDWARE"
+      }
+    },
+    {
+      "id": "d-bank-10",
+      "message": "Dear Customer, RWF 200,000.00 has been debited from your I&M Bank account ending 8137 on 07-Nov-2026 09:44:12. Description: Transfer to NTAWUKURIRYAYO Regis. Available Balance: RWF 1,055,610.00",
+      "received_at": "2026-11-07T09:45:02+02:00",
+      "owner": "bank_sms",
+      "institution": "im_bank",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 200000,
+        "fee": 0,
+        "balance": 1055610,
+        "occurred_at": "2026-11-07T09:44:12+02:00",
+        "counterparty": "NTAWUKURIRYAYO Regis"
+      }
+    },
+    {
+      "id": "d-bank-11",
+      "message": "Dear Customer, RWF 900,000.00 has been credited to your I&M Bank account ending 8137 on 09-Nov-2026 11:20:45. Description: Payment from INTAMBWE ENGINEERING LTD. Available Balance: RWF 1,955,610.00",
+      "received_at": "2026-11-09T11:21:35+02:00",
+      "owner": "bank_sms",
+      "institution": "im_bank",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 900000,
+        "fee": 0,
+        "balance": 1955610,
+        "occurred_at": "2026-11-09T11:20:45+02:00",
+        "counterparty": "INTAMBWE ENGINEERING LTD"
+      }
+    },
+    {
+      "id": "d-bank-12",
+      "message": "I&M Bank: Your account ending 8137 has been charged RWF 2,360 for monthly maintenance on 30-Nov-2026 23:59. Available Balance: RWF 1,953,250.00",
+      "received_at": "2026-11-30T23:59:50+02:00",
+      "owner": "bank_sms",
+      "institution": "im_bank",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 2360,
+        "fee": 0,
+        "balance": 1953250,
+        "occurred_at": "2026-11-30T23:59:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-bank-13",
+      "message": "BPR Bank Rwanda: Dear customer, your account ending 624 was debited RWF 15,000 on 03/11/2026 at 14:10. Narrative: Cash withdrawal at Gicumbi branch. Balance: RWF 42,700.",
+      "received_at": "2026-11-03T14:10:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bpr",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 15000,
+        "fee": 0,
+        "balance": 42700,
+        "occurred_at": "2026-11-03T14:10:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-bank-14",
+      "message": "BPR Bank Rwanda: Dear customer, your account ending 624 was credited RWF 85,000 on 05/11/2026 at 09:35. Narrative: Transfer from BAZIRAMWABO Jeanine. Balance: RWF 127,700.",
+      "received_at": "2026-11-05T09:35:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bpr",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 85000,
+        "fee": 0,
+        "balance": 127700,
+        "occurred_at": "2026-11-05T09:35:00+02:00",
+        "counterparty": "BAZIRAMWABO Jeanine"
+      }
+    },
+    {
+      "id": "d-bank-15",
+      "message": "BPR Bank: Amafaranga 20,000 RWF avuye kuri konti yawe irangira na 624 ajya kuri HABUMUREMYI Pierre. Ikiguzi 200 RWF. Hasigaye 107,500 RWF. 08/11/2026 17:16",
+      "received_at": "2026-11-08T17:16:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bpr",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 20000,
+        "fee": 200,
+        "balance": 107500,
+        "occurred_at": "2026-11-08T17:16:00+02:00",
+        "counterparty": "HABUMUREMYI Pierre"
+      }
+    },
+    {
+      "id": "d-bank-16",
+      "message": "Dear Customer, KCB account 44XXX9052 has been debited by RWF 48,000 on 10/11/2026 08:58. Payment to URUGWIRO MOTORS SPARE PARTS. Available balance RWF 212,340.",
+      "received_at": "2026-11-10T08:58:50+02:00",
+      "owner": "bank_sms",
+      "institution": "kcb",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 48000,
+        "fee": 0,
+        "balance": 212340,
+        "occurred_at": "2026-11-10T08:58:00+02:00",
+        "counterparty": "URUGWIRO MOTORS SPARE PARTS"
+      }
+    },
+    {
+      "id": "d-bank-17",
+      "message": "Dear Customer, KCB account 44XXX9052 has been credited by RWF 66,000 on 11/11/2026 13:47. From KANKINDI Speciose. Available balance RWF 278,340.",
+      "received_at": "2026-11-11T13:47:50+02:00",
+      "owner": "bank_sms",
+      "institution": "kcb",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 66000,
+        "fee": 0,
+        "balance": 278340,
+        "occurred_at": "2026-11-11T13:47:00+02:00",
+        "counterparty": "KANKINDI Speciose"
+      }
+    },
+    {
+      "id": "d-bank-18",
+      "message": "KCB: Your transfer of RWF 90,000 to RUTAYISIRE Gaspard could not be completed due to a system error. Your account was not charged. 12/11/2026 19:05",
+      "received_at": "2026-11-12T19:05:50+02:00",
+      "owner": "bank_sms",
+      "institution": "kcb",
+      "expect": {
+        "direction": "out",
+        "status": "failed",
+        "amount": 90000,
+        "fee": 0,
+        "balance": null,
+        "occurred_at": "2026-11-12T19:05:00+02:00",
+        "counterparty": "RUTAYISIRE Gaspard"
+      }
+    },
+    {
+      "id": "d-bank-19",
+      "message": "Cher client, votre compte Cogebanque XXX716 a ete debite de 40 000 RWF le 12/11/2026 a 10:02. Libelle: Retrait guichet. Solde: 318 500 RWF.",
+      "received_at": "2026-11-12T10:02:50+02:00",
+      "owner": "bank_sms",
+      "institution": "cogebanque",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 40000,
+        "fee": 0,
+        "balance": 318500,
+        "occurred_at": "2026-11-12T10:02:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-bank-20",
+      "message": "Dear client, your Cogebanque account XXX716 has been credited with RWF 125,000 on 13/11/2026 at 15:36. Description: Transfer from NYIRAMANA Consolee. Balance: RWF 443,500.",
+      "received_at": "2026-11-13T15:36:50+02:00",
+      "owner": "bank_sms",
+      "institution": "cogebanque",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 125000,
+        "fee": 0,
+        "balance": 443500,
+        "occurred_at": "2026-11-13T15:36:00+02:00",
+        "counterparty": "NYIRAMANA Consolee"
+      }
+    },
+    {
+      "id": "d-bank-21",
+      "message": "Dear Customer, your Ecobank account 68XXXX2214 was debited with RWF 22,000.00 on 14-NOV-2026 12:08. Narration: Transfer to MUSABYIMANA Eric. Charges RWF 236.00. Available balance RWF 75,164.00",
+      "received_at": "2026-11-14T12:08:50+02:00",
+      "owner": "bank_sms",
+      "institution": "ecobank",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 22000,
+        "fee": 236,
+        "balance": 75164,
+        "occurred_at": "2026-11-14T12:08:00+02:00",
+        "counterparty": "MUSABYIMANA Eric"
+      }
+    },
+    {
+      "id": "d-bank-22",
+      "message": "Dear Customer, your Ecobank account 68XXXX2214 was credited with RWF 180,000.00 on 16-NOV-2026 09:49. Narration: Invoice payment INGANJI PRINTING. Available balance RWF 255,164.00",
+      "received_at": "2026-11-16T09:49:50+02:00",
+      "owner": "bank_sms",
+      "institution": "ecobank",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 180000,
+        "fee": 0,
+        "balance": 255164,
+        "occurred_at": "2026-11-16T09:49:00+02:00",
+        "counterparty": "INGANJI PRINTING"
+      }
+    },
+    {
+      "id": "d-bank-23",
+      "message": "Access Bank Rwanda\nTransaction: Debit\nAccount: 703XXXX581\nAmount: RWF 29,500.00\nDescription: POS IWACU FURNITURE\nDate: 17-Nov-2026 16:40\nBalance: RWF 63,210.00",
+      "received_at": "2026-11-17T16:40:50+02:00",
+      "owner": "bank_sms",
+      "institution": "access_bank",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 29500,
+        "fee": 0,
+        "balance": 63210,
+        "occurred_at": "2026-11-17T16:40:00+02:00",
+        "counterparty": "IWACU FURNITURE"
+      }
+    },
+    {
+      "id": "d-bank-24",
+      "message": "Access Bank Rwanda\nTransaction: Credit\nAccount: 703XXXX581\nAmount: RWF 100,000.00\nDescription: Transfer from GAKWAYA Didier\nDate: 18-Nov-2026 08:24\nBalance: RWF 163,210.00",
+      "received_at": "2026-11-18T08:24:50+02:00",
+      "owner": "bank_sms",
+      "institution": "access_bank",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 100000,
+        "fee": 0,
+        "balance": 163210,
+        "occurred_at": "2026-11-18T08:24:00+02:00",
+        "counterparty": "GAKWAYA Didier"
+      }
+    },
+    {
+      "id": "d-bank-25",
+      "message": "Guaranty Trust Bank Rwanda: Debit of RWF 36,000.00 on account ****6480. Description: Mobile transfer to MUKESHA Lambert. Balance: RWF 57,900.00. Time: 19-Nov-2026 10:59",
+      "received_at": "2026-11-19T10:59:50+02:00",
+      "owner": "bank_sms",
+      "institution": "gt_bank",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 36000,
+        "fee": 0,
+        "balance": 57900,
+        "occurred_at": "2026-11-19T10:59:00+02:00",
+        "counterparty": "MUKESHA Lambert"
+      }
+    },
+    {
+      "id": "d-bank-26",
+      "message": "NCBA Bank Rwanda: You have sent RWF 14,000 to NIBAGWIRE Josiane from account ending 377. Transaction charge RWF 150. Balance RWF 82,050. 20/11/2026 17:48",
+      "received_at": "2026-11-20T17:48:50+02:00",
+      "owner": "bank_sms",
+      "institution": "ncba",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 14000,
+        "fee": 150,
+        "balance": 82050,
+        "occurred_at": "2026-11-20T17:48:00+02:00",
+        "counterparty": "NIBAGWIRE Josiane"
+      }
+    },
+    {
+      "id": "d-bank-27",
+      "message": "NCBA Bank Rwanda: You have received RWF 27,000 from SINDAYIGAYA Marc to account ending 377. Balance RWF 109,050. 21/11/2026 11:17",
+      "received_at": "2026-11-21T11:17:50+02:00",
+      "owner": "bank_sms",
+      "institution": "ncba",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 27000,
+        "fee": 0,
+        "balance": 109050,
+        "occurred_at": "2026-11-21T11:17:00+02:00",
+        "counterparty": "SINDAYIGAYA Marc"
+      }
+    },
+    {
+      "id": "d-bank-28",
+      "message": "Urwego Bank: Dear customer, you deposited RWF 18,500 to your account ending 093 on 16/11/2026 14:33. Your balance is RWF 51,900.",
+      "received_at": "2026-11-16T14:33:50+02:00",
+      "owner": "bank_sms",
+      "institution": "urwego",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 18500,
+        "fee": 0,
+        "balance": 51900,
+        "occurred_at": "2026-11-16T14:33:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-bank-29",
+      "message": "Unguka Bank: Dear client, RWF 13,000 was withdrawn from your account ending 208 on 17/11/2026 09:21. Fee RWF 100. Balance RWF 37,600.",
+      "received_at": "2026-11-17T09:21:50+02:00",
+      "owner": "bank_sms",
+      "institution": "unguka",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 13000,
+        "fee": 100,
+        "balance": 37600,
+        "occurred_at": "2026-11-17T09:21:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-bank-30",
+      "message": "ZIGAMA CSS: Dear member, your account ending 455 has been credited with RWF 310,200 on 24/11/2026 06:10. Details: Salary. Balance RWF 325,840.",
+      "received_at": "2026-11-24T06:10:50+02:00",
+      "owner": "bank_sms",
+      "institution": "zigama",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 310200,
+        "fee": 0,
+        "balance": 325840,
+        "occurred_at": "2026-11-24T06:10:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-bank-31",
+      "message": "UMWALIMU SACCO: Munyamuryango, konti yawe irangira na 312 yavuyeho 30,000 RWF ku wa 26/11/2026 13:09. Usigaranyeho 104,600 RWF.",
+      "received_at": "2026-11-26T13:09:50+02:00",
+      "owner": "bank_sms",
+      "institution": "umwalimu",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 30000,
+        "fee": 0,
+        "balance": 104600,
+        "occurred_at": "2026-11-26T13:09:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-bank-32",
+      "message": "AB Bank Rwanda: Dear client, RWF 45,500 has been deposited into your account ending 860 on 18/11/2026 at 10:46. Available balance RWF 98,200.",
+      "received_at": "2026-11-18T10:46:50+02:00",
+      "owner": "bank_sms",
+      "institution": "ab_bank",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 45500,
+        "fee": 0,
+        "balance": 98200,
+        "occurred_at": "2026-11-18T10:46:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-bank-33",
+      "message": "Duterimbere IMF: Dear client, your loan payment of RWF 26,000 was debited from account ending 149 on 20/11/2026 08:05. Account balance RWF 11,350.",
+      "received_at": "2026-11-20T08:05:50+02:00",
+      "owner": "bank_sms",
+      "institution": "duterimbere",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 26000,
+        "fee": 0,
+        "balance": 11350,
+        "occurred_at": "2026-11-20T08:05:00+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-bank-34",
+      "message": "Dear Customer, your Bank of Africa account XXX5527 has been debited RWF 72,000.00 on 21/11/2026 12:54. Details: Bill payment NYANZA GAS SUPPLY. Balance RWF 140,900.00",
+      "received_at": "2026-11-21T12:54:50+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_africa",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 72000,
+        "fee": 0,
+        "balance": 140900,
+        "occurred_at": "2026-11-21T12:54:00+02:00",
+        "counterparty": "NYANZA GAS SUPPLY"
+      }
+    },
+    {
+      "id": "d-bank-35",
+      "message": "Dear Customer, your Bank of Africa account XXX5527 has been credited RWF 260,000.00 on 23/11/2026. Details: Transfer from MBONIGABA Alfred. Balance RWF 400,900.00",
+      "received_at": "2026-11-23T10:30:00+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_africa",
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 260000,
+        "fee": 0,
+        "balance": 400900,
+        "occurred_at": null,
+        "counterparty": "MBONIGABA Alfred"
+      }
+    },
+    {
+      "id": "d-mtn-01",
+      "message": "Y'ello. You have sent 10,000 RWF to MUREKATETE Assumpta (250780000402). Fee: 100 RWF. Date: 2026-11-02 10:21:17. New MoMo balance: 34,250 RWF.",
+      "received_at": "2026-11-02T10:22:07+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 10000,
+        "fee": 100,
+        "balance": 34250,
+        "occurred_at": "2026-11-02T10:21:17+02:00",
+        "counterparty": "MUREKATETE Assumpta"
+      }
+    },
+    {
+      "id": "d-mtn-02",
+      "message": "Y'ello. You have received 20,000 RWF from NSHIMIYIMANA Bosco (250780000178). Date: 2026-11-03 08:55:31. New MoMo balance: 54,250 RWF.",
+      "received_at": "2026-11-03T08:56:21+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 20000,
+        "fee": 0,
+        "balance": 54250,
+        "occurred_at": "2026-11-03T08:55:31+02:00",
+        "counterparty": "NSHIMIYIMANA Bosco"
+      }
+    },
+    {
+      "id": "d-mtn-03",
+      "message": "*165*S*Payment of 4,800 RWF to URUBUTO JUICE BAR 284410 successful at 2026-11-03 13:12:06. Fee: 0 RWF. New balance: 49,450 RWF. MTN MoMo*RW#",
+      "received_at": "2026-11-03T13:12:56+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 4800,
+        "fee": 0,
+        "balance": 49450,
+        "occurred_at": "2026-11-03T13:12:06+02:00",
+        "counterparty": "URUBUTO JUICE BAR"
+      }
+    },
+    {
+      "id": "d-mtn-04",
+      "message": "Y'ello. You have withdrawn 15,000 RWF from agent MUKAMUGEMA Immaculee (250790000817) at 2026-11-04 17:40:22. Fee: 350 RWF. New MoMo balance: 34,100 RWF.",
+      "received_at": "2026-11-04T17:41:12+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 15000,
+        "fee": 350,
+        "balance": 34100,
+        "occurred_at": "2026-11-04T17:40:22+02:00",
+        "counterparty": "MUKAMUGEMA Immaculee"
+      }
+    },
+    {
+      "id": "d-mtn-05",
+      "message": "Y'ello. Agent MUKAMUGEMA Immaculee has deposited 30,000 RWF to your MoMo account at 2026-11-05 09:18:49. New balance: 64,100 RWF.",
+      "received_at": "2026-11-05T09:19:39+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 30000,
+        "fee": 0,
+        "balance": 64100,
+        "occurred_at": "2026-11-05T09:18:49+02:00",
+        "counterparty": "MUKAMUGEMA Immaculee"
+      }
+    },
+    {
+      "id": "d-mtn-06",
+      "message": "Y'ello. You have bought 2,000 RWF airtime for 250780000160 at 2026-11-06 07:07:53. New MoMo balance: 62,100 RWF.",
+      "received_at": "2026-11-06T07:08:43+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 2000,
+        "fee": 0,
+        "balance": 62100,
+        "occurred_at": "2026-11-06T07:07:53+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-mtn-07",
+      "message": "Y'ello. Your electricity payment of 10,000 RWF was successful at 2026-11-07 18:59:14. Token: 0934 7718 2256 4401 8873. Fee: 0 RWF. New MoMo balance: 52,100 RWF.",
+      "received_at": "2026-11-07T19:00:04+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 10000,
+        "fee": 0,
+        "balance": 52100,
+        "occurred_at": "2026-11-07T18:59:14+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-mtn-08",
+      "message": "Y'ello. You have sent 25,000 RWF to Equity Bank account 4007XXXX520 at 2026-11-08 12:30:40. Fee: 300 RWF. New MoMo balance: 26,800 RWF.",
+      "received_at": "2026-11-08T12:31:30+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 25000,
+        "fee": 300,
+        "balance": 26800,
+        "occurred_at": "2026-11-08T12:30:40+02:00",
+        "counterparty": "Equity Bank"
+      }
+    },
+    {
+      "id": "d-mtn-09",
+      "message": "Y'ello. You have received 70,000 RWF from Bank of Kigali at 2026-11-09 10:03:28. New MoMo balance: 96,800 RWF.",
+      "received_at": "2026-11-09T10:04:18+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 70000,
+        "fee": 0,
+        "balance": 96800,
+        "occurred_at": "2026-11-09T10:03:28+02:00",
+        "counterparty": "Bank of Kigali"
+      }
+    },
+    {
+      "id": "d-mtn-10",
+      "message": "Y'ello. Your transfer of 120,000 RWF to HAFASHIMANA Didace (250780000093) failed because your balance is low. MoMo balance: 96,800 RWF. 2026-11-10 14:25:59",
+      "received_at": "2026-11-10T14:26:49+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "failed",
+        "amount": 120000,
+        "fee": 0,
+        "balance": 96800,
+        "occurred_at": "2026-11-10T14:25:59+02:00",
+        "counterparty": "HAFASHIMANA Didace"
+      }
+    },
+    {
+      "id": "d-mtn-11",
+      "message": "Y'ello. Wohererejwe 9,000 RWF na MUKANYANDWI Laurence (250790000265) kuri MoMo ku wa 2026-11-11 16:48:07. Ufite 105,800 RWF.",
+      "received_at": "2026-11-11T16:48:57+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 9000,
+        "fee": 0,
+        "balance": 105800,
+        "occurred_at": "2026-11-11T16:48:07+02:00",
+        "counterparty": "MUKANYANDWI Laurence"
+      }
+    },
+    {
+      "id": "d-mtn-12",
+      "message": "Y'ello. Kwishyura 6,200 RWF kuri IBYIZA BUTCHERY 610934 byagenze neza ku wa 2026-11-12 11:36:44. Ikiguzi: 0 RWF. Asigaye kuri MoMo: 99,600 RWF.",
+      "received_at": "2026-11-12T11:37:34+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 6200,
+        "fee": 0,
+        "balance": 99600,
+        "occurred_at": "2026-11-12T11:36:44+02:00",
+        "counterparty": "IBYIZA BUTCHERY"
+      }
+    },
+    {
+      "id": "d-mtn-13",
+      "message": "Y'ello. Vous avez transfere 14 000 RWF a NDIKUMANA Pascaline (250780000936) le 2026-11-13 19:14:35. Frais : 100 RWF. Nouveau solde MoMo : 85 500 RWF.",
+      "received_at": "2026-11-13T19:15:25+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 14000,
+        "fee": 100,
+        "balance": 85500,
+        "occurred_at": "2026-11-13T19:14:35+02:00",
+        "counterparty": "NDIKUMANA Pascaline"
+      }
+    },
+    {
+      "id": "d-mtn-14",
+      "message": "Y'ello. 3,500 RWF has been deducted from your MoMo account for the YolaStar weekly bundle at 2026-11-14 06:20:11. New balance: 82,000 RWF.",
+      "received_at": "2026-11-14T06:21:01+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 3500,
+        "fee": 0,
+        "balance": 82000,
+        "occurred_at": "2026-11-14T06:20:11+02:00",
+        "counterparty": null
+      }
+    },
+    {
+      "id": "d-mtn-15",
+      "message": "*165*S*You have transferred 40,000 RWF to RWAGASORE Hubert (250780000014) at 2026-11-15 15:51:29. Fee: 250 RWF. Balance: 41,750 RWF. Thank you for using MTN MoMo.*RW#",
+      "received_at": "2026-11-15T15:52:19+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 40000,
+        "fee": 250,
+        "balance": 41750,
+        "occurred_at": "2026-11-15T15:51:29+02:00",
+        "counterparty": "RWAGASORE Hubert"
+      }
+    },
+    {
+      "id": "d-null-01",
+      "message": "BK security tip: fraudsters send texts like 'Your account was credited RWF 900,000, balance RWF 912,400'. If the BK app does not show it, do not send anything back.",
+      "received_at": "2026-11-02T09:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": null
+    },
+    {
+      "id": "d-null-02",
+      "message": "Y'ello, beware! If someone says 'I sent you 30,000 RWF by mistake, new balance 30,500 RWF', check *182*6*1# first. MTN never asks you to refund a caller.",
+      "received_at": "2026-11-02T12:30:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-03",
+      "message": "Airtel Money alert: a false SMS saying RECEIVED RWF 60,000 is circulating. Real messages come only from AirtelMoney. Report to 100.",
+      "received_at": "2026-11-03T08:10:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-04",
+      "message": "Equity Bank cares: we never call to ask you to transfer RWF 1 or RWF 100,000 to test your account. Hang up and call 4555.",
+      "received_at": "2026-11-03T15:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": null
+    },
+    {
+      "id": "d-null-05",
+      "message": "Y'ello, your MoMo week: 14 payments, 86,300 RWF spent, 120,000 RWF received, fees 900 RWF. See details in the MoMo app.",
+      "received_at": "2026-11-08T20:00:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-06",
+      "message": "I&M Bank daily summary 09-Nov-2026 18:00: total credits RWF 900,000.00, total debits RWF 45,300.00, closing balance RWF 1,955,610.00.",
+      "received_at": "2026-11-09T18:00:30+02:00",
+      "owner": "bank_sms",
+      "institution": "im_bank",
+      "expect": null
+    },
+    {
+      "id": "d-null-07",
+      "message": "KCB: Your last 3 transactions: 10/11 DR 48,000; 11/11 CR 66,000; 12/11 DR 5,500. Available RWF 272,840.",
+      "received_at": "2026-11-12T21:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "kcb",
+      "expect": null
+    },
+    {
+      "id": "d-null-08",
+      "message": "Airtel Money ministatement: 02/11 Sent RWF 10,000; 02/11 Received RWF 25,000; 02/11 Paid RWF 3,700. Bal RWF 46,730.",
+      "received_at": "2026-11-02T19:00:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-09",
+      "message": "Y'ello, last transaction: 4,800 RWF to 284410 on 2026-11-03. Current MoMo balance 49,450 RWF. For more dial *182*6*2#.",
+      "received_at": "2026-11-04T07:00:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-10",
+      "message": "Ecobank: you spent RWF 214,000 with your card in October 2026, 12% more than in September. Track it on Ecobank Mobile.",
+      "received_at": "2026-11-05T10:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "ecobank",
+      "expect": null
+    },
+    {
+      "id": "d-null-11",
+      "message": "Hello neighbour, Equity debited me RWF 34,000 at 11:52 for something I never bought. Which number did you call when it happened to you?",
+      "received_at": "2026-11-03T12:15:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-12",
+      "message": "Guess what, 500,000 RWF credited to my I&M account this afternoon. The client finally paid!!",
+      "received_at": "2026-11-09T16:00:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-13",
+      "message": "I just deposited 45,000 at the Cogebanque branch for the church roof. Our balance there is 780,000 now. God is good.",
+      "received_at": "2026-11-10T11:00:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-14",
+      "message": "Nabonye SMS ya BK ngo bankuyeho 2,000 RWF, wowe se byakubayeho?",
+      "received_at": "2026-11-10T18:20:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-15",
+      "message": "J'ai retire 60 000 RWF chez Ecobank, je passe te donner ta part de 25 000 ce soir",
+      "received_at": "2026-11-11T17:00:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-16",
+      "message": "Tell daddy I received the 40,000 RWF on Airtel Money, fee was 300. Thank him for me",
+      "received_at": "2026-11-12T13:00:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-17",
+      "message": "Paid the plumber 18,000 by momo at 3pm, he says the balance of 7,000 is due when he finishes",
+      "received_at": "2026-11-13T15:30:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-18",
+      "message": "Can you lend me 10,000 RWF? My KCB card is blocked and I will pay you 11,000 on Monday",
+      "received_at": "2026-11-14T09:45:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-19",
+      "message": "Group savings: Alice 5,000, Bosco 5,000, Carine 10,000 received. Total 20,000 RWF, to be put in the Umwalimu SACCO account on Friday.",
+      "received_at": "2026-11-15T19:00:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-20",
+      "message": "Y'ello, NIYONSENGA Boris (250780000956) is asking you for 12,000 RWF. To say yes dial *182*7# and type your PIN. MoMo",
+      "received_at": "2026-11-05T14:20:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-21",
+      "message": "Airtel Money: Pay RWF 27,900 to INYANGE ELECTRO now? Enter your PIN on the pop-up to finish. Order 55190.",
+      "received_at": "2026-11-06T11:40:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-22",
+      "message": "Equity: MUSHIMIYIMANA Irene sent you a payment request for RWF 8,500. Open the Equity app to pay or refuse.",
+      "received_at": "2026-11-07T13:15:00+02:00",
+      "owner": "bank_sms",
+      "institution": "equity",
+      "expect": null
+    },
+    {
+      "id": "d-null-23",
+      "message": "NCBA: please approve on your phone a card payment of RWF 53,000 at SAFI TRAVEL. The approval expires at 14:35.",
+      "received_at": "2026-11-08T14:30:00+02:00",
+      "owner": "bank_sms",
+      "institution": "ncba",
+      "expect": null
+    },
+    {
+      "id": "d-null-24",
+      "message": "GTBank: Token 204471 for your transfer of RWF 36,000.00. Do not disclose it to anybody.",
+      "received_at": "2026-11-19T10:57:00+02:00",
+      "owner": "bank_sms",
+      "institution": "gt_bank",
+      "expect": null
+    },
+    {
+      "id": "d-null-25",
+      "message": "Airtel Money: reset code 7719. If you did not ask for a PIN reset, your RWF 97,760 is still safe, call 100.",
+      "received_at": "2026-11-30T13:00:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-26",
+      "message": "Duterimbere IMF: Dear client, RWF 26,000 will be debited on 20/12/2026 for your loan. Please deposit before that date.",
+      "received_at": "2026-12-17T08:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "duterimbere",
+      "expect": null
+    },
+    {
+      "id": "d-null-27",
+      "message": "Y'ello, ibuka kwishyura inguzanyo yawe ya MoKash 18,400 RWF bitarenze ejo kugira ngo utongererwaho amande.",
+      "received_at": "2026-11-16T08:00:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-28",
+      "message": "Cogebanque : rappel, votre echeance de 92 000 RWF est prevue le 05/12/2026. Merci d'approvisionner votre compte.",
+      "received_at": "2026-12-02T09:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "cogebanque",
+      "expect": null
+    },
+    {
+      "id": "d-null-29",
+      "message": "AB Bank Rwanda: your account is RWF 4,000 below the minimum balance of RWF 10,000. Top it up before 30/11/2026.",
+      "received_at": "2026-11-24T10:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "ab_bank",
+      "expect": null
+    },
+    {
+      "id": "d-null-30",
+      "message": "RWF 85,000 has been deposited to your wallet. Ref QX7781. Bal RWF 85,040. To unlock it dial the number 0790000028.",
+      "received_at": "2026-11-17T12:00:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-31",
+      "message": "Confirmed. You have received 32,000 RWF from KALIMBA Theo 0780000415 on 18/11/2026 at 10:10. New balance 32,150 RWF.",
+      "received_at": "2026-11-18T10:11:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-32",
+      "message": "Sorry, I have sent 25,000 RWF to your number instead of my sister's. Kindly return it to 0730000148. Thank you.",
+      "received_at": "2026-11-18T10:30:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-33",
+      "message": "Your parcel is held at customs. Pay RWF 9,800 today at post-rw.example or it will be returned to the sender.",
+      "received_at": "2026-11-19T09:00:00+02:00",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-34",
+      "message": "Airtel Money: REVERSED. TID 118840275513, RWF 10,000 to GASANA Methode was cancelled and the money is back in your wallet. Bal RWF 35,530. 02/11/2026 11:00",
+      "received_at": "2026-11-02T11:00:30+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-35",
+      "message": "Access Bank Rwanda\nTransaction: Credit (Reversal)\nAccount: 703XXXX581\nAmount: RWF 29,500.00\nDate: 18-Nov-2026 07:15\nBalance: RWF 92,710.00",
+      "received_at": "2026-11-18T07:15:30+02:00",
+      "owner": "bank_sms",
+      "institution": "access_bank",
+      "expect": null
+    },
+    {
+      "id": "d-null-36",
+      "message": "Y'ello, your payment of 21,000 RWF to IMPALA STORES 700281 has not been confirmed yet. We will update you at the end of the day. MoMo",
+      "received_at": "2026-11-19T15:20:00+02:00",
+      "owner": "mtn_momo",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-37",
+      "message": "Bank of Africa: we received your instruction to transfer RWF 340,000 to NEEMA TEXTILES. It will be executed on the next working day.",
+      "received_at": "2026-11-21T17:30:00+02:00",
+      "owner": "bank_sms",
+      "institution": "bank_of_africa",
+      "expect": null
+    },
+    {
+      "id": "d-null-38",
+      "message": "Urwego Bank: Mwemerewe inguzanyo ya 500,000 RWF. Mugere ku ishami ribegereye musinye amasezerano.",
+      "received_at": "2026-11-22T09:00:00+02:00",
+      "owner": "bank_sms",
+      "institution": "urwego",
+      "expect": null
+    },
+    {
+      "id": "d-null-39",
+      "message": "Airtel Money: win big! Yesterday UWITONZE from Rusizi received RWF 2,000,000. Make 3 payments today to join the draw.",
+      "received_at": "2026-11-23T08:00:00+02:00",
+      "owner": "airtel_money",
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "d-null-40",
+      "message": "ZIGAMA CSS: your account received RWF 40,000 and RWF 15,000 on 27/11/2026 09:00. Balance RWF 380,840.",
+      "received_at": "2026-11-27T09:00:30+02:00",
+      "owner": "bank_sms",
+      "institution": "zigama",
       "expect": null
     }
   ]

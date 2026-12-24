@@ -15,7 +15,7 @@ import type {
   ParsedTransaction,
   TransactionType,
 } from "../../ingest-momo/types.ts";
-import { type MessageOwner, withoutSenderNote } from "./identity.ts";
+import { INCOMING, type MessageOwner, withoutSenderNote } from "./identity.ts";
 
 export const ADAPTIVE_READER_VERSION = "adaptive-reader-v1";
 
@@ -67,7 +67,7 @@ export function toAmount(text: string): number | null {
 const FEE =
   "(?:fees?|charges?|commission|frais|cost|tax|vat|excise|levy|ikiguzi|amafaranga y['’]ikiguzi)";
 const BALANCE =
-  "(?:balance|bal|solde|asigaye(?:ho)?|usigaranye|umusigire|avail(?:able)?|disponible)";
+  "(?:balance|bal|solde|h?asigaye(?:ho)?|h?usigaranye|ufite(?:ho)?|(?<=[.|,]\\s)wallet|umusigire|avail(?:able)?|disponible)";
 const OTHER =
   "(?:limit|total|cashback|bonus|points|savings?|outstanding|minimum|maximum|limite|plafond|reward)";
 const MOVED =
@@ -191,9 +191,13 @@ export function findMoney(message: string): Money[] | null {
     // "-1,250": a wallet can be overdrawn, but we do not keep negative
     // balances, so the balance is unknown. No other amount may be negative.
     const at = message.indexOf(m.text, m.start);
-    const negative =
-      /(?:^|[^\w])-\s?(?:RWF\s?)?$/i.test(message.slice(0, at)) &&
+    const minus = /(?:^|[^\w])-\s?(?:RWF\s?)?$/i.test(message.slice(0, at)) &&
       !/\s-\s$/.test(message.slice(0, at));
+    const overdrawn = role === "balance" &&
+      (/\b(?:overdrawn|overdraft|negative|d[ée]couvert)\b/i.test(
+        message.slice(previousEnd, m.start),
+      ) || /^\s?(?:DR|OD)\b/i.test(message.slice(m.end)));
+    const negative = minus || overdrawn;
     out.push({
       value,
       start: m.start,
@@ -209,7 +213,7 @@ export function findMoney(message: string): Money[] | null {
 
 /** Never a finished movement of the person's money, whatever amounts it has. */
 const NOT_A_TRANSACTION =
-  /\b(?:loans?|overdraft|mokash|inguzanyo|pr[eê]t|overdue|due (?:on|date)|repay|otp|one[- ]time|verification code|code de v[ée]rification|do not share|promo(?:tion)?|win|winner|congratulations|f[ée]licitations|jackpot|lottery|bet|offers?|discount|subscribe|eligible|qualif(?:y|ied)|you can now|get up to|up to (?:RWF|FRW)|statement is ready|balance enquiry|your limit|limit for|new limit)\b/i;
+  /\b(?:loans?|overdraft|mokash|inguzanyo|pr[eê]t|overdue|due (?:on|date)|repay|otp|one[- ]time|verification code|code de v[ée]rification|do not share|promo(?:tion)?|win|winner|congratulations|f[ée]licitations|jackpot|lottery|bet|offers?|discount|subscribe|eligible|qualif(?:y|ied)|you can now|get up to|up to (?:RWF|FRW)|statement is ready|balance enquiry|your limit|limit for|new limit|beware|fraud(?:sters?)?|scam(?:mers?)?|fake|summary|total for|in total|statement for)\b/i;
 const UNFINISHED =
   /\b(?:pending|processing|being processed|in progress|en cours|en attente|awaiting|will be|sera|to be (?:debited|credited|paid)|scheduled|reminder|rappel|requests?|requesting|requested|approve|authori[sz]e|enter (?:your )?pin|confirm (?:the|this|your)|to confirm|to complete|please pay|invoice|if you did|initiated)\b/i;
 const REVERSAL =
@@ -219,7 +223,10 @@ const FAILED =
 const DONE =
   /(?<!\p{L})(?:complete|done|debit|credit|dr|cr|charged|deducted|moved|used for|deposit|yakiriye|successful(?:ly)?|completed|confirmed|sent|paid|received|transferred|debited|credited|withdrawn|withdrew|deposited|purchased|bought|r[ée]ussie?|effectu[ée]e?|re[çc]u|envoy[ée]e?|pay[ée]e?|retir[ée]e?|d[ée]bit[ée]e?|cr[ée]dit[ée]e?|wohereje|wakiriye|wishyuye|wabikuje|wabikije|byagenze neza)(?!\p{L})/iu;
 
-const FEE_WORD = /\b(?:fees?|frais|charges?|ikiguzi|commission)\b/i;
+const ANY_AMOUNT = /\b(?:RWF|FRW|RF)\s?[:.]?\s?\d|\d\s?(?:RWF|FRW|RF)\b/gi;
+/** Someone quoting a message, as fraud warnings do. */
+const QUOTED_AMOUNT =
+  /(?<!\w)["“”'‘«][^"“”'’»]{0,80}(?:(?:RWF|FRW|RF)\s?\d|\d\s?(?:RWF|FRW|RF)\b)[^"“”'’»]{0,80}["“”'’»](?!\w)/i;
 const UNPLACED_FEE =
   /\b(?:and|plus|incl(?:uding|\.)?|et|dont)\s+(?:(?:RWF|FRW|RF)\s?)?\d[\d,.]*\s?(?:(?:RWF|FRW|RF)\s)?(?:\w+\s)?(?:fees?|charges?|frais|commission|tax)\b|\b(?:incl(?:uding|\.|usive of)?|dont)\s+(?:\w+\s)?(?:fees?|charges?|frais|tax)\b/i;
 const NAMED_MOVEMENT =
@@ -646,11 +653,14 @@ export function readByFields(
     rawMessage.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim(),
   );
 
-  // A note was cut out together with a fee we can no longer place: the total
-  // would be wrong, so we stop.
-  if (FEE_WORD.test(rawMessage) && !FEE_WORD.test(message)) {
-    return unread("unclear_amount");
-  }
+  // Every amount must be explained. When the person paid, an amount cut out with
+  // the note may be a fee. When they received, a stranger wrote the note.
+  if (
+    !INCOMING.test(message) &&
+    (rawMessage.match(ANY_AMOUNT) ?? []).length >
+      (message.match(ANY_AMOUNT) ?? []).length
+  ) return unread("unclear_amount");
+  if (QUOTED_AMOUNT.test(message)) return unread("not_a_transaction");
   // "5,000 to NAME and 150 charges": the figure before is a total, or the
   // charge has no currency. Either way the split is not certain.
   if (UNPLACED_FEE.test(message)) return unread("unclear_amount");

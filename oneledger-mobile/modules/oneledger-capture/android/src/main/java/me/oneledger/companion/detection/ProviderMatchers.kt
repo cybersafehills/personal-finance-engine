@@ -118,6 +118,7 @@ private fun headedBy(message: String, brand: String): Boolean {
     return listOf(
         """^\W*(?:from\s+)?$name\s*(?:[:.|\]>!-]|(?:debit |credit |txn |transaction |e-?)?alerte?\b|notification\b)""",
         """^\W*(?:dear|hello|hi|cher|chere|bonjour|muraho|mukiriya)[^.:!?]{0,40}[,:]\s*$name\s*[:.!-]""",
+        """\b$name\s+(?:new\s+)?(?:balance|bal|solde)\s*(?:is|:)?\s*(?:(?:RWF|FRW|RF)\s?)?\d""",
     ).any { rx(it).containsMatchIn(message) }
 }
 
@@ -127,6 +128,7 @@ private fun speaksAs(message: String, brand: String): Boolean {
         "(?:account|wallet|a/?c|card|compte|carte|balance|solde|transfer|transaction|withdrawal|payment|purchase|recharge|deposit)"
     return listOf(
         """^\W*$name\s+$event\b""",
+        """^\W*dear [a-z ]{2,30}, $name\s+(?:account|a/?c)\s+[\dx*]{4,}""",
         """\b(?:your|votre|vos|yawe)\s+$name\s+(?:[a-z-]+\s+)?$event\b""",
         """\b(?:your|votre)\s+(?:account|wallet|a/?c|card|compte|carte)\s+(?:(?:number|no\.?|ending|ending in)\s*)?(?:[\dx*.-]+\s+)?(?:at|with|in|chez|a|à)\s+$name\b""",
         """\bvotre\s+compte\s+$name\b""",
@@ -149,6 +151,9 @@ private fun accountMovementAt(message: String, brand: String): Boolean =
         .containsMatchIn(message) &&
         rx("""\bat (?:$brand)\s*[.,]""").containsMatchIn(message)
 
+/** Case matters: "I sent", not the I of "I&M". */
+private val FIRST_PERSON = Regex("""(?:^|\s)I(?:['’](?:m|ve|ll|d))?\s+[a-z]""")
+
 /** The provider that speaks, or null when nobody or more than one does. */
 private fun identifyOwner(rawMessage: String): String? {
     val message = withoutSenderNote(rawMessage.replace(Regex("\\s+"), " ").trim())
@@ -158,6 +163,12 @@ private fun identifyOwner(rawMessage: String): String? {
     if (headedBy(message, AIRTEL)) first += "airtel_money"
     for (brand in BANKS) if (headedBy(message, brand)) first += "bank_sms"
     if (first.isNotEmpty()) return first.singleOrNull()
+
+    // Two providers named with no heading, or written by "I": not certain.
+    val named = (listOf(MTN, AIRTEL) + BANKS).count {
+        rx("""(?<![a-z0-9])(?:$it)(?![a-z0-9])""").containsMatchIn(message)
+    }
+    if (named > 1 || FIRST_PERSON.containsMatchIn(message)) return null
 
     val second = mutableListOf<String>()
     if (speaksAs(message, MTN) || paidWith(message, MTN)) second += "mtn_momo"
