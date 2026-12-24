@@ -8,6 +8,7 @@ import { Button, Screen, ScreenHeader, SegmentedControl, Text, TextField, EmptyS
 import { AccountPicker } from "@/features/pay/AccountPicker";
 import { ContactPickButton } from "@/features/pay/ContactControls";
 import { handOffPayment } from "@/features/pay/hand-off";
+import { useFinishAtHome } from "@/features/pay/payment-update";
 import { createKeyTracker } from "@/features/pay/key";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
 import { pickPhoneContact } from "@/features/pay/phone-contacts";
@@ -64,6 +65,7 @@ function AirtimeForm() {
   const [name, setName] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const finishAtHome = useFinishAtHome();
   const inFlight = useRef(false);
   const [tracker] = useState(createKeyTracker);
 
@@ -94,10 +96,11 @@ function AirtimeForm() {
         sourceAccountId: chosenId,
       });
       if (!result.ok) return setMessage(result.message);
-      const unrecorded = await handOffPayment(result.intent);
+      const handOff = await handOffPayment(result.intent);
+      if (handOff === "opened") return finishAtHome(result.intent.id);
       router.replace({
         pathname: "/pay/[id]",
-        params: { id: result.intent.id, ...(unrecorded ? { dialed: "1" } : {}) },
+        params: { id: result.intent.id, ...(handOff === "unrecorded" ? { dialed: "1" } : {}) },
       });
     } catch {
       setMessage(words.failed);

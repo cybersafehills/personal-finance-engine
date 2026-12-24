@@ -8,6 +8,7 @@ import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/c
 import { closedNotice, PAY_COPY, stateLabel } from "@/features/pay/messages";
 import { DialCode, Payee, SafetyNote, StepTrail } from "@/features/pay/FlowParts";
 import { PaymentStatus } from "@/features/pay/PaymentStatus";
+import { useFinishAtHome } from "@/features/pay/payment-update";
 import { SuccessSheet } from "@/features/pay/SuccessSheet";
 import { SaveOnPlanPanel } from "@/features/save-on/SaveOnPlanPanel";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
@@ -43,6 +44,7 @@ export default function PayReview() {
   const m = useMessages().pay;
   const { id, dialed, contactNote, meterNote } = useLocalSearchParams<{ id: string; dialed?: string; contactNote?: string; meterNote?: string }>();
   const minimal = useMinimalMode();
+  const finishAtHome = useFinishAtHome();
   const load = useCallback(() => fetchPayIntent(id), [id]);
   const { data, loading, refresh } = useQuery(load);
 
@@ -122,6 +124,7 @@ export default function PayReview() {
     } else {
       setNote(m.review.recordFailed);
     }
+    return result.ok;
   }
 
   async function onShare() {
@@ -153,7 +156,9 @@ export default function PayReview() {
       await Linking.openURL(instruction.telHref);
       opened = true;
       setOpenedFor(intent!.id);
-      await report({ method: "dialer", outcome: "dialer_opened" });
+      const recorded = await report({ method: "dialer", outcome: "dialer_opened" });
+      // A Save On plan has its next part here, so it stays; any other payment is followed on Home.
+      if (recorded && !intent!.splitPlanId) finishAtHome(intent!.id);
     } catch {
       if (opened) setNote(m.review.dialerOpenedUnrecorded);
       else {

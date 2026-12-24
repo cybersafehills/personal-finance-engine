@@ -5,6 +5,7 @@ import { ScrollView, Share, View } from "react-native";
 
 import { Button, Card, Chip, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { ContactPickButton, SaveContactToggle } from "@/features/pay/ContactControls";
+import { useFinishAtHome } from "@/features/pay/payment-update";
 import { createTrustedRecipient, ekashRecipients, getTrustedRecipients } from "@/features/pay/recipients";
 import { normalizeRwandaMsisdn } from "@/features/pay/target";
 import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
@@ -27,6 +28,7 @@ export default function Ekash() {
   const [name, setName] = useState("");
   const [reference, setReference] = useState("");
   const [saveContact, setSaveContact] = useState(false);
+  const finishAtHome = useFinishAtHome();
   const [note, setNote] = useState<string | null>(null);
   // Why a phone contact could not be used: shown right under the Receiver's ID, where it is seen.
   const [contactProblem, setContactProblem] = useState<string | null>(null);
@@ -53,6 +55,7 @@ export default function Ekash() {
     }
     try {
       await Linking.openURL(ready.telHref);
+      finishAtHome(null);
     } catch {
       setNote(m.ekash.dialFailed);
     }

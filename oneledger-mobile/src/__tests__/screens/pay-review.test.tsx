@@ -49,6 +49,8 @@ it("does not misreport a recording failure as an unsupported dialer or dial the 
   expect(mockHandoff).toHaveBeenCalledWith("intent-9", { method: "dialer", outcome: "dialer_opened" });
   expect(screen.getByRole("button", { name: "Open phone dialer" }).props.accessibilityState.disabled).toBe(true);
   expect(mockOpenUrl).toHaveBeenCalledTimes(1);
+  // It must be told here, so it does not go Home.
+  expect(router.dismissTo).not.toHaveBeenCalled();
 });
 
 beforeEach(() => {
@@ -111,6 +113,17 @@ describe("Pay review screen", () => {
       expect(await screen.findByText("Waiting for confirmation")).toBeTruthy();
       expect(screen.getByTestId("status-spinner")).toBeTruthy();
       expect(screen.queryByTestId("status-tick")).toBeNull();
+      expect(router.dismissTo).toHaveBeenCalledWith("/");
+    });
+
+    it("stays on a Save On plan, whose next part is on this page", async () => {
+      mockFetch.mockResolvedValue(loaded({ splitPlanId: "plan-1" }));
+      mockHandoff.mockResolvedValue(loaded({ splitPlanId: "plan-1", state: "awaiting_verification" }));
+      await render(<PayReview />);
+      await fireEvent.press(await screen.findByText("Open phone dialer"));
+      await waitFor(() => expect(mockHandoff).toHaveBeenCalled());
+      expect(await screen.findByText("Waiting for confirmation")).toBeTruthy();
+      expect(router.dismissTo).not.toHaveBeenCalled();
     });
 
     it("falls back to sharing, and records it, when the dialer can't open", async () => {

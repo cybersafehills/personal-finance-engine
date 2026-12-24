@@ -21,6 +21,7 @@ import { canReadPoster, recognizePoster } from "@/features/scan/poster-recogniti
 import { preparePosterPhoto, type PosterPhoto } from "@/features/scan/poster-photo";
 import { readMerchantPoster, type MerchantPoster } from "@/features/scan/poster";
 import { parseRecipient } from "@/features/pay/new-form";
+import { useFinishAtHome } from "@/features/pay/payment-update";
 import { requestTokenFromLink } from "@/features/transfer-photos/link";
 import { amountReading } from "@/lib/amount-input";
 import { config } from "@/lib/config";
@@ -248,6 +249,7 @@ function ReviewStep({
   setPhase: (p: Phase) => void;
   onScanAgain: () => void;
 }) {
+  const finishAtHome = useFinishAtHome();
   const { raw, model } = phase;
   const m = useMessages().pay;
   const review = describeScan(model);
@@ -303,12 +305,13 @@ function ReviewStep({
   }
 
   async function record(intentId: string | null, method: "dialer" | "copy", outcome: "dialer_opened" | "copied") {
-    if (!intentId) return;
+    if (!intentId) return true;
     // A navigation event only; failing to record it never blocks the user.
-    await (method === "dialer"
+    const recorded = await (method === "dialer"
       ? recordPayHandoff(intentId, { method: "dialer", outcome: outcome as "dialer_opened" })
       : recordPayHandoff(intentId, { method: "copy", outcome: outcome as "copied" })
-    ).catch(() => undefined);
+    ).catch(() => null);
+    return recorded?.ok === true;
   }
 
   const fields = (
@@ -376,8 +379,10 @@ function ReviewStep({
           onPress={async () => {
             try {
               await Linking.openURL(phase.telHref);
-              await record(phase.intentId, "dialer", "dialer_opened");
+              const recorded = await record(phase.intentId, "dialer", "dialer_opened");
               setPhase({ step: "awaiting", intentId: phase.intentId });
+              // Home can only follow what was recorded; otherwise this page says what was done.
+              if (recorded) finishAtHome(phase.intentId);
             } catch {
               setNote(m.notices.dialerFailed);
             }

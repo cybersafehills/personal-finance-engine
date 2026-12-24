@@ -174,6 +174,10 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   }, [available, waiting, syncNow]);
 
   const syncOnDemand = useCallback(() => syncNow(true), [syncNow]);
+  const syncAfterChange = useCallback(async () => {
+    await syncFlight.current?.task.catch(() => undefined);
+    await syncNow(true);
+  }, [syncNow]);
   const value = useMemo<OfflineValue>(
     () => ({
       status: deriveSyncStatus({ available, online, syncing, summary, authNeeded, syncFailed, hasSynced: lastSyncedAt !== null,
@@ -188,12 +192,13 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         void syncNow(false);
       },
       syncNow: syncOnDemand,
+      syncAfterChange,
       retryHeldOps: async () => {
         if (opened.current) await retryHeld(opened.current.db);
         await syncNow(true);
       },
     }),
-    [available, online, syncing, summary, authNeeded, syncFailed, unavailableReason, lastSyncedAt, refreshCounts, syncNow, syncOnDemand, locale],
+    [available, online, syncing, summary, authNeeded, syncFailed, unavailableReason, lastSyncedAt, refreshCounts, syncNow, syncOnDemand, syncAfterChange, locale],
   );
 
   return <OfflineContext.Provider value={value}>{children}</OfflineContext.Provider>;

@@ -417,11 +417,15 @@ describe("one tap pays: the dialer opens with the server's code", () => {
     expect(router.replace).toHaveBeenLastCalledWith({ pathname: "/pay/[id]", params: { id: "i1", dialed: "1" } });
   });
 
-  it("says nothing extra when the hand-off was recorded", async () => {
+  it("goes Home once the hand-off was recorded, instead of staying on a payment page", async () => {
     mockCreate.mockResolvedValue(draft());
     mockHandoff.mockResolvedValue({ ok: true });
-    await pay();
-    expect(router.replace).toHaveBeenLastCalledWith({ pathname: "/pay/[id]", params: { id: "i1" } });
+    await render(<PayNew />);
+    await fill("078 123 4567", "5000");
+    await fireEvent.press(await screen.findByRole("button", { name: PAY }));
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith("/"));
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(mockOpenUrl).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -606,7 +610,7 @@ describe("sent over eKash because of who is being paid", () => {
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
     await waitFor(() => expect(mockOpenUrl).toHaveBeenCalledWith(`tel:*182*1*2*${ACCOUNT}*5000%23`));
     expect(mockCreate).not.toHaveBeenCalled();
-    expect(await screen.findByText(/so you don't pay twice/)).toBeTruthy();
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith("/"));
   });
 
   it("has no eKash switch: the receiver decides", async () => {
@@ -715,19 +719,16 @@ describe("sent over eKash because of who is being paid", () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
-  it("does not dial again on a second tap, and keeps the code to share", async () => {
+  it("dials once and goes Home, so the same payment can't be sent by a second tap", async () => {
     await on();
     await fireEvent.changeText(screen.getByLabelText("Receiver"), ACCOUNT);
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "2000");
     // Nothing to share until the phone has been asked to dial.
     expect(screen.queryByRole("button", { name: "Share or copy code" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
-    await screen.findByText(/so you don't pay twice/);
-    expect(screen.getByLabelText("Amount (RWF)").props.value).toBe("");
-    await fireEvent.press(screen.getByRole("button", { name: PAY }));
-    expect(await screen.findByText("Enter an amount greater than zero, in whole RWF.")).toBeTruthy();
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith("/"));
+    expect(router.dismissTo).toHaveBeenCalledTimes(1);
     expect(mockOpenUrl).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "Share or copy code" })).toBeTruthy();
   });
 
   it("offers the code to share when the dialer can't open, keeping the amount", async () => {

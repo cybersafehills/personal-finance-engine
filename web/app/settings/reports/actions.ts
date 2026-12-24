@@ -2,6 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseSession } from "../../../lib/supabase-session-server";
+import { supabaseServer } from "../../../lib/supabase-server";
+import { resolveProviderName } from "../../../lib/ai/report-commentary";
+import {
+  AI_INSIGHTS_CONSENT_KEY,
+  AI_INSIGHTS_CONSENT_NEEDED,
+  aiInsightsSave,
+} from "../../../lib/ai/insights-consent";
 import { getWorkspacePlanState } from "../../../lib/entitlements/gate";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 import { isValidReportTimezone } from "../../../lib/timezones";
@@ -35,6 +42,8 @@ export async function saveReportPreferences(input: {
   emailEnabled: boolean;
   deliveryEmail: string;
   includeAiAnalysis: boolean;
+  /** The AI company named in the notice the person just accepted, if they were asked. */
+  aiConsentProvider?: string;
   alertThresholds: {
     largeTransactionRwf: number;
     highDailySpendRwf: number;
@@ -101,6 +110,18 @@ export async function saveReportPreferences(input: {
   } = await supabase.auth.getUser();
   if (!user) {
     return { ok: false, error: "Not signed in." };
+  }
+
+  const provider = resolveProviderName();
+  const ai = aiInsightsSave(input.includeAiAnalysis, input.aiConsentProvider, provider, user.user_metadata);
+  if (ai === "refused") return { ok: false, error: AI_INSIGHTS_CONSENT_NEEDED };
+  if (ai === "record") {
+    // Recorded first, so the switch is never saved on without it. The admin client is needed
+    // because a mobile request carries only a token; `user` is the verified caller.
+    const { error: consentError } = await supabaseServer().auth.admin.updateUserById(user.id, {
+      user_metadata: { [AI_INSIGHTS_CONSENT_KEY]: { provider, at: new Date().toISOString() } },
+    });
+    if (consentError) return { ok: false, error: "Could not save your reporting preferences." };
   }
 
   const { error } = await supabase

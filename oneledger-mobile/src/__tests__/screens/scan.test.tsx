@@ -142,6 +142,16 @@ describe("Scan to pay", () => {
     expect(await screen.findByText("Awaiting confirmation")).toBeTruthy();
     // Never claims the payment went through.
     expect(screen.queryByText(/payment (was )?(successful|complete|sent)/i)).toBeNull();
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
+  });
+
+  it("stays on this page when the hand-off couldn't be recorded, since Home could not follow it", async () => {
+    mockHandoff.mockResolvedValue({ ok: false, message: "x" });
+    await scan();
+    await fireEvent.press(await screen.findByRole("button", { name: "Prepare payment" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Open phone dialer" }));
+    expect(await screen.findByText("Awaiting confirmation")).toBeTruthy();
+    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 
   it("asks for an amount when the code has none, and validates it before sending", async () => {

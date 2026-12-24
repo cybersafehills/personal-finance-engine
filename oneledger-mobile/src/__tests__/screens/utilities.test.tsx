@@ -125,7 +125,7 @@ describe("Paying from a saved number", () => {
       paymentType: "pay_bill", amountMinor: 5000, billingReference: "1234567", recipientName: "Home", sourceAccountId: "acct-1",
       utilityService: { service: "pay_water", provider: "wasac", codeId: "c-water" },
     }));
-    expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay/[id]", params: { id: "intent-1" } });
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith("/"));
     expect(mockApi.addUtilityId).not.toHaveBeenCalled();
     expect(mockApi.setUsualAmount).not.toHaveBeenCalled();
   });
@@ -205,6 +205,7 @@ describe("Paying from a saved number", () => {
     await fireEvent.press(payButton());
     await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith("tel:*999*1234567%23"));
     expect(mockCreate).not.toHaveBeenCalled();
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith("/"));
   });
 
   it("saves a new number when it is paid", async () => {

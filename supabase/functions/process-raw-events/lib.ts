@@ -72,3 +72,11 @@ export function decideParseStatus(
         : { parseStatus: "pending", bucket: "retried" };
   }
 }
+
+/** Whether a stored message that gave no transaction may go through the parser again. */
+export function canReadAgain(
+  processingStatus: unknown,
+  transactionId: unknown,
+): boolean {
+  return processingStatus === "needs_review" && !transactionId;
+}
