@@ -12,6 +12,13 @@ export const AI_INSIGHTS_CONSENT_KEY = "ai_insights_consent";
 export const AI_INSIGHTS_CONSENT_NEEDED =
   "Update OneLedger to turn on AI Insights. It now asks before sharing your report figures.";
 
+export const AI_INSIGHTS_NOT_INCLUDED = "AI Insights are included with Personal Plus only.";
+
+/** Whether the Space's plan has AI Insights. "household" is the stored name of Personal Plus. */
+export const aiInsightsIncluded = (
+  state: { plan: string; fourPlanEnabled?: boolean },
+): boolean => !state.fourPlanEnabled || state.plan === "household";
+
 declare const granted: unique symbol;
 /** Proof that the rule was applied. `generateReportCommentary` cannot be called without one. */
 export type AiInsightsAllowed = { readonly [granted]: true };

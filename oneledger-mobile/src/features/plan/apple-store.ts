@@ -89,6 +89,8 @@ export function createAppleStore(native: NativeStore, opts: {
   // Only products the owner has confirmed in App Store Connect are ever asked for.
   const sellable = (opts.products ?? PRODUCTS).filter(appleProductPurchasable);
   const ids = sellable.map(p => p.appleProductId);
+  // Only monthly and yearly are sold. Weekly ids stay in `ids` so an old payment is still recognised.
+  const onSale = sellable.filter(p => p.interval !== "weekly").map(p => p.appleProductId);
   const wait = opts.wait ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
   let loaded = new Map<string, StoreProduct>();
   let serverSells = false;
@@ -97,13 +99,12 @@ export function createAppleStore(native: NativeStore, opts: {
   const sending = new Map<string, Promise<Submitted>>();
 
   const find = (s: PlanSelection) => {
-    if (s.interval === "weekly") return null; // historical transactions still restore below
     const product = productByKey(`${s.plan}_${s.interval}`);
     return product ? loaded.get(product.appleProductId) ?? null : null;
   };
 
   async function loadProducts() {
-    const rows = ids.length ? await native.products(ids) : [];
+    const rows = onSale.length ? await native.products(onSale) : [];
     loaded = new Map(rows.map(r => [r.id, r]));
   }
 
@@ -207,6 +208,11 @@ export function createAppleStore(native: NativeStore, opts: {
         if (results.some(r => r.kind === kind)) return { restored: false, message: paidButNot(kind) };
       }
       return { restored: false, message: storeWords().restoreNoAnswer };
+    },
+
+    async held() {
+      const owned = (await native.entitlements()).flatMap(t => sellable.find(p => p.appleProductId === t.productId) ?? []);
+      return owned.length ? { plan: owned[0].plan, interval: owned[0].interval } : null;
     },
 
     manage: () => native.manage(),

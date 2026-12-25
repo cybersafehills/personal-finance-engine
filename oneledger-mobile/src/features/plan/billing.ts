@@ -35,6 +35,8 @@ export interface BillingProvider {
   offer(selection: PlanSelection): StoreOffer | null;
   purchase(selection: PlanSelection, spaceId: string): Promise<PurchaseResult>;
   restore(): Promise<{ message: string; restored: boolean }>;
+  /** The subscription this device's store account pays for now, whichever Space or OneLedger account it belongs to. */
+  held?(): Promise<PlanSelection | null>;
   /** Opens the store's own page for changing or cancelling a subscription. */
   manage(): Promise<void>;
 }
@@ -68,6 +70,9 @@ export async function restorePurchases(): Promise<{ message: string; restored: b
   if (!provider || !restoreAvailable()) return { message: getMessages().paid.store.restoreUnavailable, restored: false };
   return provider.restore();
 }
+
+/** Never decides access: it only explains why the store's page and the Space's plan can differ. */
+export async function heldSubscription(): Promise<PlanSelection | null> { return (await provider?.held?.().catch(() => null)) ?? null; }
 
 export async function manageSubscription(): Promise<void> {
   if (!provider) throw new Error("not connected");
