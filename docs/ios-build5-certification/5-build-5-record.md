@@ -1,15 +1,18 @@
 # 5. Build 5 record
 
-25 December 2026. **Build 5 has not been built, uploaded or submitted.**
+25 December 2026. **Build 5 is in TestFlight for Owner and Testers. It has not been submitted, and no iPhone test has been run.** The scores in report 3 are from before this build.
 
 | Item | Value |
 |---|---|
 | App, version, build | `me.oneledger.app`, 6846672560, 1.0.0 (5) |
 | Next valid number | 5. Expo and App Store Connect both end at 4 |
 | App code | `efff0086`: `main` at `6427129c` plus the build number |
-| Final commit | The merge of `release/ios-build-5-candidate` into `main`. Tag it `ios-1.0.0-5` |
+| Final commit | `074edb42aa5f4c33ffbad8483bafc52ab7523470`, tag `ios-1.0.0-5`. All GitHub checks and the live database job passed on it |
 | Live services | Database 273 of 273 updates. Website `18037286`, four cosmetic lines behind. Console and public site current: nothing they are built from has changed. No deployment is needed first |
-| Signed build, SHA-256, TestFlight | Not yet |
+| Signed build | Expo `99d488c5-4a32-45d0-8205-f355898bfa9e`, finished 12:25 |
+| SHA-256 | `a534a530a20c39f645c87bcb1489dd7b385dd1ce9ecb2f4ab6d7cd7640b88294` |
+| Inspection | Signature valid in all three parts. Against Build 4: same permissions, live alerts, App Group, addresses and file list. Different: build number, and Other User Content makes 15 data types |
+| TestFlight | Uploaded 12:27. Owner (1) and Testers (4) added by hand after processing. Test notes not entered |
 
 ## Is Build 5 needed?
 
@@ -53,16 +56,16 @@ iPhone 18 Pro, iOS 27.2, candidate code inside an older development app, no serv
 
 | Gate | State |
 |---|---|
-| Source in one place | Yes, once this branch is merged |
+| Source in one place | Yes |
 | No open P0; no P1 that needs more code | Yes |
 | Live services match | Yes |
-| GitHub checks on the final code | Read them on the pull request before merging |
-| Owner keeps the four plans chosen on 23 December | **Waiting**; a yes to the build counts as this |
-| Owner approves the steps below | **Waiting** |
+| GitHub checks on the final code | Passed |
+| Owner keeps the four plans chosen on 23 December | Yes, 25 December |
+| Owner approves the steps below | Yes, 25 December |
 
 **GO — BUILD 5**
 
-The conditions are the three open gates above.
+Every condition was met, and all five steps below are done.
 
 ## Steps that need the owner's yes
 
