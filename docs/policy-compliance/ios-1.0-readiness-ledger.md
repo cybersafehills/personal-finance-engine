@@ -59,7 +59,7 @@ Read from GitHub, Expo, the live database, Vercel and App Store Connect. Details
 1. Done: the owner keeps the four plans.
 2. Done: Build 5 is in TestFlight.
 3. Run the [iPhone tests](../ios-build5-certification/6-test-and-submission-plan.md). None has been run.
-4. App Store Connect: reviewer sign-in, notes without the placeholder, Build 5, new app pictures, six subscription pictures, three App Privacy entries.
+4. App Store Connect: Build 5, pictures, App Privacy and notes are done (25 December). Left: reviewer sign-in and six subscription pictures.
 5. Owner decides on the seller question, encryption, grace period and Streamlined Purchasing.
 
 

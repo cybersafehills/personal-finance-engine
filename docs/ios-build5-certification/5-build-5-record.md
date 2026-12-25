@@ -78,3 +78,19 @@ Every condition was met, and all five steps below are done.
 | 5 | Upload it for Owner and Testers only | TestFlight | They can install it | Expire it; Build 4 stays |
 
 Not included: App Review, public release, prices, countries, App Privacy, live switches. Only one session should do this: the Build 4 session is offering the same build.
+
+## App Store Connect, 25 December, 13:36 Kigali
+
+Read back after a reload.
+
+| Item | State |
+|---|---|
+| Build 5 attached to 1.0.0 | Done |
+| App Privacy: 15 types, linked, no tracking | Published |
+| Review notes without the placeholder | Done |
+| Ten pictures, no video | Done: mascot poster first, then nine new ones ([list](store-pictures/index.md)) |
+| Release after review | Manual |
+| Reviewer sign-in | Empty: the owner creates the account and types it in |
+| Six subscriptions | Texts in English and French, one country, review notes filled. Review picture missing on all six, so none is ready to submit |
+| iPhone tests | 0 of 56 recorded. N-08 must pass before submission |
+| Submitted for review | No |

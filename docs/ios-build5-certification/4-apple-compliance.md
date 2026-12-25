@@ -30,7 +30,7 @@
 | Support, marketing, privacy addresses | All open | KEEP |
 | Categories | Finance, then Productivity | Owner confirms |
 | Age | 16+ | KEEP |
-| Ten pictures | Old design. The first is a cartoon poster, not the app in use | RECAPTURE nine, REMOVE the poster |
+| Ten pictures | Nine retaken and uploaded 25 December, video removed. The owner kept the mascot poster first: a drawn poster, not the app in use | DONE, with a 2.3.3 risk on the poster |
 | Video | Old design | REMOVE |
 | Subscription pictures | None | CREATE six |
 | Subscriptions | Eight. Six to sell, two weekly ones not sold | Submit six only |
