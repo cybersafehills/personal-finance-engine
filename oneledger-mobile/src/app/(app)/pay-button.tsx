@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useMemo } from "react";
 
 import { MenuGroup, MenuRow, MenuScreen } from "@/features/settings/MenuUI";
-import { getPayConfigCache } from "@/features/pay/config-cache";
+import { getPayConfigForDisplay } from "@/features/pay/config-cache";
 import { HOLD_ACTIONS, HOLD_DURATIONS, holdActionAvailable } from "@/features/pay/hold-action";
 import { setHoldPrefs, useHoldPrefs } from "@/features/pay/hold-store";
 import { useChooseAppStyle } from "@/features/app-experience/AppStyleSwitch";
@@ -23,7 +23,7 @@ export default function ButtonShortcuts() {
   const style = useChooseAppStyle();
   const { preference } = useTheme();
   const themeLabel = all.account.settings.themes[preference];
-  const config = useMemo(() => getPayConfigCache(), []);
+  const config = useMemo(() => getPayConfigForDisplay(), []);
 
   return (
     <MenuScreen title={t.title} subtitle={t.subtitle}>

@@ -20,8 +20,8 @@ export type OfflineValue = {
   /** Call after any local write: refreshes the counts and triggers a sync. */
   notifyLocalWrite(): void;
   syncNow(): Promise<void>;
-  /** For a change the server just announced: a sync already running may have read past it, so this waits for that one and syncs again. */
-  syncAfterChange(): Promise<void>;
+  /** For a change the server just announced: a sync already running may have read past it, so this waits for that one and syncs again. `quiet` for a background check: it shows nothing. */
+  syncAfterChange(quiet?: boolean): Promise<void>;
   retryHeldOps(): Promise<void>;
 };
 

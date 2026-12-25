@@ -3,18 +3,28 @@ import { AppState } from "react-native";
 import { readDraft, takeDraft, removeDraft, writeDraft, type PaymentDraft } from "./draft";
 import { getMessages } from "@/i18n/messages";
 
-/** A fresh draft is saved; a recovered draft gets one return visit before it expires. */
-export function usePaymentDraft(user: string | null, space: string | null, explicit: boolean, draft: PaymentDraft, apply: (draft: PaymentDraft) => void) {
+/**
+ * A fresh draft is saved; a recovered draft gets one return visit before it expires.
+ *
+ * Leaving the app follows the same rule whether or not the phone closed it meanwhile: the
+ * receiver is still there the first time the person comes back, and leaving again without
+ * paying empties the form (`leave.expire`). Another receiver is a new payment with its own visit.
+ * `leave.busy` says a hand-off is under way, which is not walking away.
+ */
+export function usePaymentDraft(user: string | null, space: string | null, explicit: boolean, draft: PaymentDraft, apply: (draft: PaymentDraft) => void, leave?: { busy: () => boolean; expire: () => void }) {
   const scope = user && space ? `${user}:${space}` : null;
-  const latest = useRef({ draft, apply, scope });
+  const latest = useRef({ draft, apply, scope, leave });
   const [loaded, setLoaded] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
   const session = useRef({ scope, ready: false, cancelRestore: false, value: draft, mode: "loading" as "loading" | "saving" | "restored" | "cleared" });
   useLayoutEffect(() => {
-    latest.current = { draft, apply, scope };
+    latest.current = { draft, apply, scope, leave };
     if (session.current.scope === scope) session.current.value = draft;
   });
+  // The receiver already on its return visit, and whether the app was really left (not just covered).
+  const returned = useRef<string | null>(null);
+  const away = useRef(false);
   const previousScope = useRef(scope);
   useEffect(() => {
     if (!user || !space) return;
@@ -36,6 +46,7 @@ export function usePaymentDraft(user: string | null, space: string | null, expli
           if (!stillOpen()) return;
           if (recovered && initial === JSON.stringify(latest.current.draft)) {
             visit.mode = "restored";
+            returned.current = recovered.receiver;
             latest.current.apply(recovered);
             setRestored(true);
           } else {
@@ -87,9 +98,34 @@ export function usePaymentDraft(user: string | null, space: string | null, expli
     return () => clearTimeout(timer);
   }, [draft, persist, loaded, scope]);
   useEffect(() => {
-    const subscription = AppState.addEventListener("change", state => { if (state !== "active") void persist(); });
+    const subscription = AppState.addEventListener("change", state => {
+      const visit = session.current;
+      const { leave: rule } = latest.current;
+      const receiver = latest.current.draft.receiver.trim();
+      if (state === "background" && rule && receiver && !rule.busy() && visit.mode !== "cleared" && visit.mode !== "loading") {
+        if (visit.mode === "restored" && returned.current?.trim() === receiver) {
+          returned.current = null;
+          if (user && space) void removeDraft(user, space).catch(() => undefined);
+          rule.expire();
+          return;
+        }
+        // Not seen again yet: kept, in case the phone closes the app before the return.
+        visit.mode = "saving";
+        away.current = true;
+      }
+      if (state === "active" && away.current) {
+        away.current = false;
+        if (visit.mode === "saving" && receiver) {
+          visit.mode = "restored";
+          returned.current = latest.current.draft.receiver;
+          if (user && space) void removeDraft(user, space).catch(() => undefined);
+        }
+        return;
+      }
+      if (state !== "active") void persist();
+    });
     return () => subscription.remove();
-  }, [persist]);
+  }, [persist, user, space]);
 
   const clear = useCallback(async () => {
     session.current.cancelRestore = true;

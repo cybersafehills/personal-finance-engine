@@ -49,22 +49,26 @@ function useSignedInId(): string | null {
 }
 
 /** The effective experience for the signed-in person, with the live feature flag and Pay availability. */
-export function useAppExperience(): ResolvedExperience & { featureEnabled: boolean; payAvailable: boolean } {
+export function useAppExperience(): ResolvedExperience & { featureEnabled: boolean; payAvailable: boolean; settled: boolean } {
   const snap = useExperienceSnapshot();
   const userId = useSignedInId();
-  const { appExperienceOn, payOn, configLoaded } = useNavigationChrome();
+  const { appExperienceOn, payOn, configLoaded, configKnown = configLoaded } = useNavigationChrome();
   const featureEnabled = Boolean(appExperienceOn);
   const payAvailable = Boolean(payOn);
   const resolved = resolveExperience({ account: snap.account, device: snap.device, featureEnabled, payAvailable });
-  const settled = snap.loaded && snap.userId === userId && Boolean(configLoaded);
-  // Until the saved choice and the server config have both arrived, keep the style the
-  // app last showed, so a launch never flashes Classic before switching to Minimal.
+  // A choice counts once it has been read. An empty one only counts when the server confirms
+  // it: the phone's store can fail to open, and that is not "never chose".
+  const choiceKnown = snap.loaded && snap.userId === userId && (snap.account !== null || snap.device !== "account" || snap.confirmed);
+  // Classic needs nothing else. Minimal also needs a real answer about Pay: never an expired
+  // or failed request, which is what used to flash Classic after a while away.
+  const settled = choiceKnown && (resolved.selected === "classic" || Boolean(configKnown));
+  // Until then the app keeps the style it last showed, and nothing is written over it.
   const last = settled ? null : readLastShown(userId);
-  const effective = last ?? resolved.effective;
+  const effective = last ?? (choiceKnown && !settled ? resolved.selected : resolved.effective);
   useEffect(() => {
     if (settled) rememberShown(userId, resolved.effective);
   }, [settled, userId, resolved.effective]);
-  return { ...resolved, effective, featureEnabled, payAvailable };
+  return { ...resolved, effective, featureEnabled, payAvailable, settled };
 }
 
 /**
@@ -83,8 +87,7 @@ export function ExperienceLaunch() {
   useEffect(() => {
     pathRef.current = path;
   }, [path]);
-  const snap = useExperienceSnapshot();
-  const { configLoaded, assistedOn } = useNavigationChrome();
+  const { assistedOn } = useNavigationChrome();
   const experience = useAppExperience();
   const startedAt = useRef<{ key: string; at: number } | null>(null);
 
@@ -101,7 +104,7 @@ export function ExperienceLaunch() {
     if (startedAt.current?.key !== launchKey) startedAt.current = { key: launchKey, at: Date.now() };
     const started = startedAt.current.at;
     const timedOut = Date.now() - started > LAUNCH_DECISION_TIMEOUT_MS;
-    if (!timedOut && (!(snap.loaded && snap.userId === userId) || !configLoaded)) {
+    if (!timedOut && !experience.settled) {
       const timer = setTimeout(() => {
         // Re-render is not guaranteed; mark the decision so nothing jumps late.
         if (decidedFor !== launchKey && Date.now() - started > LAUNCH_DECISION_TIMEOUT_MS) decidedFor = launchKey;
@@ -122,7 +125,7 @@ export function ExperienceLaunch() {
       expressDestination(assistedOn),
     );
     if (target) router.navigate(target as never);
-  }, [userId, launchKey, snap.loaded, snap.userId, configLoaded, assistedOn, experience.effective]);
+  }, [userId, launchKey, experience.settled, assistedOn, experience.effective]);
 
   return null;
 }

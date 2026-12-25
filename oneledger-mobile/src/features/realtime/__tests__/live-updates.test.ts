@@ -84,6 +84,7 @@ describe("startLiveUpdates", () => {
     expect(onChange).not.toHaveBeenCalled();
     jest.advanceTimersByTime(DEBOUNCE_MS);
     expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith("change");
   });
 
   it("catches up once connected, for changes announced before it was ready", async () => {
@@ -106,6 +107,7 @@ describe("startLiveUpdates", () => {
     expect(onStatus).toHaveBeenLastCalledWith("reconnecting");
     jest.advanceTimersByTime(FALLBACK_POLL_MS * 2);
     expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).not.toHaveBeenCalledWith("change");
 
     f.status("SUBSCRIBED");
     expect(onStatus).toHaveBeenLastCalledWith("live");

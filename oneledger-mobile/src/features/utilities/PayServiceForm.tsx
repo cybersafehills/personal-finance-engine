@@ -8,7 +8,7 @@ import { createPayIntent, fetchPayConfig } from "@/api/mobile-api";
 import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { Button, Card, Chip, ScreenHeader, Text, TextField } from "@/components/ds";
 import { AccountPicker } from "@/features/pay/AccountPicker";
-import { getPayConfigCache } from "@/features/pay/config-cache";
+import { getPayConfigCache, getPayConfigForDisplay } from "@/features/pay/config-cache";
 import { handOffPayment } from "@/features/pay/hand-off";
 import { useFinishAtHome } from "@/features/pay/payment-update";
 import { createKeyTracker } from "@/features/pay/key";
@@ -278,7 +278,7 @@ export function PayServiceForm({ service, provider, name: companyName }: { servi
             <Card style={{ gap: space[2] }}>
               <Text variant="bodyStrong">{t.notYetTitle}</Text>
               <Text color="textSecondary">{t.notYetBody(slot.name)}</Text>
-              {getPayConfigCache()?.ussdDirectory ? <Button label={t.seeCodes} variant="secondary" onPress={() => router.push({ pathname: "/ussd", params: { category: "utilities", title: t.sections.buy_electricity } })} /> : null}
+              {getPayConfigForDisplay()?.ussdDirectory ? <Button label={t.seeCodes} variant="secondary" onPress={() => router.push({ pathname: "/ussd", params: { category: "utilities", title: t.sections.buy_electricity } })} /> : null}
             </Card>
           ) : (
             <>

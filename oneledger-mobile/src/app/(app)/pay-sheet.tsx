@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { fetchPayConfig } from "@/api/mobile-api";
 import { PayLauncher } from "@/components/shell/PayLauncher";
 import { Button, Text } from "@/components/ds";
-import { getPayConfigCache, payConfigGeneration, rememberPayConfig } from "@/features/pay/config-cache";
+import { getPayConfigForDisplay, payConfigGeneration, rememberPayConfig } from "@/features/pay/config-cache";
 import { useQuery } from "@/hooks/useQuery";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
@@ -24,7 +24,7 @@ export default function PaySheet() {
   const generation = payConfigGeneration();
   const load = useCallback(async () => rememberPayConfig(await fetchPayConfig(), generation), [generation]);
   const { loading, refresh } = useQuery(load, { cacheKey: `pay-sheet-${userId}:${activeId}:${generation}`, refreshIntervalMs: 60_000 });
-  const config = getPayConfigCache();
+  const config = getPayConfigForDisplay();
 
   const close = useCallback(() => router.back(), []);
 

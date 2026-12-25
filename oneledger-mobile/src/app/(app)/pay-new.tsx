@@ -5,7 +5,7 @@ import { usePayPrompt } from "@/features/app-experience/payPrompt";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
-import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from "react-native";
+import { AppState, BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 
@@ -21,7 +21,7 @@ import Feather from "@expo/vector-icons/Feather";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ServiceTiles } from "@/features/pay/ServiceTiles";
 import { getPaymentTemplate } from "@/features/pay/activity";
-import { getPayConfigCache } from "@/features/pay/config-cache";
+import { getPayConfigCache, getPayConfigForDisplay } from "@/features/pay/config-cache";
 import { MinimalSaveOnSheet } from "@/features/save-on/MinimalSaveOnSheet";
 import { SaveOnLine } from "@/features/save-on/SaveOnLine";
 import { SaveOnStatusRow } from "@/features/save-on/SaveOnStatusRow";
@@ -41,6 +41,7 @@ import { posterPrefill } from "@/features/scan/poster";
 import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
 import { EKASH_LIMIT_RWF, missingDigitsNote, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
 import { AccountPicker } from "@/features/pay/AccountPicker";
+import { AmountPresets } from "@/features/pay/AmountPresets";
 import { PayingBalanceLine } from "@/features/pay/PayingBalanceLine";
 import { AfterSendingCard } from "@/features/pay/AfterSendingCard";
 import { BalanceIsland } from "@/features/pay/BalanceIsland";
@@ -63,8 +64,6 @@ import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { useMessages } from "@/i18n/messages";
 import { serverText } from "@/features/pay/server-text";
-
-const PRESETS = [500, 1000, 2000, 5000, 10000];
 
 // The Pay screen: choose what the payment is for, dial the number and amount on the
 // pad, and tap Pay once. That tap prepares the payment and opens the phone's dialer
@@ -113,6 +112,8 @@ export default function PayNew() {
   });
   const [tracker] = useState(createKeyTracker);
   const inFlight = useRef(false);
+  // The receiver whose Airtel menu was opened: the person comes back here to read the steps, so that is not leaving.
+  const airtelFor = useRef<string | null>(null);
   const finishAtHome = useFinishAtHome();
   const [recipientText, setRecipientText] = useState(() => posterPrefill(params).merchantCode);
   const [name, setName] = useState(() => posterPrefill(params).name);
@@ -155,6 +156,10 @@ export default function PayNew() {
     if (saved.request) tracker.restore(saved.request);
     setActive(saved.receiver ? "amount" : "number"); setRestored(true);
     if (saved.receiver) setStep("amount");
+  }, {
+    busy: () => inFlight.current || (airtelFor.current !== null && airtelFor.current === recipientText),
+    // Left a second time without paying: the next visit starts at who to pay.
+    expire: () => { startAgain(); setSheetFor(null); setServices(false); setStep("receiver"); },
   });
 
   // People paid before, rebuilt here from the user's own data.
@@ -337,8 +342,14 @@ export default function PayNew() {
   // Minimal: coming back to who to pay (from the amount, Scan or a menu) brings the keypad back.
   useFocusEffect(useCallback(() => {
     if (!minimal || step !== "receiver") return;
-    const t = setTimeout(() => whoField.current?.focus(), 250);
-    return () => clearTimeout(t);
+    let t = setTimeout(() => whoField.current?.focus(), 250);
+    // Also after the app was away: the page may have changed to this step while nobody was looking.
+    const app = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      clearTimeout(t);
+      t = setTimeout(() => whoField.current?.focus(), 250);
+    });
+    return () => { clearTimeout(t); app.remove(); };
   }, [minimal, step]));
   useEffect(() => {
     if (minimal && step === "receiver") whoField.current?.focus();
@@ -396,6 +407,7 @@ export default function PayNew() {
     // A complete local mobile number moves the pad on to the amount.
     if (/^07[2389]\d{7}$/.test(next)) setActive("amount");
   }
+  const pickAmount = (value: number) => { setAmountText(String(value)); setMessage(null); setActive("amount"); };
   const erase = (all: boolean) => {
     const cut = (t: string) => (all ? "" : t.trimEnd().slice(0, -1).trimEnd());
     if (active === "amount" || (minimal && step === "amount")) {
@@ -504,6 +516,7 @@ export default function PayNew() {
     if (saveContact) void createTrustedRecipient({ name, kind: receiver.kind === "ekash_wallet" ? "phone" : "account", number: to, trusted: false });
     const steps = m.newPayment.airtelSteps(to, formatRwf(typed));
     try {
+      airtelFor.current = recipientText;
       await Linking.openURL("tel:*500%23");
       setMessage(steps);
     } catch {
@@ -705,7 +718,7 @@ export default function PayNew() {
       if (!usable) return setMessage(receiver.kind === "empty" ? m.minimal.enterReceiver : receiverProblem(receiver) ?? m.minimal.checkReceiver);
       setMessage(null); setActive("amount"); setStep("amount");
     };
-    const scanOn = !!getPayConfigCache()?.scanToPay;
+    const scanOn = !!getPayConfigForDisplay()?.scanToPay;
     const sendLabel = airtelMenu ? m.newPayment.openAirtel : (person ? m.newPayment.send : m.newPayment.pay)(amount !== null ? formatRwf(amount) : null);
 
     if (step === "receiver") {
@@ -791,7 +804,7 @@ export default function PayNew() {
                   </ScrollView>
                 </View>
               ) : null}
-              {getPayConfigCache()?.ussdDirectory && !query ? (
+              {getPayConfigForDisplay()?.ussdDirectory && !query ? (
                 <PressableScale accessibilityRole="link" onPress={() => router.push("/my-banks")} style={styles.whoLink}>
                   <Text variant="caption" color="textMuted">{m.minimal.ownBank}</Text>
                 </PressableScale>
@@ -850,6 +863,7 @@ export default function PayNew() {
           <SaveOnLine offer={offer} status={saveOnStatus} amount={typedAmount !== null ? formatRwf(typedAmount) : ""} disabled={submitting || saveOnBusy}
             onOpen={() => { setMessage(null); setSheetFor(offerKey); }}
             onSettings={() => router.push("/save-on")} onRetry={() => { setOfferFor(null); setOfferRevision(v => v + 1); }} />
+          <AmountPresets amount={amount} disabled={submitting || saveOnBusy} onPick={pickAmount} />
           {/* Send sits above the keypad, where the thumb ends after the last digit. */}
           <Button label={sendLabel} fullWidth loading={submitting} disabled={amount === null || saveOnBusy || (!overEkash && (!accounts || accounts.length === 0))} onPress={send} />
           <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting} />
@@ -872,7 +886,7 @@ export default function PayNew() {
           {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">{m.newPayment.accountGone}</Text> : null}
           {/* The Express suggestion, only on an untouched form, as a pop-up just below the receiver box;
               one card at a time, so a partner offer waits. */}
-          {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigCache() ?? {}} anchor={receiverBox} /> : null}
+          {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigForDisplay() ?? {}} anchor={receiverBox} /> : null}
           <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} blockedBy={payPrompt.decision === "shown" ? "app_experience_pay_prompt" : null} />
 
 
@@ -1093,13 +1107,7 @@ export default function PayNew() {
               </View>
             </Pressable>}
 
-              {active === "amount" && !ussd ? <View style={styles.presets}>
-                {PRESETS.map((value) => (
-                  <Pressable key={value} accessibilityRole="button" accessibilityLabel={m.newPayment.setAmount(formatRwf(value))} disabled={submitting} onPress={() => { setAmountText(String(value)); setMessage(null); setActive("amount"); }} style={({ pressed }) => [styles.preset, pressed && { backgroundColor: colors.accentBg }]}>
-                    <Text variant="label">{localizeAmount(value.toLocaleString("en-US"))}</Text>
-                  </Pressable>
-                ))}
-              </View> : null}
+              {active === "amount" && !ussd ? <AmountPresets amount={amount} disabled={submitting} onPick={pickAmount} /> : null}
               <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting || saveOnBusy} symbols symbolsDisabled={active === "amount" && !ussd} hashKey={hashKey} restored={bin} binLabel={binLabel} onBin={onBin} onDiscard={startAgain} />
             </>
           ) : null}
@@ -1125,7 +1133,7 @@ export default function PayNew() {
               />
             </View>
             {/* A shortcut to the scanner, where it is switched on. It never sends the form. */}
-            {getPayConfigCache()?.scanToPay ? (
+            {getPayConfigForDisplay()?.scanToPay ? (
               <Pressable accessibilityRole="button" accessibilityLabel={m.newPayment.scan} disabled={submitting} onPress={() => router.push("/scan")} style={({ pressed }) => [styles.scan, pressed && { opacity: 0.7 }]}>
                 <MaterialCommunityIcons name="qrcode-scan" size={24} color={colors.accent} />
               </Pressable>
@@ -1193,8 +1201,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   bigAmountLine: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 8, minHeight: 76 },
   bigAmount: { fontSize: 60, lineHeight: 72, fontFamily: fonts.semibold, color: colors.textPrimary, flexShrink: 1 },
   headerBack: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  presets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 },
-  preset: { flex: 1, minHeight: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
 }));
 
 /** Up to two initials for a person or shop; digits only (a number or code) give "#". */

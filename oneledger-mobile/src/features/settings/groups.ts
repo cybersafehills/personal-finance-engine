@@ -1,4 +1,4 @@
-import { getPayConfigCache } from "@/features/pay/config-cache";
+import { getPayConfigForDisplay } from "@/features/pay/config-cache";
 import { plansVisible } from "@/features/plan/visibility";
 import { config } from "@/lib/config";
 import type Feather from "@expo/vector-icons/Feather";
@@ -81,6 +81,6 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 export function visibleSettingsGroups({ hasPaidPlan = false }: { hasPaidPlan?: boolean } = {}): SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     key: group.key, title: group.title, description: group.description,
-    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.needsBilling || plansVisible() || hasPaidPlan) && (!row.needsPhoneVerification || getPayConfigCache()?.phoneVerification === true)),
+    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.needsBilling || plansVisible() || hasPaidPlan) && (!row.needsPhoneVerification || getPayConfigForDisplay()?.phoneVerification === true)),
   })).filter((group) => group.rows.length > 0);
 }
