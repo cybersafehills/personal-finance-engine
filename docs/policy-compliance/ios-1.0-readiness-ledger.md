@@ -30,13 +30,13 @@ Read from GitHub, Expo, the live database, Vercel and App Store Connect. Details
 | Open findings | P0 0, P1 7 (one waits only for Build 5), P2 14, P3 11 |
 | Apple risk today | CRITICAL |
 
-| Verdict | |
+| Verdict | Condition or reason |
 |---|---|
-| Build 4 assignment | BUILD 4 ASSIGNMENT REMAINS INCOMPLETE |
-| Source | BUILD 5 SOURCE CONSOLIDATED, once the branch is merged |
-| Build | GO — BUILD 5, after green checks, the owner's yes, and confirmation of four plans |
-| Binary | POTENTIAL FINAL APP STORE 1.0 BINARY, if four plans stay and no iPhone test fails |
-| Submission | NO-GO — APP STORE SUBMISSION |
+| BUILD 4 ASSIGNMENT REMAINS INCOMPLETE | iPhone tests and App Store pages |
+| BUILD 5 SOURCE CONSOLIDATED | All on one branch, one merge from `main` |
+| GO — BUILD 5 | Green checks and the owner's yes |
+| POTENTIAL FINAL APP STORE 1.0 BINARY | Four plans stay, and no iPhone test fails |
+| NO-GO — APP STORE SUBMISSION | Six P1 findings are open |
 
 | Category | Weight | A: before Build 4 | B: after Build 4 | C: now, checked independently | D: after today's work | D, weighted |
 |---|---|---|---|---|---|---|
@@ -51,15 +51,15 @@ Read from GitHub, Expo, the live database, Vercel and App Store Connect. Details
 | Native iOS | 6 | 33.3% | 79.2% | 62.5% | 62.5% | 3.75 |
 | UI, UX and accessibility | 6 | 45.8% | 58.3% | 58.3% | 58.3% | 3.50 |
 | App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 42.9% | 2.14 |
-| Testing, CI and release management | 3 | 50.0% | 100.0% | 50.0% | 95.0% | 2.85 |
-| **Overall** | **100** | **47.6%** | **61.0%** | **59.2%** | **60.6%** | **60.58** |
+| Testing, CI and release management | 3 | 50.0% | 100.0% | 50.0% | 90.0% | 2.70 |
+| **Overall** | **100** | **47.6%** | **61.0%** | **59.2%** | **60.4%** | **60.43** |
 
 ### Open before submission
 
-1. Owner confirms four plans. The newest assignment describes three.
+1. Owner keeps the four plans chosen on 23 December. The newest assignment repeats older three-plan text.
 2. Merge, tag, build, inspect and upload Build 5.
 3. Run the [iPhone tests](../ios-build5-certification/6-test-and-submission-plan.md). None has been run.
-4. App Store Connect: reviewer sign-in, notes without the placeholder, Build 5, ten new pictures, six subscription pictures, three App Privacy entries.
+4. App Store Connect: reviewer sign-in, notes without the placeholder, Build 5, new app pictures, six subscription pictures, three App Privacy entries.
 5. Owner decides on the seller question, encryption, grace period and Streamlined Purchasing.
 
 

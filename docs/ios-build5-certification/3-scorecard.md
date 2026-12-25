@@ -15,31 +15,46 @@ The same 12 categories, weights and 99 checks as before. 100 is proven where it 
 | Native iOS | 6 | 33.3% | 79.2% | 62.5% | 62.5% | 3.75 |
 | UI, UX and accessibility | 6 | 45.8% | 58.3% | 58.3% | 58.3% | 3.50 |
 | App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 42.9% | 2.14 |
-| Testing, CI and release management | 3 | 50.0% | 100.0% | 50.0% | 95.0% | 2.85 |
-| **Overall** | **100** | **47.6%** | **61.0%** | **59.2%** | **60.6%** | **60.58** |
+| Testing, CI and release management | 3 | 50.0% | 100.0% | 50.0% | 90.0% | 2.70 |
+| **Overall** | **100** | **47.6%** | **61.0%** | **59.2%** | **60.4%** | **60.43** |
 
 | Evidence, 99 checks | Fully proven (100) | Partly proven (25 to 75) | Not run or missing (0) |
 |---|---|---|---|
 | B | 22 | 61 | 16 |
 | C | 10 | 76 | 13 |
-| D | 14 | 72 | 13 |
+| D | 13 | 73 | 13 |
 
 
 ## How much closer are we
 
-**About 13 points closer than before Build 4, and no closer than when Build 4 finished.** The App Store text moved forward. The new source took back some proof, because Build 5 has not been built. Only a signed Build 5, iPhone tests and the App Store pages can raise the score now.
+**About 13 points closer than before Build 4, and no closer than when Build 4 finished.** D leaves out GitHub's checks on the final code; if all pass, it rises by 0.15. The App Store text moved forward. The new source took back some proof, because Build 5 has not been built. Only a signed Build 5, iPhone tests and the App Store pages can raise the score now.
 
 | Category | Change from B to D | Why |
 |---|---|---|
 | Native iOS | Down 16.7 | Signed-app proof belongs to Build 4, not to the new code |
 | Stability and performance | Down 3.6 | Safari website failures counted |
 | Privacy | Down 2.8 | The manifest changed and is not yet in a signed app |
-| Testing and release management | Down 5.0 | The final tag waits for the merge |
+| Testing and release management | Down 10.0 | The tag and the checks on the final code are still to come |
 | App Store Connect | Up 14.3 | Text, notes and country entered |
 | Apple compliance | Up 4.1 | Notes, subscriptions and listing moved forward |
 | Subscriptions | Up 3.1 | Products advanced; one sandbox purchase is on the server |
 
-**Every category is under 95%** except Testing and release management. The shared reason is that no iPhone test is recorded. Also open: a backup restore was never proven (backend), text size and VoiceOver (UI), pictures, sign-in and privacy answers (App Store Connect).
+**Every category is under 95%.** No iPhone test is recorded, which holds back most of them. For each:
+
+| Category | What else it needs |
+|---|---|
+| Security | Sign-out, lock and two-person alert tests; safer console dial-code functions |
+| Core functionality | A real message for each provider; payment and add tests |
+| Financial accuracy | The money tests on an iPhone; every automated test already passes |
+| Privacy | Three App Privacy entries; one real account deletion |
+| Apple compliance | Reviewer sign-in, Build 5 attached, seller question, encryption answer |
+| Stability | Update, poor network, speed and memory; crash alerts |
+| Subscriptions | Restore, change, cancel and expiry; six review pictures |
+| Backend | A proven restore from backup; a proven uptime alert |
+| Native iOS | A signed Build 5; widgets, Siri and controls |
+| UI and accessibility | VoiceOver and large text on an iPhone; text stops growing at 125% |
+| App Store Connect | Build, pictures, sign-in, App Privacy |
+| Testing and release | The final tag, and GitHub's checks counted on the final code |
 
 **The score does not decide.** Missing sign-in, the wrong build, missing subscription pictures, the privacy answers and missing iPhone tests each block submission alone.
 
@@ -110,10 +125,10 @@ The same 12 categories, weights and 99 checks as before. 100 is proven where it 
 | Subscriptions, credits and monetization | Server checks before giving a plan | 75 | 75 | 75 | 75 | Tests (24 Dec evidence; no change found) |
 | Subscriptions, credits and monetization | Plans end and return correctly | 75 | 75 | 75 | 75 | Tests (24 Dec evidence; no change found) |
 | Subscriptions, credits and monetization | Plan limits live | 75 | 75 | 75 | 75 | four_plan_enabled is on, read live (24 Dec evidence; no change found) |
-| Subscriptions, credits and monetization | Four plans, prices decided | 50 | 100 | 75 | 75 | Decided 23 Dec, but this assignment describes three plans; needs one answer |
+| Subscriptions, credits and monetization | Four plans, prices decided | 50 | 100 | 75 | 75 | Four plans decided 23 Dec; the new assignment repeats the older three-plan text, so confirm once |
 | Subscriptions, credits and monetization | Products in App Store Connect | 25 | 25 | 50 | 50 | Six ready except pictures; one read back today |
 | Subscriptions, credits and monetization | Billing upkeep jobs | 0 | 75 | 75 | 75 | Scheduled; first runs succeeded and changed nothing (24 Dec evidence; no change found) |
-| Subscriptions, credits and monetization | Buy, restore, change, cancel on an iPhone | 0 | 0 | 25 | 25 | The server holds one active sandbox purchase; restore, change, cancel and expiry not proven |
+| Subscriptions, credits and monetization | Buy, restore, change, cancel on an iPhone | 0 | 0 | 25 | 25 | One sandbox purchase renewed on 23 and 24 Dec on the server; restore, change, cancel and expiry not proven |
 | Backend and production | Database matches the code | 75 | 100 | 100 | 100 | 273 of 273 live |
 | Backend and production | Website deployed | 50 | 100 | 100 | 100 | 8f5dbb42 (24 Dec evidence; no change found) |
 | Backend and production | Console and public site deployed | 25 | 100 | 100 | 100 | Same code as 8f5dbb42 (24 Dec evidence; no change found) |
@@ -141,7 +156,7 @@ The same 12 categories, weights and 99 checks as before. 100 is proven where it 
 | App Store Connect and review materials | App Privacy | 25 | 25 | 25 | 25 | Three gaps |
 | App Store Connect and review materials | Countries | 25 | 50 | 75 | 75 | One country, read live; the 24 Dec record says Rwanda |
 | App Store Connect and review materials | Agreements, tax, age rating, contact | 100 | 100 | 100 | 100 | Read live (24 Dec evidence; no change found) |
-| Testing, CI and release management | Checks on GitHub | 75 | 100 | 75 | 100 | Pass on 6427129c; the Build 5 commit had not run |
+| Testing, CI and release management | Checks on GitHub | 75 | 100 | 75 | 75 | Pass on 6427129c; the Build 5 commit had not run |
 | Testing, CI and release management | One named, frozen candidate | 25 | 100 | 25 | 75 | No Build 5 candidate existed; now a named branch, tag after merge |
 | Testing, CI and release management | Change inventory | 25 | 100 | 50 | 100 | Stopped at Build 4; now covers Build 5 |
 | Testing, CI and release management | iPhone test sheets | 75 | 100 | 75 | 100 | Named Build 4; Build 5 sheet written |
