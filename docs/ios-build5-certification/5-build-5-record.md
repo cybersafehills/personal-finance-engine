@@ -12,7 +12,7 @@
 | Signed build | Expo `99d488c5-4a32-45d0-8205-f355898bfa9e`, finished 12:25 |
 | SHA-256 | `a534a530a20c39f645c87bcb1489dd7b385dd1ce9ecb2f4ab6d7cd7640b88294` |
 | Inspection | Signature valid in all three parts. Against Build 4: same permissions, live alerts, App Group, addresses and file list. Different: build number, and Other User Content makes 15 data types |
-| TestFlight | Uploaded 12:27. Owner (1) and Testers (4) added by hand after processing. Test notes not entered |
+| TestFlight | Uploaded 12:27. Owner (1) and Testers (4) added by hand after processing. Test notes entered and read back |
 
 ## Is Build 5 needed?
 
