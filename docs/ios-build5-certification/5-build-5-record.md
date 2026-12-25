@@ -92,5 +92,5 @@ Read back after a reload.
 | Release after review | Manual |
 | Reviewer sign-in | Empty: the owner creates the account and types it in |
 | Six subscriptions | Texts in English and French, one country, review notes filled. Review picture missing on all six, so none is ready to submit |
-| iPhone tests | 0 of 56 recorded. N-08 must pass before submission |
+| iPhone tests | 1 of 56 recorded: N-08 (AI Insights asks first) passed on the owner's report, 25 December. 55 NOT RUN |
 | Submitted for review | No |
