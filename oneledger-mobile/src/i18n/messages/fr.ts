@@ -692,6 +692,7 @@ const fr: Messages = {
       spaceLine: (name) => `Espace\u00a0: ${name}`,
       trialSuffix: " · Essai",
       trialEnds: (date) => `L'essai se termine le ${date}`,
+      heldElsewhere: (plan, period) => `Le compte Apple de cet iPhone a ${plan} (${period}), mais cet abonnement n'est pas lié à cet Espace. Il appartient peut-être à un autre Espace ou à un autre compte OneLedger.`,
       recordsStay: "Vos données, vos exports et la sécurité de votre compte restent disponibles.",
       granted: (o) =>
         `${o.earned ? "Vous avez obtenu" : "OneLedger a offert à cet Espace"} ${o.plan} gratuitement${o.earned ? " grâce à une invitation" : ""}${o.until ? ` jusqu'au ${o.until}` : ""}.${o.paidSeparate ? " Votre abonnement payant est distinct et continue jusqu'à ce que vous l'annuliez." : ""}`,

@@ -70,6 +70,15 @@ describe("selling", () => {
     expect(store.offer({ plan: "business", interval: "yearly" })).toEqual({ price: "$3.99", trialDays: 7 });
     expect(store.offer({ plan: "business", interval: "weekly" })).toBeNull();
   });
+  it("never asks the App Store for a weekly plan", async () => {
+    const { store, native } = await open();
+    expect(native.products.mock.calls[0][0].sort()).toEqual(["business", "personal", "vip"].flatMap(p => [`me.oneledger.${p}.monthly`, `me.oneledger.${p}.yearly`]));
+    for (const plan of ["personal", "vip"] as const) expect(store.offer({ plan, interval: "weekly" })).toBeNull();
+  });
+  it("says which plan the phone's Apple Account holds, and nothing when it holds none", async () => {
+    expect(await (await open(phone({ entitlements: jest.fn(async () => [tx()]) }))).store.held!()).toEqual({ plan: "vip", interval: "monthly" });
+    expect(await (await open()).store.held!()).toBeNull();
+  });
   it.each([["a lost connection", { kind: "network" }], ["a 401", reply(401, {})], ["a 429", reply(429, {})], ["a 500", reply(500, {})]])("stays open through %s once it has loaded", async (_n, answer) => {
     const { store } = await open();
     mockGet.mockResolvedValue(answer);
