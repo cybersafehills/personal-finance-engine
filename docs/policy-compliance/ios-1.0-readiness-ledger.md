@@ -14,7 +14,54 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 **Superseded on 21 December 2026 by "Final release audit, 21 December" below.** That section is the current baseline. Older sections are kept for history; where they disagree, the 21 December section wins.
 
-**Superseded on 23 December 2026 by "Build 4 readiness, 23 December" below.** That section is the current one. Everything after it is history.
+**Superseded on 23 December 2026 by "Build 4 readiness, 23 December" below.** It was current until 25 December.
+
+**Superseded on 25 December 2026 by "Build 5 readiness, 25 December" below.** That section is the current one. Everything after it is history.
+
+## Build 5 readiness, 25 December
+
+Read from GitHub, Expo, the live database, Vercel and App Store Connect. Details: [reports](../ios-build5-certification/README.md).
+
+| Item | Value |
+|---|---|
+| In TestFlight | 1.0.0 (4), commit `8f5dbb42`, tag `ios-1.0.0-4`; 38 sessions, no crash reported |
+| Build 5 | Not built. `main` at `6427129c` plus the build number, on `release/ios-build-5-candidate` |
+| Live services | Database 273 of 273; website `18037286`; no deployment needed first |
+| Open findings | P0 0, P1 7 (one waits only for Build 5), P2 14, P3 11 |
+| Apple risk today | CRITICAL |
+
+| Verdict | Condition or reason |
+|---|---|
+| BUILD 4 ASSIGNMENT REMAINS INCOMPLETE | iPhone tests and App Store pages |
+| BUILD 5 SOURCE CONSOLIDATED | All on one branch, one merge from `main` |
+| GO — BUILD 5 | Green checks and the owner's yes |
+| POTENTIAL FINAL APP STORE 1.0 BINARY | Four plans stay, and no iPhone test fails |
+| NO-GO — APP STORE SUBMISSION | Six P1 findings are open |
+
+| Category | Weight | A: before Build 4 | B: after Build 4 | C: now, checked independently | D: after today's work | D, weighted |
+|---|---|---|---|---|---|---|
+| Security, authentication and isolation | 12 | 61.1% | 66.7% | 66.7% | 66.7% | 8.00 |
+| Core functionality | 12 | 56.2% | 68.8% | 68.8% | 68.8% | 8.25 |
+| Financial accuracy | 10 | 62.5% | 67.5% | 67.5% | 67.5% | 6.75 |
+| Privacy | 10 | 55.6% | 61.1% | 58.3% | 58.3% | 5.83 |
+| Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 47.9% | 4.79 |
+| Stability and performance | 10 | 32.1% | 35.7% | 32.1% | 32.1% | 3.21 |
+| Subscriptions, credits and monetization | 8 | 46.9% | 62.5% | 65.6% | 65.6% | 5.25 |
+| Backend and production | 8 | 40.6% | 78.1% | 78.1% | 78.1% | 6.25 |
+| Native iOS | 6 | 33.3% | 79.2% | 62.5% | 62.5% | 3.75 |
+| UI, UX and accessibility | 6 | 45.8% | 58.3% | 58.3% | 58.3% | 3.50 |
+| App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 42.9% | 2.14 |
+| Testing, CI and release management | 3 | 50.0% | 100.0% | 50.0% | 90.0% | 2.70 |
+| **Overall** | **100** | **47.6%** | **61.0%** | **59.2%** | **60.4%** | **60.43** |
+
+### Open before submission
+
+1. Owner keeps the four plans chosen on 23 December. The newest assignment repeats older three-plan text.
+2. Merge, tag, build, inspect and upload Build 5.
+3. Run the [iPhone tests](../ios-build5-certification/6-test-and-submission-plan.md). None has been run.
+4. App Store Connect: reviewer sign-in, notes without the placeholder, Build 5, new app pictures, six subscription pictures, three App Privacy entries.
+5. Owner decides on the seller question, encryption, grace period and Streamlined Purchasing.
+
 
 ## Build 4 readiness, 23 December
 
