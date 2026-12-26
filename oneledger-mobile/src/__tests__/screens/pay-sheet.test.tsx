@@ -39,11 +39,17 @@ describe("Pay launcher", () => {
 
   it.each([
     ["Buy airtime or data", "airtime_data"],
-    ["Government services", "government"],
   ])("%s opens the in-app directory on %s, not the web", async (label, category) => {
     await render(<PayLauncher onClose={onClose} config={ON} />);
     await fireEvent.press(screen.getByRole("button", { name: label }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/ussd", params: { category, title: label } });
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("opens the Government services page, even where the directory is off", async () => {
+    await render(<PayLauncher onClose={onClose} config={{ pay: true }} />);
+    await fireEvent.press(screen.getByRole("button", { name: "Government services" }));
+    expect(router.push).toHaveBeenCalledWith("/government");
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 

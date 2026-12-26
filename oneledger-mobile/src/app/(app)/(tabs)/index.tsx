@@ -14,7 +14,7 @@ import { TrialHomeCard } from "@/features/plan/TrialHomeCard";
 import { useBilling } from "@/features/plan/use-billing";
 import { plansVisible } from "@/features/plan/visibility";
 import { config } from "@/lib/config";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { AppState, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -68,15 +68,9 @@ function ClassicHome() {
   const { activeId } = useActiveSpace();
   const recording = useRecordingTutorial();
   const offline = useOffline();
-  const syncNow = offline.syncNow;
   const [now, setNow] = useState(() => new Date());
   const [choice, setChoice] = useState<{ space: string | null; currency: SupportedCurrency } | null>(null);
   const day = kigaliDateKey(now.toISOString());
-  useFocusEffect(useCallback(() => {
-    void syncNow().catch(() => {});
-    const timer = setInterval(() => { void syncNow().catch(() => {}); }, 60000);
-    return () => clearInterval(timer);
-  }, [syncNow]));
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60000);
     const app = AppState.addEventListener("change", (s) => { if (s === "active") setNow(new Date()); });

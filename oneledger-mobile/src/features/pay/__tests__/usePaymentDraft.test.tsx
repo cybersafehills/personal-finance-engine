@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
 import { StrictMode, useState, type ReactNode } from "react";
 import { usePaymentDraft } from "../usePaymentDraft";
 import { readDraft, writeDraft, type PaymentDraft } from "../draft";
@@ -117,4 +118,74 @@ it("does not consume a recovery copy during StrictMode's abandoned effect replay
   expect(hook.result.current.restored).toBe(true);
   await hook.unmount();
   expect(await readDraft("strict-user", "s")).toBeNull();
+});
+
+describe("leaving the app without paying", () => {
+  let emit: (state: AppStateStatus) => void;
+  let spy: jest.SpyInstance;
+  beforeEach(() => {
+    mockValues.clear();
+    const listeners = new Set<(s: AppStateStatus) => void>();
+    spy = jest.spyOn(AppState, "addEventListener").mockImplementation((_type, cb) => {
+      listeners.add(cb as never);
+      return { remove: () => void listeners.delete(cb as never) } as never;
+    });
+    emit = (state) => [...listeners].forEach((l) => l(state));
+  });
+  afterEach(() => spy.mockRestore());
+  const leaveAndReturn = async () => { for (const s of ["inactive", "background", "active"] as const) await act(async () => emit(s)); };
+  const open = async (busy = () => false) => {
+    const expire = jest.fn();
+    const hook = await renderHook(() => {
+      const [value, setValue] = useState(empty);
+      return { value, setValue, ...usePaymentDraft("leaver", "s", false, value, setValue, { busy, expire: () => { expire(); setValue(empty); } }) };
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    return { hook, expire };
+  };
+
+  it("keeps the number for one return, then goes back to asking who to pay", async () => {
+    const { hook, expire } = await open();
+    await act(async () => hook.result.current.setValue({ ...empty, receiver: "0781234567" }));
+    await leaveAndReturn();
+    expect(hook.result.current.value.receiver).toBe("0781234567");
+    await leaveAndReturn();
+    expect(expire).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.value.receiver).toBe("");
+    expect(await readDraft("leaver", "s")).toBeNull();
+    await hook.unmount();
+  });
+
+  it("follows the same rule when the phone closed the app in between", async () => {
+    await writeDraft("leaver", "s", { ...empty, receiver: "0781234567" });
+    const { hook, expire } = await open();
+    expect(hook.result.current.value.receiver).toBe("0781234567");
+    await leaveAndReturn();
+    expect(expire).toHaveBeenCalledTimes(1);
+    await hook.unmount();
+  });
+
+  it("gives another number its own return", async () => {
+    const { hook, expire } = await open();
+    await act(async () => hook.result.current.setValue({ ...empty, receiver: "0781234567" }));
+    await leaveAndReturn();
+    await act(async () => hook.result.current.setValue({ ...empty, receiver: "0787654321" }));
+    await leaveAndReturn();
+    expect(expire).not.toHaveBeenCalled();
+    expect(hook.result.current.value.receiver).toBe("0787654321");
+    await hook.unmount();
+  });
+
+  it("doesn't count Face ID or Control Centre, or a payment being handed over", async () => {
+    let busy = false;
+    const { hook, expire } = await open(() => busy);
+    await act(async () => hook.result.current.setValue({ ...empty, receiver: "0781234567" }));
+    for (let i = 0; i < 3; i++) for (const s of ["inactive", "active"] as const) await act(async () => emit(s));
+    busy = true;
+    await leaveAndReturn();
+    await leaveAndReturn();
+    expect(expire).not.toHaveBeenCalled();
+    expect(hook.result.current.value.receiver).toBe("0781234567");
+    await hook.unmount();
+  });
 });

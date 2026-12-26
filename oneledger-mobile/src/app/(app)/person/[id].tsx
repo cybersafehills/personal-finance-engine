@@ -16,7 +16,7 @@ import {
   undoSeparate,
   type ActionResult,
 } from "@/features/people/actions";
-import { getPayConfigCache } from "@/features/pay/config-cache";
+import { getPayConfigForDisplay } from "@/features/pay/config-cache";
 import { getIdentifiers, personPayTarget } from "@/features/people/pay";
 import { KIND_LABEL, KIND_VARIANT, confidenceLabel, confidenceNote, flowText } from "@/features/people/display";
 import type { Person, PersonDetail, PersonKind } from "@/features/people/types";
@@ -107,7 +107,7 @@ function Detail({
   // The number or code they were matched by, so paying them is one tap. Only where paying is on.
   const loadIds = useCallback(() => getIdentifiers(p.id), [p.id]);
   const { data: identifiers } = useQuery(loadIds);
-  const payTarget = getPayConfigCache()?.assistedPay === true ? personPayTarget(p, identifiers ?? []) : null;
+  const payTarget = getPayConfigForDisplay()?.assistedPay === true ? personPayTarget(p, identifiers ?? []) : null;
 
   async function doUndo() {
     if (!undo) return;

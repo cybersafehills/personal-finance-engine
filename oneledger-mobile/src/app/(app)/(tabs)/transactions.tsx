@@ -146,12 +146,11 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
   useFocusEffect(
     useCallback(() => {
       void loadFirstPage(false);
-      void syncNow().catch(() => {});
       const unsubscribe = subscribeRuntime(() => void loadFirstPage(false));
       const app = AppState.addEventListener("change", (state) => { if (state === "active") void loadFirstPage(false); });
-      const timer = setInterval(() => { void syncNow().catch(() => {}).finally(() => loadFirstPage(false)); }, 60000);
+      const timer = setInterval(() => void loadFirstPage(false), 60000);
       return () => { requestId.current++; unsubscribe(); app.remove(); clearInterval(timer); };
-    }, [loadFirstPage, syncNow]),
+    }, [loadFirstPage]),
   );
 
   async function loadMore() {

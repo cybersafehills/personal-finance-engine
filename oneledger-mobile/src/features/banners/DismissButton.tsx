@@ -4,22 +4,29 @@ import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-nat
 import { useTheme } from "@/theme/ThemeProvider";
 import { MIN_TOUCH_TARGET } from "@/theme/tokens";
 
+import { CountdownRing } from "./CountdownRing";
+
 /** The "x" that closes a temporary banner: a full-size touch target around a small icon. */
-export function DismissButton({ label, onPress, color, style }: {
+export function DismissButton({ label, hint, onPress, color, style, countdown }: {
   label: string;
+  hint?: string;
   onPress: () => void;
   color?: string;
   style?: StyleProp<ViewStyle>;
+  /** The banner closes by itself at `endsAt`: a ring around the "x" shows the time left. */
+  countdown?: { endsAt: number; durationMs: number };
 }) {
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
       onPress={onPress}
       style={({ pressed }) => [styles.button, style, pressed && styles.pressed]}
     >
-      <Feather name="x" size={20} color={color ?? colors.textMuted} />
+      {countdown ? <CountdownRing {...countdown} /> : null}
+      <Feather name="x" size={countdown ? 18 : 20} color={color ?? colors.textMuted} />
     </Pressable>
   );
 }

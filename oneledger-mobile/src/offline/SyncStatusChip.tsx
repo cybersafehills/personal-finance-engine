@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
@@ -7,16 +8,30 @@ import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { useOffline } from "./offline-context";
 import { makeStyles } from "@/theme/ThemeProvider";
 
+/** Work in progress shows only once it has lasted this long. */
+export const CHIP_DELAY_MS = 1500;
+
 /**
  * A small, quiet indicator in the header. Hidden when everything is synced (the
- * normal state), so offline use feels ordinary rather than like an error.
+ * normal state), so offline use feels ordinary rather than like an error. A sync that
+ * finishes quickly never shows at all; one that needs the person shows at once.
  * Opens the sync details screen.
  */
 export function SyncStatusChip() {
   const styles = useStyles();
   const { status } = useOffline();
-  if (status.kind === "synced") return null;
   const attention = status.kind === "attention";
+  const working = status.kind !== "synced" && !attention;
+  const [lasting, setLasting] = useState(false);
+  useEffect(() => {
+    if (!working) return;
+    const timer = setTimeout(() => setLasting(true), CHIP_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      setLasting(false);
+    };
+  }, [working]);
+  if (!attention && !(working && lasting)) return null;
   return (
     <Pressable
       accessibilityRole="button"

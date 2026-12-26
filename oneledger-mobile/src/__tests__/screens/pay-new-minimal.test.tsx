@@ -106,3 +106,12 @@ describe("Minimal Pay: who to pay first, then the amount", () => {
     await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ amountMinor: 1000, recipientMsisdn: "250781234567" })));
   });
 });
+
+it("offers the quick amounts above Send, 1,500 among them", async () => {
+  await render(<PayNew />);
+  await fireEvent.changeText(await screen.findByLabelText("Receiver"), "0781234567");
+  await press("Next");
+  expect(await screen.findByTestId("amount-presets")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: /1,500/ }));
+  expect(await screen.findByRole("button", { name: "Send 1,500 RWF" })).toBeTruthy();
+});

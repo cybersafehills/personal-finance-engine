@@ -1,7 +1,9 @@
-import { render, waitFor } from "@testing-library/react-native";
+import { Text } from "react-native";
+import { render, screen, waitFor } from "@testing-library/react-native";
 import { NavigationChromeContext } from "@/components/shell/NavigationChromeContext";
 import { markExplicitNavigation } from "@/features/native-actions/routes";
-import { ExperienceLaunch, resetLaunchDecisionForTests } from "../ExperienceLaunch";
+import { readLastShown } from "../lastShown";
+import { ExperienceLaunch, resetLaunchDecisionForTests, useAppExperience } from "../ExperienceLaunch";
 import { accountKey, resetExperienceStoreForTests } from "../store";
 
 const mockNavigate = jest.fn();
@@ -93,4 +95,38 @@ it("never overrides an explicit link or shortcut", async () => {
   await mount();
   await new Promise((r) => setTimeout(r, 30));
   expect(mockNavigate).not.toHaveBeenCalled();
+});
+
+describe("the style shown while Pay's answer is missing", () => {
+  function Style() { return <Text testID="style">{useAppExperience().effective}</Text>; }
+  const draw = (over?: Record<string, unknown>) => (
+    <NavigationChromeContext.Provider value={chrome({ configKnown: true, ...over }) as never}><ExperienceLaunch /><Style /></NavigationChromeContext.Provider>
+  );
+  const unknown = { configKnown: false, payOn: false, payConfig: null, appExperienceOn: false };
+  const shows = () => screen.getByTestId("style").props.children;
+
+  it("stays Minimal, and never records Classic for the next opening", async () => {
+    mockStore.set(accountKey("u1"), "express");
+    const view = await render(draw());
+    await waitFor(() => expect(shows()).toBe("express"));
+    await view.rerender(draw(unknown));
+    expect(shows()).toBe("express");
+    expect(readLastShown("u1")).toBe("express");
+  });
+
+  it("still turns Classic when the server answers that Minimal is off", async () => {
+    mockStore.set(accountKey("u1"), "express");
+    const view = await render(draw());
+    await waitFor(() => expect(shows()).toBe("express"));
+    await view.rerender(draw({ appExperienceOn: false }));
+    expect(shows()).toBe("classic");
+  });
+
+  it("keeps a Classic person in Classic, with or without an answer", async () => {
+    mockStore.set(accountKey("u1"), "classic");
+    const view = await render(draw());
+    await waitFor(() => expect(readLastShown("u1")).toBe("classic"));
+    await view.rerender(draw(unknown));
+    expect(shows()).toBe("classic");
+  });
 });

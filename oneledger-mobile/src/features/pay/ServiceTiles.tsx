@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
-import { getPayConfigCache } from "@/features/pay/config-cache";
+import { getPayConfigForDisplay } from "@/features/pay/config-cache";
 import { launchPayAction } from "@/features/pay/launch-action";
 import { actionAvailableHere, LAUNCHER_ACTIONS, LAUNCHER_LINKS, opensInApp, showUtilities, type LauncherAction } from "@/features/pay/launcher";
 import { config as appConfig } from "@/lib/config";
@@ -19,7 +19,7 @@ const ICONS: Partial<Record<LauncherAction["id"], "zap" | "smartphone" | "flag" 
 export function ServiceTiles() {
   const styles = useStyles();
   const { colors } = useTheme();
-  const config = getPayConfigCache() ?? {};
+  const config = getPayConfigForDisplay() ?? {};
   const { utilities } = useNavigationChrome();
   const m = useMessages().pay;
   const open = (action: LauncherAction) => void launchPayAction(action, config);

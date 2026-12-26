@@ -25,8 +25,13 @@ export function LiveUpdates() {
   const signedIn = !!session;
 
   useEffect(() => {
+    let away = false;
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") setForegrounds((n) => n + 1);
+      if (state === "background") away = true;
+      else if (state === "active" && away) {
+        away = false;
+        setForegrounds((n) => n + 1);
+      }
     });
     return () => subscription.remove();
   }, []);
@@ -36,10 +41,10 @@ export function LiveUpdates() {
     return startLiveUpdates({
       client: supabase,
       workspaceId: activeId,
-      onChange: () => {
+      onChange: (why) => {
         // Pull the change into the on-device copy, then tell every screen. The
         // second step also covers builds where that copy is unavailable.
-        void syncAfterChange().catch(() => undefined).finally(notifyDataChanged);
+        void syncAfterChange(why === "check").catch(() => undefined).finally(notifyDataChanged);
       },
     });
   }, [signedIn, activeId, syncAfterChange, foregrounds]);
