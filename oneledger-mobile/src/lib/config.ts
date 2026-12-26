@@ -17,6 +17,12 @@ export const config = {
    * steps to everyone, for example when pointing at an older shortcut link.
    */
   shortcutHasAutomation: process.env.EXPO_PUBLIC_SHORTCUT_HAS_AUTOMATION !== "false",
+  /**
+   * The link above is 3.3.0 or later: its switch is on the Add screen (iOS 27),
+   * and it sends who a message came from. Off until that release is published;
+   * change it together with the link, never before.
+   */
+  shortcutAsksAndSendsSender: process.env.EXPO_PUBLIC_SHORTCUT_3_3 === "true",
   /** Build-time kill switch for on-device storage and sync: set to "true" to ship a build that is online-only, as before. */
   offlineDisabled: process.env.EXPO_PUBLIC_OFFLINE_DISABLED === "true",
   /**

@@ -17,22 +17,23 @@ import { APPLE_SHORTCUTS as c, MIN_TOUCH_TARGET, radii, space } from "@/theme/to
 import { CAPTURE_SHORTCUT_NAME } from "./shortcuts";
 
 // Apple's Shortcuts app acted out, so people recognise the real screen and know
-// where to tap. Redrawn from iOS 27.2 ("list", "editor") and iOS 26.5 ("make",
+// where to tap. Redrawn from iOS 27.2 ("add", "list", "check", "editor") and iOS 26.5 ("make",
 // an automation made by hand) in English and French, at the same positions; Apple's words live in `iphone.apple`. Only what matters is drawn.
 // It is a picture: the caption above it is the real text, and nothing in it
 // can be tapped.
 
-type Walk = "list" | "editor" | "make";
+type Walk = "add" | "list" | "check" | "editor" | "make";
 type AppleWords = Messages["connect"]["iphone"]["apple"];
 type Scene =
   | { page: "list" | "about" | "editor"; open?: boolean; on?: boolean }
+  | { page: "found" } | { page: "setUp"; on?: boolean }
   | { page: "none" } | { page: "kinds" } | { page: "pick" } | { page: "made" }
   | { page: "when"; asking?: boolean; rwf?: boolean; now?: boolean };
 type Step = { scene: Scene; touch?: (w: AppleWords) => { x: number; y: number }; /** How far the tapped spot moves when the screen answers; the finger goes with it. */ shift?: number; look?: { top: number; height: number } };
 
 /** An iPhone's width in points. Every position below is measured on it. */
 const WIDTH = 360;
-const HEIGHT: Record<Walk, number> = { list: 336, editor: 530, make: 530 };
+const HEIGHT: Record<Walk, number> = { add: 440, list: 336, check: 336, editor: 530, make: 530 };
 const SCALE = 0.72;
 
 /** Message is below the fold of the picture, so that page is drawn scrolled by this much. */
@@ -40,7 +41,20 @@ const KINDS_UP = 150;
 /** The question box is centred, so a longer question starts higher. */
 const askTop = (w: AppleWords) => 164 - 9 * (w.make.ask.length - 2);
 
+/** Walks where a tap changes the whole page: read first, then the tap, then words and page change together. */
+const PAGED: Walk[] = ["add", "make"];
+
 const STEPS: Record<Walk, Step[]> = {
+  add: [
+    { scene: { page: "found" }, touch: () => ({ x: 180, y: 388 }) },
+    { scene: { page: "setUp" }, touch: () => ({ x: 312, y: 253 }) },
+    { scene: { page: "setUp", on: true }, touch: () => ({ x: 180, y: 345 }) },
+  ],
+  check: [
+    { scene: { page: "list", on: true }, look: { top: 200, height: 107 } },
+    { scene: { page: "list" }, touch: () => ({ x: 295, y: 254 }) },
+    { scene: { page: "list", on: true } },
+  ],
   list: [
     { scene: { page: "list" }, touch: () => ({ x: 295, y: 254 }) },
     { scene: { page: "list", on: true } },
@@ -69,7 +83,7 @@ const TOUCH_MS = 2_000;
 const PRESS_MS = 1_000;
 /** From the start of a step to the next: time to read one short line and see the result. */
 const STEP_MS = 4_600;
-/** Making one by hand changes page at nearly every tap: read first, then the tap, then words and page change together. */
+/** The same, for `PAGED` walks. */
 const PAGE_WAIT_MS = 1_700;
 const PAGE_STEP_MS = 3_800;
 const HAND = {
@@ -98,8 +112,9 @@ export function ShortcutsWalkthrough({ walk }: { walk: Walk }) {
   const [index, setIndex] = useState(0);
   const [pressed, setPressed] = useState(false);
   const steps = STEPS[walk];
-  const captions = { list: words.flipSwitch, editor: words.findSwitch, make: words.makeAutomation }[walk];
+  const captions = { add: words.addAndTurnOn, list: words.flipSwitch, check: words.checkSwitch, editor: words.findSwitch, make: words.makeAutomation }[walk];
   const last = index === steps.length - 1;
+  const paged = PAGED.includes(walk);
   // Never starts by itself with Reduce Motion, or while VoiceOver is reading.
   const playing = wanted ?? (!reduced && !spoken);
 
@@ -112,11 +127,10 @@ export function ShortcutsWalkthrough({ walk }: { walk: Walk }) {
 
   useEffect(() => {
     if (!playing) return;
-    const paged = walk === "make";
     const press = paged ? undefined : setTimeout(() => setPressed(true), PRESS_MS);
     const next = setTimeout(() => { setPressed(false); setIndex((index + 1) % steps.length); }, paged && index < steps.length - 1 ? PAGE_STEP_MS : STEP_MS);
     return () => { clearTimeout(press); clearTimeout(next); };
-  }, [playing, index, steps.length, walk]);
+  }, [playing, index, steps.length, paged]);
 
   const go = (to: number) => { setWanted(false); setPressed(false); setIndex(to);
     AccessibilityInfo.announceForAccessibility(captions[to].replaceAll("**", ""));
@@ -137,7 +151,7 @@ export function ShortcutsWalkthrough({ walk }: { walk: Walk }) {
         <View style={[styles.screen, { height: HEIGHT[walk] }]}>
           <Screen scene={scene} w={words.apple} moving={!reduced} />
           {step.look ? <View style={[styles.look, step.look]} /> : null}
-          {at ? <Finger key={`${index}-${playing}`} at={at} moving={playing && !reduced} wait={walk === "make" ? PAGE_WAIT_MS : 0} /> : null}
+          {at ? <Finger key={`${index}-${playing}`} at={at} moving={playing && !reduced} wait={paged ? PAGE_WAIT_MS : 0} /> : null}
         </View>
       </View>
       <View style={styles.row}>
@@ -213,6 +227,8 @@ const Box = ({ y, h, style }: { y: number; h: number; style?: ViewStyle }) => <V
 function Screen({ scene, w, moving }: { scene: Scene; w: AppleWords; moving: boolean }) {
   if (scene.page === "list") return <List w={w} on={!!scene.on} moving={moving} />;
   if (scene.page === "about") return <About w={w} />;
+  if (scene.page === "found") return <Found w={w} />;
+  if (scene.page === "setUp") return <SetUp w={w} on={!!scene.on} moving={moving} />;
   if (scene.page === "none") return <None w={w} />;
   if (scene.page === "kinds") return <Kinds w={w} />;
   if (scene.page === "when") return <When w={w} {...scene} />;
@@ -220,6 +236,42 @@ function Screen({ scene, w, moving }: { scene: Scene; w: AppleWords; moving: boo
   if (scene.page === "made") return <Made w={w} />;
   return <Editor w={w} open={!!scene.open} on={!!scene.on} moving={moving} />;
 }
+
+// Adding 3.3.0. On a phone the buttons sit lower: the empty space above them is cut short.
+
+function Found({ w }: { w: AppleWords }) {
+  return (
+    <>
+      <Sheet />
+      <View style={[art.edit, { top: 79, left: 14, right: "auto" }]}><RNText allowFontScaling={false} style={art.editText}>{w.add.cancel}</RNText></View>
+      <View style={[art.edit, { top: 79 }]}><RNText allowFontScaling={false} style={art.editText}>{w.add.report}</RNText></View>
+      <Middle y={143} size={24} bold>{CAPTURE_SHORTCUT_NAME}</Middle>
+      <Tile x={104} y={204} color={c.addTile} ink={c.card} icon="layers" lines={["OneLedger", "Capture"]} />
+      <Wide y={388}>{w.add.setUp}</Wide>
+    </>
+  );
+}
+
+/** The sentence above the switch is ours, inside the shortcut, and only in English. */
+function SetUp({ w, on, moving }: { w: AppleWords; on: boolean; moving: boolean }) {
+  return (
+    <>
+      <Sheet />
+      <View style={[art.behind, { top: 64, backgroundColor: c.card, borderTopLeftRadius: 36, borderTopRightRadius: 36 }]} />
+      <Middle y={143} size={24} bold>{w.add.title}</Middle>
+      <T x={20} y={190} size={15}>Turn on this switch to record your transactions</T>
+      <T x={20} y={209} size={15}>automatically</T>
+      <Line y={233} x={0} w={WIDTH} />
+      <T x={22} y={253} size={15}>{w.automation}</T>
+      <Switch x={284} y={253} on={on} moving={moving} />
+      <Line y={272} x={0} w={WIDTH} />
+      <Wide y={345}>{w.add.add}</Wide>
+      <Middle y={398} size={15} color={c.blue}>{w.add.skip}</Middle>
+    </>
+  );
+}
+
+const Wide = ({ y, children }: { y: number; children: string }) => <View style={[art.wide, { top: y - 22.5 }]}><RNText allowFontScaling={false} style={art.createText}>{children}</RNText></View>;
 
 function List({ w, on, moving }: { w: AppleWords; on: boolean; moving: boolean }) {
   return (
@@ -477,6 +529,7 @@ const art = StyleSheet.create({
   thumb: { width: 34, height: 22, borderRadius: 11, backgroundColor: c.card },
   group: { left: 18, right: 18, borderRadius: 24 },
   create: { position: "absolute", top: 472, alignSelf: "center", height: 45, paddingHorizontal: 18, borderRadius: 23, backgroundColor: c.blue, justifyContent: "center" },
+  wide: { position: "absolute", left: 20, right: 20, height: 45, borderRadius: 23, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" },
   createText: { fontSize: 15, fontWeight: "600", color: c.card },
   next: { position: "absolute", top: 71, right: 15, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: c.off, justifyContent: "center" },
   nextText: { fontSize: 15, fontWeight: "600", color: c.card },

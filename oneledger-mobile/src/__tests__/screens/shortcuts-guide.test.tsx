@@ -20,7 +20,7 @@ const mockSaveDone = jest.fn();
 const mockAgreed = { current: true };
 const mockPending = { current: null as null | { sessionId: string; expiresAtIso: string } };
 let iosVersion: jest.SpyInstance;
-const mockSettings = { url: "https://www.icloud.com/shortcuts/combined", bundled: false };
+const mockSettings = { url: "https://www.icloud.com/shortcuts/combined", bundled: false, v33: false };
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("expo-linking", () => ({ createURL: (path: string) => `oneledger://${path}` }));
@@ -29,6 +29,7 @@ jest.mock("@/lib/config", () => ({
     apiBaseUrl: "https://web.test",
     get combinedShortcutUrl() { return mockSettings.url; },
     get shortcutHasAutomation() { return mockSettings.bundled; },
+    get shortcutAsksAndSendsSender() { return mockSettings.v33; },
   },
 }));
 jest.mock("@/features/pairing/pairing", () => ({
@@ -66,6 +67,7 @@ beforeEach(() => {
   [mockListAccounts, mockStartPairing, mockPairingStatus, mockDeviceStatus, mockDeliveryStatus, mockDisconnect, mockLoadId, mockSaveId, mockClearId, mockLoadDone, mockSaveDone].forEach((m) => m.mockReset());
   mockSettings.url = "https://www.icloud.com/shortcuts/combined";
   mockSettings.bundled = false;
+  mockSettings.v33 = false;
   mockPending.current = null;
   mockAgreed.current = true;
   mockSaveId.mockResolvedValue(undefined);
@@ -161,6 +163,60 @@ describe("before setup: what is sent to OneLedger", () => {
     expect(await screen.findByText(/isn't in this Space yet/)).toBeTruthy();
     await press("Add the wallet");
     expect(router.push).toHaveBeenCalledWith("/accounts");
+  });
+});
+
+describe("once Shortcut 3.3.0 is the published link", () => {
+  beforeEach(() => { mockSettings.bundled = true; mockSettings.v33 = true; });
+
+  it("says who the message came from is sent too, and not kept", async () => {
+    mockAgreed.current = false;
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText(/its text and who it came from \(a name or number\)/)).toBeTruthy();
+    expect(screen.getByText(/We don’t keep the sender’s name or number, or the other messages/)).toBeTruthy();
+  });
+
+  it("acts out turning the switch on while adding, page by page", async () => {
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("Set Up Shortcut")).toBeTruthy();
+    expect(screen.getByText(/Delete any older OneLedger Capture/)).toBeTruthy();
+    await tick(3_900);
+    expect(screen.getByText("Step 2 of 3", { includeHiddenElements: true })).toBeTruthy();
+    expect(inPicture("switch-off")).toBe(1);
+    await tick(3_900);
+    expect(inPicture("switch-on")).toBe(1);
+    expect(screen.getByText("Add Shortcut")).toBeTruthy();
+    await press("Add the shortcut");
+    expect(Linking.openURL).toHaveBeenLastCalledWith(mockSettings.url);
+  });
+
+  it("never tells someone whose switch is already green to tap it", async () => {
+    await toTurnOn();
+    expect(screen.getByText("Green")).toBeTruthy();
+    expect(screen.getByText(/Leave it, and come back here/)).toBeTruthy();
+    expect(inPicture("switch-on")).toBe(1);
+    expect(inPicture("finger")).toBe(0);
+    expect(screen.queryByText("grey switch")).toBeNull();
+    // Skipped or missed while adding: still caught here, before "all set".
+    expect(screen.queryByText("It’s already on")).toBeNull();
+    await press("Next step");
+    expect(screen.getByText("Grey")).toBeTruthy();
+    expect(inPicture("switch-off")).toBe(1);
+    await press("Open Shortcuts");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://automations");
+    await press("It’s green");
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
+  });
+
+  it("changes nothing in the steps on iOS 26, where Apple drops the automation", async () => {
+    iosVersion.mockReturnValue("26.5");
+    await render(<AutomaticTracking />);
+    expect(await screen.findByRole("button", { name: "Add the shortcut" })).toBeTruthy();
+    expect(screen.queryByText("Set Up Shortcut")).toBeNull();
+    await screen.unmount();
+    await toTurnOn();
+    expect(screen.getAllByText("New Automation", { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.queryByText("It’s green")).toBeNull();
   });
 });
 

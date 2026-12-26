@@ -243,8 +243,22 @@ Automation switch. Tapping it adds an empty "Sender is Sender" row; the switch
 can still look green while iOS says the row must be filled in to enable the
 automation. To fix it: tap the minus, then **Delete**.
 
-When 3.3.0 is published, change the app's three steps and the acted-out
-walkthrough to match the new Add screen.
+Left alone on the Add screen, the automation arrives off (checked on iOS 27.2,
+in French).
+
+**App steps.** Already written, in English and French, and switched off.
+`EXPO_PUBLIC_SHORTCUT_3_3=true` (`shortcutAsksAndSendsSender`) turns on:
+the acted-out Add screen with its switch, a last step that says to leave a green
+switch alone, and a notice that the sender is sent, which is asked again of
+people who agreed before. iOS 26 and older keep the hand-made steps. Set it in
+the **same change** as the new iCloud link, after checking on a phone that the
+switch still shows when adding from that link. With the old link it would
+describe a screen people do not get.
+
+The privacy policy already covers both versions ("newer versions of the
+Shortcut"). It goes live with the next website release, which must come before
+the link. The server live before this one ignores the sender and stores nothing.
+At publishing, also update the App Review notes and the web wizard's steps.
 
 Order: deploy the server, try 3.3.0 on an iPhone by AirDrop with a real bank
 message, check that `sender_provider` is filled in, then publish and change the links.
