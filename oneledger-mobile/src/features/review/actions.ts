@@ -1,3 +1,4 @@
+import { planLimitOutcome, planLimitText } from "@/features/plan/limit-message";
 import { getMessages } from "@/i18n/messages";
 import { supabase } from "@/api/supabase";
 import { getLocalTransaction, setCategoryLocally } from "@/offline/local-store";
@@ -83,6 +84,8 @@ export function dismissSuggestion(transactionId: string): Promise<void> {
 export type CorrectionResult = {
   /** True/false when a rule was requested; null when it was not. */
   ruleSaved: boolean | null;
+  /** The rule was refused because the plan is full: what to say. */
+  planFull?: string;
   /** True when the change was saved on this device and will sync later. */
   queued?: boolean;
 };
@@ -166,5 +169,6 @@ export async function correctCategory(
         merchant_pattern: counterparty,
         normalized_merchant_name: counterparty,
       });
-  return { ruleSaved: !write.error };
+  const limit = planLimitOutcome(write.error);
+  return { ruleSaved: !write.error, ...(limit ? { planFull: planLimitText(limit.error) } : {}) };
 }

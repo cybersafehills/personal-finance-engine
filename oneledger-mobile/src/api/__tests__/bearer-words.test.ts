@@ -15,7 +15,7 @@ const NAMES = [
 
 describe("api/bearer words", () => {
   it("keeps the English sentences exactly", () => {
-    expect(failureForStatus(403, "Bills", { error: "plan_feature_unavailable" })).toEqual({ reason: "unavailable", message: "Bills isn't included in this Space's plan." });
+    expect(failureForStatus(403, "Bills", { error: "plan_feature_unavailable" })).toEqual({ reason: "unavailable", message: "Bills isn't included in this Space's plan.", plan: true });
     expect(failureForStatus(403, "Bills", { error: "plan_custom_period_unavailable" }).message).toBe("Choosing your own dates isn't included in this Space's plan. Pick one of the other periods.");
     expect(failureForStatus(404, "Your budget")).toEqual({ reason: "unavailable", message: "Your budget isn't available yet." });
     expect(failureForStatus(401, "Your budget")).toEqual({ reason: "unauthorized", message: "Please sign in again." });

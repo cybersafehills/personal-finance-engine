@@ -692,7 +692,9 @@ const fr: Messages = {
       spaceLine: (name) => `Espace\u00a0: ${name}`,
       trialSuffix: " · Essai",
       trialEnds: (date) => `L'essai se termine le ${date}`,
-      heldElsewhere: (plan, period) => `Le compte Apple de cet iPhone a ${plan} (${period}), mais cet abonnement n'est pas lié à cet Espace. Il appartient peut-être à un autre Espace ou à un autre compte OneLedger.`,
+      heldElsewhere: (plan, period, spaceName) => spaceName
+        ? `Le compte Apple de cet iPhone paie ${plan} (${period}) dans votre Espace ${spaceName}, pas dans celui-ci.`
+        : `Le compte Apple de cet iPhone paie ${plan} (${period}), mais pas pour cet Espace. Cet abonnement appartient à un autre Espace ou à un autre compte OneLedger. Pour l'utiliser, connectez-vous à ce compte. Pour avoir un forfait ici, résiliez-le, attendez sa fin, puis abonnez-vous sur cette page.`,
       recordsStay: "Vos données, vos exports et la sécurité de votre compte restent disponibles.",
       granted: (o) =>
         `${o.earned ? "Vous avez obtenu" : "OneLedger a offert à cet Espace"} ${o.plan} gratuitement${o.earned ? " grâce à une invitation" : ""}${o.until ? ` jusqu'au ${o.until}` : ""}.${o.paidSeparate ? " Votre abonnement payant est distinct et continue jusqu'à ce que vous l'annuliez." : ""}`,
@@ -827,7 +829,6 @@ const fr: Messages = {
       upTo: (limit, noun) => `Votre formule permet jusqu'à ${limit} ${noun}.`,
       membersStay: "Les membres actuels et les invitations en attente ne changent pas.",
       restStays: "Tout ce que vous avez déjà reste disponible.",
-      compare: "Comparez les formules dans Formule et facturation.",
     },
     disclosure: {
       headlineTrial: (days, price) => `${days}\u00a0jours offerts, puis ${price}. Renouvelé jusqu'à résiliation.`,

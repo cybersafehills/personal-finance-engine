@@ -31,7 +31,7 @@ import {
 import { ownAccountDigits } from "../_shared/message-reader/fields.ts";
 import type { WalletChoice } from "../_shared/message-reader/wallet.ts";
 import type { ReadResult } from "../_shared/message-reader/read.ts";
-import { questionFor } from "../_shared/message-reader/triage.ts";
+import { movesNoMoney, questionFor } from "../_shared/message-reader/triage.ts";
 import { normalizeMessage } from "../ingest-momo/parser-utils.ts";
 
 const UNSIGNED: ReadResult = {
@@ -363,6 +363,18 @@ export async function handleCapture(
     (questionFor(message, UNSIGNED, envelope.value.received_at)
       ? { providerKey: "unsigned_sms" }
       : null);
+  if (!provider && movesNoMoney(message)) {
+    // A one-time code or an offer that mentions RWF. Leaving it out is right,
+    // so it is not reported as a failure. Not stored. The installed shortcut
+    // says "didn't accept" to any answer without a `status`.
+    await deps.recordEvent({
+      event: "capture_rejected",
+      reasonCode: "NOT_A_TRANSACTION",
+      deviceCredentialId: route.deviceCredentialId,
+      connectorInstallationId: route.connectorInstallationId,
+    });
+    return { status: 200, body: { ok: true, status: "ignored" } };
+  }
   if (!provider) {
     await deps.recordEvent({
       event: "capture_rejected",

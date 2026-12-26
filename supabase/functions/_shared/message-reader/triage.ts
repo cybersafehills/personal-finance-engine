@@ -25,7 +25,11 @@ import {
   QUOTED_AMOUNT,
   withoutSafetyNotice,
 } from "./fields.ts";
-import { FIRST_PERSON, withoutSenderNote } from "./identity.ts";
+import {
+  FIRST_PERSON,
+  type MessageOwner,
+  withoutSenderNote,
+} from "./identity.ts";
 import type { ReadResult } from "./read.ts";
 
 export type AskReason =
@@ -139,6 +143,39 @@ export function kindOf(rawMessage: string): MessageKind {
   return "other";
 }
 
+const NEVER_MONEY: ReadonlySet<MessageKind> = new Set([
+  "code",
+  "chat",
+  "warning",
+  "offer",
+  "request",
+  "limit_or_summary",
+  "loan_notice",
+  "not_done",
+  "not_finished",
+]);
+
+/** The message hands over the code itself. */
+const GIVES_CODE =
+  /\b\d{4,8} is your\b|\b(?:otp|one[- ]time (?:password|pin|code)|verification code)\b[^.\d]{0,30}\b\d{4,8}\b/i;
+const MOVED = words(
+  "sent|paid|received|transferred|debited|credited|withdrawn|deposited|purchased|bought|charged|deducted",
+);
+
+/**
+ * Certainly not a transaction: a code, an offer, a reminder. Strict on purpose,
+ * because the person is told all is well: a word that something was done, a
+ * reference or a balance, and it is not certain any more.
+ */
+export function movesNoMoney(rawMessage: string): boolean {
+  if (!NEVER_MONEY.has(kindOf(rawMessage))) return false;
+  // "... is your code to complete the payment": what it is for, not done yet.
+  const done = GIVES_CODE.test(rawMessage) ? MOVED : DONE;
+  if (done.test(rawMessage)) return false;
+  const { hasReference, hasBalance } = hintsOf(rawMessage, null);
+  return !hasReference && !hasBalance;
+}
+
 /** What a question needs, by kind. A kind that is not here is never asked about. */
 const QUESTION: Partial<Record<MessageKind, AskReason>> = {
   outcome_unknown: "unclear_outcome",
@@ -179,17 +216,24 @@ export function questionFor(
 function earnsQuestion(
   kind: MessageKind,
   hints: Hints,
-  knownProvider: boolean,
+  owner: MessageOwner | null,
+  saysSuccess: boolean,
 ): boolean {
   if (hints.amount === null && kind !== "movement") return false;
   const proof = [hints.hasReference, hints.hasBalance, hints.hasOwnAccount]
     .filter(Boolean).length;
   // Nobody signed it: only money the person sent, with the provider's reference.
-  if (!knownProvider) {
+  if (!owner) {
     return kind === "movement" && hints.direction === "out" &&
       hints.amount !== null && hints.hasReference;
   }
   if (hints.direction === "out") return proof >= 1;
+  // A bank may say only "5,000 transferred from A to B successfully". It was
+  // kept and nobody would hear of it again, so the person says which way it went.
+  if (
+    owner.provider === "bank_sms" && hints.direction === null &&
+    hints.amount !== null && hints.hasReference && saysSuccess
+  ) return true;
   // In, or not known: could be typed by a stranger, so it needs two.
   return proof >= 2;
 }
@@ -214,7 +258,7 @@ export function triage(
   if (kind === "loan_movement" && REPAID.test(rawMessage)) {
     hints.direction = "out";
   }
-  return earnsQuestion(kind, hints, reading.owner !== null)
+  return earnsQuestion(kind, hints, reading.owner, SUCCESS.test(rawMessage))
     ? { outcome: "ask", kind, reason, hints }
     : { outcome: "ignore", kind };
 }

@@ -718,7 +718,9 @@ const en = {
       spaceLine: (name: string) => `Space: ${name}`,
       trialSuffix: " · Trial",
       trialEnds: (date: string) => `Trial ends ${date}`,
-      heldElsewhere: (plan: string, period: string) => `The Apple Account on this iPhone has ${plan} (${period}), but it isn't linked to this Space. It may belong to another Space or another OneLedger account.`,
+      heldElsewhere: (plan: string, period: string, spaceName: string | null) => spaceName
+        ? `The Apple Account on this iPhone pays for ${plan} (${period}) in your Space ${spaceName}, not in this one.`
+        : `The Apple Account on this iPhone pays for ${plan} (${period}), but not for this Space. It belongs to another Space or OneLedger account. To use it, sign in to that account. To have a plan here instead, cancel it, wait until it ends, then subscribe on this page.`,
       recordsStay: "Your records, exports and account security stay available.",
       granted: (o: { earned: boolean; plan: string; until: string | null; paidSeparate: boolean }) =>
         `${o.earned ? "You earned" : "OneLedger has given this Space"} ${o.plan} free of charge${o.earned ? " through an invitation" : ""}${o.until ? ` until ${o.until}` : ""}.${o.paidSeparate ? " Your paid subscription is separate and continues until you cancel it." : ""}`,
@@ -859,7 +861,6 @@ const en = {
       upTo: (limit: number, noun: string) => `Your plan includes up to ${limit} ${noun}.`,
       membersStay: "Existing members and pending invites stay as they are.",
       restStays: "Everything you already have stays available.",
-      compare: "See Plan & billing to compare plans.",
     },
     disclosure: {
       headlineTrial: (days: number, price: string) => `${days} days free, then ${price}. Renews until you cancel.`,

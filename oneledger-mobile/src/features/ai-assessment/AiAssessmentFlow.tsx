@@ -1,3 +1,4 @@
+import { ActionProblem, SeePlans, type Problem } from "@/features/plan/ActionProblem";
 import * as Crypto from "expo-crypto";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
@@ -27,11 +28,13 @@ export function AiAssessmentFlow() {
 
   const [token, setToken] = useState(newToken);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Problem | null>(null);
   const [latest, setLatest] = useState<Assessment | null>(null);
   const running = useRef(false);
 
   const payable = quote.data?.ok === true && quote.data.payable;
+  // Not enough credits left: a bigger plan is a way on.
+  const short = quote.data?.ok === true && quote.data.quote?.enabled === true && quote.data.quote.funding === "insufficient";
   const quoteLine = quote.data ? (quote.data.ok ? quote.data.description : quote.data.message) : quote.error ?? p.common.checkingPrice;
   const disclaimer = w.disclaimer;
 
@@ -45,7 +48,7 @@ export function AiAssessmentFlow() {
       const result = await createAiAssessment(token);
       setToken(tokenAfter(result, token, newToken));
       if (result.ok) setLatest(result.value.assessment);
-      else setError(result.message);
+      else setError(result);
     } finally {
       running.current = false;
       setBusy(false);
@@ -62,6 +65,7 @@ export function AiAssessmentFlow() {
         <Text variant="bodyStrong">{w.last30}</Text>
         <Text variant="caption" color="textMuted" testID="ai-assessment-disclaimer">{disclaimer}</Text>
         <Text variant="label" testID="ai-assessment-quote">{quoteLine}</Text>
+        {short && !error ? <SeePlans fullWidth /> : null}
         <Button
           label={busy ? w.assessing : w.assess}
           fullWidth
@@ -69,11 +73,7 @@ export function AiAssessmentFlow() {
           disabled={busy || !payable}
           onPress={confirm}
         />
-        {error ? (
-          <Text variant="label" color="attention" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
+        <ActionProblem problem={error} />
       </Card>
 
       {latest ? <AssessmentCard assessment={latest} fresh /> : null}

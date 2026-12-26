@@ -43,6 +43,7 @@ import {
   type PendingCheck,
 } from "@/features/ios-shortcuts/store";
 import { ShortcutsWalkthrough } from "@/features/ios-shortcuts/ShortcutsWalkthrough";
+import { NO_WALLET } from "@/features/tracking/model";
 import { AccountPicker } from "@/features/pairing/AccountPicker";
 import { marked } from "@/features/pairing/marked";
 import {
@@ -707,6 +708,7 @@ function AllSet({
 
   const health = device ? iosHealthDisplay(device, now) : null;
   const disconnected = !!device && device.status !== "active";
+  const noWallet = delivery?.rejection?.reason_code === NO_WALLET;
   const rejected = delivery?.rejection && Date.parse(delivery.rejection.created_at) > Date.parse(delivery.captureAt ?? "1970-01-01");
 
   return (
@@ -732,8 +734,10 @@ function AllSet({
         <Button label={words.checkAgain} variant="secondary" onPress={() => setCheckAttempt((attempt) => attempt + 1)} />
       </Card> : null}
       {rejected ? <Card style={{ gap: space[3] }}>
-        <Text accessibilityRole="alert">{words.rejected}</Text>
-        <Button label={words.reviewForwarding} variant="secondary" onPress={onReview} />
+        <Text accessibilityRole="alert">{noWallet ? words.rejectedNoWallet : words.rejected}</Text>
+        {noWallet
+          ? <Button label={words.addWallet} variant="secondary" onPress={() => router.push("/accounts")} />
+          : <Button label={words.reviewForwarding} variant="secondary" onPress={onReview} />}
       </Card> : null}
       {disconnected ? null : (
         <Card>

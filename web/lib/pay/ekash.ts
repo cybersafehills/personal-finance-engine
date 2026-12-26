@@ -1,12 +1,12 @@
 // The eKash transfer code, ported from the mobile app. eKash is the national
 // network linking Mobile Money wallets and banks, so one code reaches a phone
-// number or a bank account. The template comes from the published USSD directory
-// (slug below), never from this file. Nothing here sends money: it builds the
+// number or a bank account. The template is published from App content in the
+// platform console (lib/app-content.ts), never kept in this file. Nothing here sends money: it builds the
 // text the person's own dialer shows, and they approve it with their own PIN.
 
 import { buildTelHref, fillUssdTemplate, type ParamSpec } from "../ussd/capability.ts";
 
-/** MTN's directory entry: the only verified code carrying receiver and amount. */
+/** MTN's directory entry: whether eKash is on, and its caution. */
 export const EKASH_CODE_SLUG = "ekash-mtn-send";
 
 const AMOUNT_SPEC: ParamSpec[] = [{ key: "amount", kind: "amount", required: true }];

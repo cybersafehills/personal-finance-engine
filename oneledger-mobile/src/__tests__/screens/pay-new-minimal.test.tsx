@@ -27,7 +27,8 @@ jest.mock("@/features/pay/phone-contacts", () => ({ pickPhoneContact: (...a: unk
 const mockTemplate = jest.fn();
 jest.mock("@/features/pay/activity", () => ({ getPaymentTemplate: (id: string) => mockTemplate(id) }));
 const mockQuick = jest.fn();
-jest.mock("@/features/pay/quick-contacts", () => ({ loadQuickContacts: () => mockQuick() }));
+const mockBanks = jest.fn();
+jest.mock("@/features/pay/quick-contacts", () => ({ loadQuickContacts: () => mockQuick(), loadOwnBankContacts: () => mockBanks() }));
 jest.mock("@/features/pay/payment-accounts", () => ({ loadPayableAccounts: () => mockAccounts() }));
 jest.mock("@/features/app-experience/MinimalTheme", () => ({ ...jest.requireActual("@/features/app-experience/MinimalTheme"), useMinimalMode: () => true }));
 
@@ -41,6 +42,7 @@ beforeEach(() => {
   mockCreate.mockReset().mockResolvedValue({ ok: true, intent: { id: "i1" }, existed: false });
   mockHandoff.mockReset().mockResolvedValue({ ok: false });
   mockQuick.mockReset().mockResolvedValue([]);
+  mockBanks.mockReset().mockResolvedValue([]);
   mockAccounts.mockReset().mockResolvedValue([{ id: "acc1", name: "MTN MoMo" }]);
   mockSaved.mockReset().mockResolvedValue([]);
   mockRecent.mockReset().mockResolvedValue([]);
@@ -95,6 +97,14 @@ describe("Minimal Pay: who to pay first, then the amount", () => {
     expect(await screen.findByLabelText("Amount, none yet")).toBeTruthy();
     await press("To Mama Jeanne. Change");
     expect(await screen.findByLabelText("Receiver")).toBeTruthy();
+  });
+
+  it("lists their own bank account first, with its number filled in", async () => {
+    mockBanks.mockResolvedValue([{ key: "bank:a1", kind: "pay_person", name: "Equity Bank", number: "4002111222", trusted: false, ownBank: true }]);
+    await render(<PayNew />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Pay Equity Bank" }));
+    expect(await screen.findByLabelText("Amount, none yet")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "To Equity Bank. Change" })).toBeTruthy();
   });
 
   it("opens on the amount when the receiver is already known", async () => {

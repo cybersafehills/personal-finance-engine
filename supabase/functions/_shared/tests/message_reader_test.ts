@@ -146,6 +146,7 @@ function wallet(over: Partial<WalletCandidate>): WalletCandidate {
     id: "w",
     workspaceId: "ws-1",
     provider: "mtn_momo",
+    currency: "RWF",
     isActive: true,
     archivedAt: null,
     ownerUserId: "u-1",
@@ -221,6 +222,44 @@ Deno.test("wallet: banks are told apart by name, then by account number", () => 
     chooseWallet(mtnWallet, [equity], EQUITY, "4002***9999").ok,
     false,
   );
+});
+
+Deno.test("wallet: francs never land in a bank account of another currency", () => {
+  const dollars = wallet({ id: "usd", provider: "bank", currency: "USD" });
+  const francs = wallet({ id: "rwf", provider: "bank" });
+  assertEquals(chooseWallet(mtnWallet, [dollars], EQUITY).ok, false);
+  assertEquals(chooseWallet(mtnWallet, [dollars, francs], EQUITY), {
+    ok: true,
+    walletId: "rwf",
+    rerouted: true,
+  });
+});
+
+Deno.test("wallet: a bank that does not say which one it is needs the account number", () => {
+  const unnamed = { provider: "bank_sms", institution: null } as const;
+  const bk = wallet({
+    id: "bk",
+    provider: "bank",
+    names: ["BK"],
+    maskedIdentifier: "•••• 0118",
+  });
+  const equity = wallet({ id: "eq", provider: "bank", names: ["Equity"] });
+  assertEquals(chooseWallet(mtnWallet, [bk, equity], unnamed, "1000****0118"), {
+    ok: true,
+    walletId: "bk",
+    rerouted: true,
+  });
+  // One bank wallet and no number: the person is asked, never guessed for.
+  assertEquals(chooseWallet(mtnWallet, [equity], unnamed), {
+    ok: false,
+    reason: "SEVERAL_MATCHING_WALLETS",
+  });
+  for (const others of [[], [bk]]) {
+    assertEquals(chooseWallet(mtnWallet, others, unnamed, "1000****9999"), {
+      ok: false,
+      reason: "NO_MATCHING_WALLET",
+    });
+  }
 });
 
 Deno.test("wallet: a wallet with no provider said keeps taking MTN only", () => {

@@ -12,6 +12,7 @@ export type WalletCandidate = {
   id: string;
   workspaceId: string;
   provider: string | null;
+  currency: string;
   isActive: boolean;
   archivedAt: string | null;
   ownerUserId: string | null;
@@ -38,6 +39,12 @@ function banksNamed(names: string[]): string[] {
   ).map(([key]) => key);
 }
 
+/** Another wallet of the same person, in the same Space. */
+function sharesOwner(bound: WalletCandidate, other: WalletCandidate): boolean {
+  return other.id !== bound.id && other.workspaceId === bound.workspaceId &&
+    bound.ownerUserId !== null && other.ownerUserId === bound.ownerUserId;
+}
+
 function lastDigits(value: string | null): string | null {
   const digits = value?.match(/(\d{3,})\D*$/)?.[1];
   return digits ? digits.slice(-4) : null;
@@ -51,10 +58,12 @@ function fits(
   if (!wallet.isActive || wallet.archivedAt) return false;
   if (wallet.provider !== WALLET_PROVIDER[owner.provider]) return false;
   if (owner.provider !== "bank_sms") return true;
+  // The reader only reads francs: they never belong in a dollar account.
+  if (wallet.currency !== "RWF") return false;
   const named = banksNamed(wallet.names);
-  if (named.length > 0 && !named.includes(owner.institution ?? "")) {
-    return false;
-  }
+  if (
+    owner.institution && named.length > 0 && !named.includes(owner.institution)
+  ) return false;
   const mine = lastDigits(wallet.maskedIdentifier);
   const theirs = lastDigits(accountDigits);
   if (mine && theirs) {
@@ -62,6 +71,15 @@ function fits(
     if (mine.slice(-n) !== theirs.slice(-n)) return false;
   }
   return true;
+}
+
+/** The message shows an account number, and it is this wallet's. */
+function sameAccount(
+  wallet: WalletCandidate,
+  accountDigits: string | null,
+): boolean {
+  return lastDigits(wallet.maskedIdentifier) !== null &&
+    lastDigits(accountDigits) !== null;
 }
 
 export function chooseWallet(
@@ -75,6 +93,27 @@ export function chooseWallet(
   if (!bound.isActive || bound.archivedAt) {
     return { ok: true, walletId: bound.id, rerouted: false };
   }
+  // A bank that does not say which one it is may be a bank the person has not
+  // added. Only the account number settles it; otherwise they are asked, even
+  // with a single bank wallet.
+  if (owner.provider === "bank_sms" && !owner.institution) {
+    const banks = [bound, ...others.filter((w) => sharesOwner(bound, w))]
+      .filter((w) => fits(w, owner, accountDigits));
+    const certain = banks.filter((w) => sameAccount(w, accountDigits));
+    if (certain.length === 1) {
+      return {
+        ok: true,
+        walletId: certain[0].id,
+        rerouted: certain[0].id !== bound.id,
+      };
+    }
+    return {
+      ok: false,
+      reason: banks.length === 0
+        ? "NO_MATCHING_WALLET"
+        : "SEVERAL_MATCHING_WALLETS",
+    };
+  }
   // A wallet whose provider was never said ("other", or none) keeps taking the
   // MTN messages it always took.
   const unsaid = bound.provider === null || bound.provider === "other";
@@ -85,9 +124,7 @@ export function chooseWallet(
     return { ok: true, walletId: bound.id, rerouted: false };
   }
   const matching = others.filter((w) =>
-    w.id !== bound.id && w.workspaceId === bound.workspaceId &&
-    bound.ownerUserId !== null && w.ownerUserId === bound.ownerUserId &&
-    fits(w, owner, accountDigits)
+    sharesOwner(bound, w) && fits(w, owner, accountDigits)
   );
   if (matching.length === 1) {
     return { ok: true, walletId: matching[0].id, rerouted: true };

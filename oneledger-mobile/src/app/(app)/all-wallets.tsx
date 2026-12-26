@@ -1,3 +1,4 @@
+import { SeePlans } from "@/features/plan/ActionProblem";
 import { useCallback } from "react";
 import { View } from "react-native";
 
@@ -34,7 +35,7 @@ export default function AllWallets() {
       {!result ? (
         error ? <EmptyState title={error} action={<Button label={t.tryAgain} variant="secondary" onPress={refresh} />} /> : <SkeletonRows count={5} label={t.loading} />
       ) : !result.ok ? (
-        <EmptyState title={result.message} action={result.reason === "unavailable" ? undefined : <Button label={t.tryAgain} variant="secondary" onPress={refresh} />} />
+        <EmptyState title={result.message} action={result.plan ? <SeePlans /> : result.reason === "unavailable" ? undefined : <Button label={t.tryAgain} variant="secondary" onPress={refresh} />} />
       ) : shown.length === 0 ? (
         <EmptyState variant="setup" title={t.noneTitle} description={t.noneBody} />
       ) : (

@@ -11,12 +11,13 @@ import { useNavigationChrome } from "@/components/shell/NavigationChromeContext"
 
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, startSaveOn } from "@/api/mobile-api";
 import { openedWithValues } from "@/features/pay/opened-with";
+import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { ReceiverField } from "@/features/pay/ReceiverField";
 import { Keypad } from "@/features/pay/Keypad";
 import { BlinkingCursor } from "@/features/pay/BlinkingCursor";
 import { PaymentClearButton } from "@/features/pay/PaymentClearButton";
 import { QuickRow } from "@/features/pay/QuickRow";
-import { loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
+import { loadOwnBankContacts, loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
 import Feather from "@expo/vector-icons/Feather";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ServiceTiles } from "@/features/pay/ServiceTiles";
@@ -36,10 +37,11 @@ import { MAX_FONT_SCALE, fonts } from "@/theme/typography";
 import { ContactPickButton, SaveContactToggle } from "@/features/pay/ContactControls";
 import { pickPhoneContact, saveCodeAsPhoneContact, savePhoneContact } from "@/features/pay/phone-contacts";
 import { loadSavedCodes, removeCode, saveCode, telHrefForCode, type SavedCode } from "@/features/pay/saved-codes";
+import { useAppContent } from "@/features/app-content/content";
 import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
 import { posterPrefill } from "@/features/scan/poster";
 import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
-import { EKASH_LIMIT_RWF, missingDigitsNote, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
+import { missingDigitsNote, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
 import { AccountPicker } from "@/features/pay/AccountPicker";
 import { AmountPresets } from "@/features/pay/AmountPresets";
 import { PayingBalanceLine } from "@/features/pay/PayingBalanceLine";
@@ -165,6 +167,9 @@ export default function PayNew() {
   // People paid before, rebuilt here from the user's own data.
   const loadQuick = useCallback(() => loadQuickContacts().catch(() => [] as QuickContact[]), []);
   const { data: quick } = useQuery(loadQuick);
+  // Their own bank accounts, whose saved number fills in.
+  const loadBanks = useCallback(() => loadOwnBankContacts().catch(() => [] as QuickContact[]), []);
+  const { data: ownBanks } = useQuery(loadBanks);
   // Dial codes saved on this phone ride in the same row, first.
   const [codes, setCodes] = useState<SavedCode[]>([]);
   useEffect(() => { let on = true; void loadSavedCodes().then((c) => { if (on) setCodes(c); }); return () => { on = false; }; }, []);
@@ -235,7 +240,7 @@ export default function PayNew() {
       return;
     }
     setRecipientText(c.number);
-    setReceiverChoice(c.kind === "pay_merchant" ? { text: c.number, choice: "merchant" } : null);
+    setReceiverChoice(c.ownBank ? { text: c.number, choice: "account" } : c.kind === "pay_merchant" ? { text: c.number, choice: "merchant" } : null);
     setName(c.name === c.number ? "" : c.name);
     setSaveContact(false);
     setMessage(null);
@@ -262,6 +267,7 @@ export default function PayNew() {
   // amount. The server decides the parts; nothing is computed here. Hidden unless the
   // server says Save On is on for this user.
   const splitsOn = getPayConfigCache()?.paySplits === true;
+  const { settings } = useAppContent();
   const payer = accountNetwork(accounts?.find((x) => x.id === chosenId)?.provider);
   const receiver = readReceiver(recipientText, payer, receiverChoice?.text === recipientText ? receiverChoice.choice : null);
   // A code typed with * and # is dialled as written: no draft, amount or account involved.
@@ -271,7 +277,8 @@ export default function PayNew() {
   // Airtel has no verified eKash code carrying the receiver and amount, so its menu is opened instead.
   const airtelMenu = overEkash && receiver.via === "airtel";
   const kind: PayKind = receiver.kind === "merchant" || receiver.kind === "needs_mtn" ? "pay_merchant" : "pay_person";
-  const overLimit = overEkash && (readWholeRwf(amountText) ?? 0) > EKASH_LIMIT_RWF;
+  const overLimit = overEkash && (readWholeRwf(amountText) ?? 0) > settings.ekash_limit;
+  const limitText = m.newPayment.ekashLimit(formatRwf(settings.ekash_limit));
   // eKash pays a wallet or a bank account; letters in an account ID need the phone's keyboard.
   // The phone-like merchant code and amount already checked once.
   const [checkedShort, setCheckedShort] = useState<string | null>(null);
@@ -509,7 +516,7 @@ export default function PayNew() {
     const to = receiver.kind === "ekash_wallet" ? receiver.local : receiver.kind === "ekash_account" ? receiver.account : null;
     const typed = readWholeRwf(amountText);
     if (!to) return setMessage(receiverProblem(receiver) ?? m.newPayment.checkNumber);
-    if (overLimit) return setMessage(m.newPayment.ekashLimit);
+    if (overLimit) return setMessage(limitText);
     if (typed === null) return setMessage(m.common.enterWholeAmount);
     if (saveContact && !name.trim()) return setMessage(m.newPayment.nameToSave);
     inFlight.current = true;
@@ -517,10 +524,10 @@ export default function PayNew() {
     const steps = m.newPayment.airtelSteps(to, formatRwf(typed));
     try {
       airtelFor.current = recipientText;
-      await Linking.openURL("tel:*500%23");
+      await Linking.openURL(telHrefForCode(settings.airtel_menu));
       setMessage(steps);
     } catch {
-      setMessage(m.newPayment.airtelDialFailed(steps));
+      setMessage(m.newPayment.airtelDialFailed(steps, settings.airtel_menu));
     } finally {
       inFlight.current = false;
     }
@@ -530,7 +537,7 @@ export default function PayNew() {
     if (inFlight.current) return;
     setMessage(null);
     if (!ekashReceiver) return setMessage(receiverProblem(receiver) ?? m.newPayment.checkNumber);
-    if (overLimit) return setMessage(m.newPayment.ekashLimit);
+    if (overLimit) return setMessage(limitText);
     if (!ekashCode) return setMessage(m.common.enterWholeAmount);
     if (!ekashCode.ok) return setMessage(serverText(ekashCode.error));
     if (saveContact && !name.trim()) return setMessage(m.newPayment.nameToSave);
@@ -689,7 +696,7 @@ export default function PayNew() {
   }
 
   const codeTiles: QuickContact[] = codes.map((c) => ({ key: `code:${c.id}`, kind: "pay_person", name: c.name, number: c.code, trusted: false, isCode: true }));
-  const rowContacts = [...codeTiles, ...(quick ?? [])];
+  const rowContacts = [...codeTiles, ...(ownBanks ?? []), ...(quick ?? [])];
   const pickedCode = codes.find((c) => `code:${c.id}` === picked) ?? null;
   const chosenContact = rowContacts.find((c) => c.key === picked) ?? null;
   // Typing in the number box means a new payee, so the picked tile no longer applies.
@@ -794,7 +801,7 @@ export default function PayNew() {
                   <ScrollView style={[styles.whoList, { maxHeight: WHO_ROWS * WHO_ROW }]} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={matches.length > WHO_ROWS} testID="who-recent">
                   {matches.map((c) => (
                     <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={m.minimal.payName(c.name)} onPress={() => choose(c)} style={styles.whoRow}>
-                      <View style={styles.avatar}><Text variant="label">{initialsOf(c.name)}</Text></View>
+                      {c.ownBank ? <WalletLogo provider="bank" name={c.name} size={40} /> : <View style={styles.avatar}><Text variant="label">{initialsOf(c.name)}</Text></View>}
                       <View style={{ flex: 1 }}>
                         <Text variant="bodyStrong" numberOfLines={1}>{c.name}</Text>
                         {c.name !== c.number ? <Text variant="caption" color="textMuted" numberOfLines={1}>{c.kind === "pay_merchant" ? m.minimal.merchantNumber(c.number) : c.number}</Text> : null}
@@ -857,7 +864,7 @@ export default function PayNew() {
           </View>
         </ScrollView>
         <View style={[styles.footer, styles.amountFooter]} testID="pay-footer">
-          {overLimit ? <Text variant="label" color="attention" style={styles.center}>{m.newPayment.ekashLimit}</Text> : null}
+          {overLimit ? <Text variant="label" color="attention" style={styles.center}>{limitText}</Text> : null}
           {draft.notice ? <Text variant="caption" color="attention" accessibilityRole="alert">{draft.notice}</Text> : null}
           {message && !(offer && sheetFor === offerKey) ? <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>{message}</Text> : null}
           <SaveOnLine offer={offer} status={saveOnStatus} amount={typedAmount !== null ? formatRwf(typedAmount) : ""} disabled={submitting || saveOnBusy}
@@ -995,7 +1002,7 @@ export default function PayNew() {
           ) : null}
           {overLimit ? (
             <Text variant="label" color="attention" style={styles.center} accessibilityRole="alert">
-              {m.newPayment.ekashLimit}
+              {limitText}
             </Text>
           ) : null}
 

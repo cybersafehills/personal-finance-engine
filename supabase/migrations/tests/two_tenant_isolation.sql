@@ -85,6 +85,7 @@ insert into tt.overrides values
   ('transaction_category_history', 'actor_type',      $$'system'$$),
   ('transactions',                 'source',          $$'manual'$$),
   ('trusted_recipients',           'merchant_code',   $$'123456'$$),
+  ('wallet_account_numbers',       'account_number',  $$'4002111222333'$$),
   ('webhook_subscriptions',        'url',             $$'https://example.invalid/hook'$$),
   ('categorization_policies',      'merchant_pattern',$$'seed'$$),
   ('budgets',                      'period_start',    $$date '2026-01-01'$$),

@@ -1,20 +1,19 @@
 import { Pressable, ScrollView, StyleSheet } from "react-native";
 
 import { Text } from "@/components/ds";
+import { useAppContent } from "@/features/app-content/content";
 import { useMessages } from "@/i18n/messages";
 import { formatRwf, localizeAmount } from "@/lib/money";
 import { makeStyles } from "@/theme/ThemeProvider";
 
-/** The amounts people send most, in whole RWF. */
-export const AMOUNT_PRESETS = [500, 1000, 1500, 2000, 5000, 10000] as const;
-
-/** One row of quick amounts, the same in Classic and Minimal. It slides when the phone is narrow or its text is large. */
+/** One row of quick amounts, the same in Classic and Minimal. The amounts are set in the platform console. It slides when the phone is narrow or its text is large. */
 export function AmountPresets({ amount, disabled = false, onPick }: { amount: number | null; disabled?: boolean; onPick: (amount: number) => void }) {
   const styles = useStyles();
   const m = useMessages().pay;
+  const { amounts } = useAppContent().settings;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" testID="amount-presets" style={styles.scroll} contentContainerStyle={styles.row}>
-      {AMOUNT_PRESETS.map((value) => {
+      {amounts.map((value) => {
         const chosen = amount === value;
         return (
           <Pressable

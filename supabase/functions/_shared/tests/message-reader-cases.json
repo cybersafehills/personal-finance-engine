@@ -1780,9 +1780,15 @@
       "id": "null-027",
       "message": "Your account ****3390 has been debited with RWF 21,000.00 on 09/12/2026 12:12. Balance RWF 6,400.00.",
       "received_at": "2026-12-09T10:13:00Z",
-      "owner": null,
+      "owner": "bank_sms",
       "institution": null,
-      "expect": null
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 21000,
+        "fee": 0,
+        "balance": 6400
+      }
     },
     {
       "id": "null-028",
@@ -10126,6 +10132,82 @@
       "received_at": "2026-06-25T08:00:30+02:00",
       "owner": "bank_sms",
       "institution": "ab_bank",
+      "expect": null
+    },
+    {
+      "id": "unnamed-001",
+      "message": "You have sent RWF 5,000 to TEST PERSON Successfully. Reference: FTCM26001TEST9",
+      "received_at": "2026-12-26T09:00:00Z",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 5000,
+        "fee": 0,
+        "balance": null
+      }
+    },
+    {
+      "id": "unnamed-002",
+      "message": "Your account 1000****21 has been credited with RWF 9,000. Available balance RWF 12,000. Reference: FT26001TEST9",
+      "received_at": "2026-12-26T09:00:00Z",
+      "owner": "bank_sms",
+      "institution": null,
+      "expect": {
+        "direction": "in",
+        "status": "success",
+        "amount": 9000,
+        "fee": 0,
+        "balance": 12000
+      }
+    },
+    {
+      "id": "unnamed-003",
+      "message": "RWF 5,000 has been transferred from TEST ONE to TEST TWO Successfully. Reference: FTCM26001TEST9",
+      "received_at": "2026-12-26T09:00:00Z",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
+      "expect": null
+    },
+    {
+      "id": "unnamed-004",
+      "message": "You have received RWF 50,000 from TEST SENDER.",
+      "received_at": "2026-12-26T09:00:00Z",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "unnamed-005",
+      "message": "I sent you RWF 5,000 yesterday, reference FTCM26001TEST9",
+      "received_at": "2026-12-26T09:00:00Z",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "unnamed-006",
+      "message": "Your account 078****321 has been credited with RWF 9,000. Balance RWF 12,000.",
+      "received_at": "2026-12-26T09:00:00Z",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "unnamed-007",
+      "message": "You have received RWF 50,000. Reference: FTCM26001TEST9. Equity Bank and KCB customers dial 4000.",
+      "received_at": "2026-12-26T09:00:00Z",
+      "owner": null,
+      "institution": null,
+      "expect": null
+    },
+    {
+      "id": "unnamed-008",
+      "message": "You have sent RWF 5,000 to TEST PERSON. Reference: FTCM26001TEST9. This transaction failed.",
+      "received_at": "2026-12-26T09:00:00Z",
+      "owner": "bank_sms",
+      "institution": "bank_of_kigali",
       "expect": null
     }
   ]

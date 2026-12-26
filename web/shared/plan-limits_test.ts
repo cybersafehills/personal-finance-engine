@@ -1,5 +1,5 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { parsePlanLimitError, planLimitMessage, planLimitMessageFor } from "./plan-limits.ts";
+import { parsePlanLimitError, parsePlanLimitMessage, planLimitMessage, planLimitMessageFor } from "./plan-limits.ts";
 
 Deno.test("parses the database error with its hint", () => {
   assertEquals(
@@ -42,4 +42,18 @@ Deno.test("unknown limit falls back to a generic message", () => {
 
 Deno.test("planLimitMessageFor returns null for unrelated errors", () => {
   assertEquals(planLimitMessageFor({ message: "boom" }, { plansVisible: true }), null);
+});
+
+Deno.test("a sentence it wrote is read back, and nothing else is", () => {
+  for (const kind of ["wallets", "budgets", "goals", "members", "rules"] as const) {
+    for (const limit of [0, 1, 5, null]) {
+      for (const plansVisible of [true, false]) {
+        const text = planLimitMessage({ code: "plan_limit_reached", kind, limit, plan: "free" }, { plansVisible });
+        const read = parsePlanLimitMessage(text);
+        assertEquals([read?.kind, read && planLimitMessage(read, { plansVisible })], [kind, text]);
+      }
+    }
+  }
+  assertEquals(parsePlanLimitMessage("Your plan includes up to 1 pony."), null);
+  assertEquals(parsePlanLimitMessage("Could not save."), null);
 });

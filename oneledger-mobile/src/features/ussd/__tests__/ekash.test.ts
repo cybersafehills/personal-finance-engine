@@ -1,8 +1,8 @@
-import { buildEkashCode, EKASH_TEMPLATE, ekashShareText } from "../ekash";
+import { buildEkashCode, ekashBlank, ekashShareText } from "../ekash";
 
 describe("eKash code", () => {
   it("is *182*1*2*<receiver>*<amount>#", () => {
-    expect(EKASH_TEMPLATE).toBe("*182*1*2*{receiver}*{amount}#");
+    expect(ekashBlank()).toBe("*182*1*2*…*…#");
     expect(buildEkashCode("0781234567", "5000")).toEqual({ ok: true, display: "*182*1*2*0781234567*5000#", telHref: "tel:*182*1*2*0781234567*5000%23" });
   });
   it("works for a bank account number and ignores spaces in the ID", () => {

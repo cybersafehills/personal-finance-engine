@@ -59,7 +59,7 @@ private const val AIRTEL = "airtel ?money|airtel rwanda|airtel"
 private const val MTN = "mtn ?(?:momo|mobile ?money|rwanda)|momo by mtn|momo ?rwanda|mtn|momo"
 
 private val BANKS: List<String> = listOf(
-    "bank of kigali|bk",
+    "bank of kigali|bk ?e-?bank(?:ing)?|bk",
     "bank of africa|boa(?: bank)?",
     "equity(?: bank)?|eazzy ?app|eazzy ?banking",
     "i ?& ?m(?: bank)?|i and m bank",
@@ -151,6 +151,12 @@ private fun accountMovementAt(message: String, brand: String): Boolean =
         .containsMatchIn(message) &&
         rx("""\bat (?:$brand)\s*[.,]""").containsMatchIn(message)
 
+/** A bank that never names itself: its reference, or your own partly hidden account that moved. */
+private val BANK_REFERENCE = Regex("""\bFT(?:CM)?\d{5}[A-Z0-9]{4,}\b""")
+private val OWN_ACCOUNT_MOVED = rx(
+    """\b(?:your|votre) (?:account|a/?c|acct|compte)\b[^.\d*xX]{0,20}(?!(?:\+?250|0)?7[2389])\d*[*xX]{2,}\d{2,}\b[^.]{0,30}\b(?:debited|credited|d[ée]bit[ée]|cr[ée]dit[ée])""",
+)
+
 /** Case matters: "I sent", not the I of "I&M". */
 private val FIRST_PERSON = Regex("""(?:^|\s)(?:I(?:['’](?:m|ve|ll|d))?|[Mm]y|[Ww]e must|[Tt]hey)\s+[A-Za-z]""")
 
@@ -172,6 +178,11 @@ private fun identifyOwner(rawMessage: String): String? {
         rx("""(?<![a-z0-9])(?:$it)(?![a-z0-9])""").containsMatchIn(message)
     }
     if (named > 1) return null
+    if (named == 0) {
+        return "bank_sms".takeIf {
+            BANK_REFERENCE.containsMatchIn(message) || OWN_ACCOUNT_MOVED.containsMatchIn(message)
+        }
+    }
 
     val second = mutableListOf<String>()
     if (speaksAs(message, MTN) || paidWith(message, MTN)) second += "mtn_momo"

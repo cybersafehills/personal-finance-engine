@@ -1,8 +1,10 @@
 # Government services: where every line comes from
 
-The list on the Government services page (`src/features/government/services.ts`) was checked on
-**26 December 2026**. Fees and codes change: check the source again before changing a line, and
-change the date shown on the page (`government.checked` in `src/i18n/areas/pay.ts`, EN and FR).
+The list is changed in the platform console, under **App content**: edit the form, confirm you
+checked the official source, and publish. Phones get it the next time the app is opened, with no app
+update. This page records where the first list, checked on **26 December 2026**, came from. The copy
+inside the app (`src/features/app-content/bundled.ts`) is only used until a phone has read the
+published list once.
 
 Article numbers are on Irembo's help centre:
 `https://support.irembo.gov.rw/en/support/solutions/articles/<number>`.

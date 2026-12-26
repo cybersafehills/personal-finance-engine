@@ -5,10 +5,11 @@ import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 const mockWallets = jest.fn();
+const mockSpace = { kind: "personal", role: "owner" };
 const mockStoreGet = jest.fn();
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/lib/device-store", () => ({ deviceStore: { get: () => mockStoreGet(), set: async () => {} } }));
-jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "w1" }) }));
+jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "w1", active: mockSpace }) }));
 jest.mock("@/api/mobile-api", () => ({ fetchWallets: () => mockWallets() }));
 
 const wallet = { id: "a", name: "My MoMo", provider: "mtn_momo", currency: "RWF", isPrimary: true, latestTxnAt: null, balance: { status: "confirmed", amountMinor: 14416n, asOf: "2026-11-19T06:47:00Z", basis: "provider_reported", reasons: [] } };
@@ -16,6 +17,7 @@ const unknown = { ...wallet, id: "b", name: "Dollar account", provider: "bank", 
 
 beforeEach(() => {
   resetRouterMock();
+  Object.assign(mockSpace, { kind: "personal", role: "owner" });
   mockStoreGet.mockReset().mockResolvedValue(null);
   mockWallets.mockReset().mockResolvedValue({ ok: true, workspaceId: "w1", wallets: [wallet, unknown] });
 });
@@ -36,6 +38,19 @@ describe("Wallets screen", () => {
     await render(<Wallets />);
     await fireEvent.press(await screen.findByRole("button", { name: /^My MoMo, MTN MoMo · Main wallet, RWF 14,416, Reported by message, As of / }));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: "/wallet/[id]", params: { id: "a" } });
+  });
+
+  it("adds another wallet from the page, whatever the plan", async () => {
+    await render(<Wallets />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Add wallet" }));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/accounts", params: { add: "1" } });
+  });
+
+  it.each([{ kind: "personal", role: "viewer" }, { kind: "household", role: "owner" }])("does not offer it where it would be refused", async (space) => {
+    Object.assign(mockSpace, space);
+    await render(<Wallets />);
+    expect(await screen.findByText("RWF 14,416")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add wallet" })).toBeNull();
   });
 
   it("keeps hidden balances off the screen and out of spoken labels", async () => {

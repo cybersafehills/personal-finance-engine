@@ -81,3 +81,14 @@ export function planLimitMessageFor(error: ErrorLike | Error, wording: PlanLimit
   const parsed = parsePlanLimitError(error);
   return parsed ? planLimitMessage(parsed, wording) : null;
 }
+
+/** Reads back a sentence planLimitMessage wrote, so the app can say it in the person's language. */
+export function parsePlanLimitMessage(text: string): PlanLimitError | null {
+  const said = /up to (\d+) /.exec(text);
+  const limits = said ? [Number(said[1])] : [0, null];
+  for (const kind of KINDS as readonly PlanLimitKind[]) for (const limit of limits) {
+    const error: PlanLimitError = { code: PLAN_LIMIT_CODE, kind, limit, plan: null };
+    if ([true, false].some((plansVisible) => planLimitMessage(error, { plansVisible }) === text)) return error;
+  }
+  return null;
+}

@@ -5,10 +5,11 @@ import { ScrollView, Share, View } from "react-native";
 
 import { Button, Card, Chip, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { ContactPickButton, SaveContactToggle } from "@/features/pay/ContactControls";
+import { loadOwnBankContacts } from "@/features/pay/quick-contacts";
 import { useFinishAtHome } from "@/features/pay/payment-update";
 import { createTrustedRecipient, ekashRecipients, getTrustedRecipients } from "@/features/pay/recipients";
 import { normalizeRwandaMsisdn } from "@/features/pay/target";
-import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
+import { buildEkashCode, ekashBlank, ekashShareText } from "@/features/ussd/ekash";
 import { useQuery } from "@/hooks/useQuery";
 import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -34,7 +35,11 @@ export default function Ekash() {
   const [contactProblem, setContactProblem] = useState<string | null>(null);
 
   // Saved contacts are a convenience: if they can't be read the page still works by typing.
-  const loadContacts = useCallback(async () => ekashRecipients(await getTrustedRecipients().catch(() => [])), []);
+  // Their own bank accounts come first, then the people they saved.
+  const loadContacts = useCallback(async () => {
+    const [banks, saved] = await Promise.all([loadOwnBankContacts().catch(() => []), getTrustedRecipients().catch(() => [])]);
+    return [...banks.map((b) => ({ id: b.key, name: b.name, kind: "other", receiverId: b.number })), ...ekashRecipients(saved)];
+  }, []);
   const { data: contacts } = useQuery(loadContacts);
 
   const touched = receiver.trim() !== "" || amount.trim() !== "";
@@ -175,7 +180,7 @@ export default function Ekash() {
           accessibilityLabel={ready ? m.flow.codeToDialValue(ready.display) : m.ekash.notReady}
           style={{ fontSize: 26, lineHeight: 32, color: ready ? colors.ekashNavy : colors.textMuted }}
         >
-          {ready ? ready.display : "*182*1*2*…*…#"}
+          {ready ? ready.display : ekashBlank()}
         </Text>
         {!ready ? (
           <Text variant="label" color={touched ? "attention" : "textMuted"} accessibilityLiveRegion="polite">

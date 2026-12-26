@@ -37,7 +37,8 @@ jest.mock("@/features/pay/phone-contacts", () => ({ pickPhoneContact: (...a: unk
 const mockTemplate = jest.fn();
 jest.mock("@/features/pay/activity", () => ({ getPaymentTemplate: (id: string) => mockTemplate(id) }));
 const mockQuick = jest.fn();
-jest.mock("@/features/pay/quick-contacts", () => ({ loadQuickContacts: () => mockQuick() }));
+const mockBanks = jest.fn();
+jest.mock("@/features/pay/quick-contacts", () => ({ loadQuickContacts: () => mockQuick(), loadOwnBankContacts: () => mockBanks() }));
 jest.mock("@/features/pay/payment-accounts", () => ({ loadPayableAccounts: () => mockAccounts() }));
 
 const account = { id: "acc1", name: "MTN MoMo" };
@@ -58,6 +59,7 @@ beforeEach(() => {
   resetRouterMock();
   mockCreate.mockReset();
   mockQuick.mockReset().mockResolvedValue([]);
+  mockBanks.mockReset().mockResolvedValue([]);
   mockHandoff.mockReset().mockResolvedValue({ ok: false });
   mockOpenUrl.mockReset().mockResolvedValue(undefined);
   mockAccounts.mockReset();
@@ -147,6 +149,15 @@ describe("the quick transfer row", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Set amount to 1,000 RWF" }));
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
     await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ recipientMsisdn: "250781234567", recipientName: "Amy", amountMinor: 1000 })));
+  });
+
+  // Ten digits from 07 would otherwise read as a phone, and 8 to 12 digits as a merchant code.
+  it.each(["0788123456", "4002111222"])("fills in the number of their own bank account %s, as an account", async (number) => {
+    mockBanks.mockResolvedValue([{ key: "bank:a1", kind: "pay_person", name: "Equity Bank", number, trusted: false, ownBank: true }]);
+    await render(<PayNew />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Equity Bank" }));
+    expect(screen.getByLabelText("Receiver").props.value).toBe(number);
+    expectReading("Bank account · eKash");
   });
 
   it("opens ready from Home, and one tap dials because the payee is the user's own", async () => {
