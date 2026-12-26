@@ -139,6 +139,31 @@ export function kindOf(rawMessage: string): MessageKind {
   return "other";
 }
 
+const NEVER_MONEY: ReadonlySet<MessageKind> = new Set([
+  "code",
+  "chat",
+  "warning",
+  "offer",
+  "request",
+  "limit_or_summary",
+  "loan_notice",
+  "not_done",
+  "not_finished",
+]);
+
+/**
+ * Certainly not a transaction: a code, an offer, a reminder. Strict on purpose,
+ * because the person is told all is well: a word that something was done, a
+ * reference or a balance, and it is not certain any more.
+ */
+export function movesNoMoney(rawMessage: string): boolean {
+  if (!NEVER_MONEY.has(kindOf(rawMessage)) || DONE.test(rawMessage)) {
+    return false;
+  }
+  const { hasReference, hasBalance } = hintsOf(rawMessage, null);
+  return !hasReference && !hasBalance;
+}
+
 /** What a question needs, by kind. A kind that is not here is never asked about. */
 const QUESTION: Partial<Record<MessageKind, AskReason>> = {
   outcome_unknown: "unclear_outcome",

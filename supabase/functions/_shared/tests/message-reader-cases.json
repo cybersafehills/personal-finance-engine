@@ -1780,9 +1780,15 @@
       "id": "null-027",
       "message": "Your account ****3390 has been debited with RWF 21,000.00 on 09/12/2026 12:12. Balance RWF 6,400.00.",
       "received_at": "2026-12-09T10:13:00Z",
-      "owner": null,
+      "owner": "bank_sms",
       "institution": null,
-      "expect": null
+      "expect": {
+        "direction": "out",
+        "status": "success",
+        "amount": 21000,
+        "fee": 0,
+        "balance": 6400
+      }
     },
     {
       "id": "null-028",

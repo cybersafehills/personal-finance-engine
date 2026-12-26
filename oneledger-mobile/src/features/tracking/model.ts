@@ -25,6 +25,9 @@ export type ConsoleModel = {
   route: "/shortcuts" | "/connect" | "/capture";
 };
 
+/** The server's reason when a bank or Airtel message has no wallet to go to. */
+export const NO_WALLET = "NO_MATCHING_WALLET";
+
 const IOS_ROUTE = "/shortcuts" as const;
 
 const words = () => getMessages().connect.tracking;
@@ -48,7 +51,7 @@ export function iosConsoleModel(
     return { tone: "attention", status: w.almostDone, detail: w.turnOnAutomation, action: w.finishSetup, cta: true, banner: true, route: IOS_ROUTE };
   }
   if (delivery.rejection && Date.parse(delivery.rejection.created_at) > Date.parse(delivery.captureAt ?? "1970-01-01")) {
-    return { tone: "attention", status: w.needsAttention, detail: w.latestRefused, action: w.checkIt, cta: true, banner: true, route: IOS_ROUTE };
+    return { tone: "attention", status: w.needsAttention, detail: delivery.rejection.reason_code === NO_WALLET ? w.latestNoWallet : w.latestRefused, action: w.checkIt, cta: true, banner: true, route: IOS_ROUTE };
   }
   // A setup test updates last_used_at too; only captureAt proves a message arrived.
   switch (iosHealthState({ ...device, lastUsedAtIso: delivery.captureAt }, now)) {

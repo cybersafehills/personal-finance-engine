@@ -152,6 +152,16 @@ describe("before setup: what is sent to OneLedger", () => {
     await render(<AutomaticTracking />);
     expect(await screen.findByText("You’re all set")).toBeTruthy();
   });
+
+  it("leads to adding the wallet when a bank message has nowhere to go", async () => {
+    mockLoadId.mockResolvedValue("cred-9");
+    mockLoadDone.mockResolvedValue("cred-9");
+    mockDeliveryStatus.mockResolvedValue(evidence({ rejection: { created_at: new Date().toISOString(), reason_code: "NO_MATCHING_WALLET" } }));
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText(/isn't in this Space yet/)).toBeTruthy();
+    await press("Add the wallet");
+    expect(router.push).toHaveBeenCalledWith("/accounts");
+  });
 });
 
 describe("step 1: add the shortcut", () => {

@@ -46,7 +46,12 @@ is better than a wrong transaction.**
    and only when the message speaks *as* that provider: its heading, "your
    Equity account", its signature, or a form only it writes. Naming a provider
    is not enough, and the note a sender typed is removed first. Nobody, or two
-   at once: no owner, nothing recorded.
+   at once: no owner, nothing recorded. We receive the text only, never the
+   sender's name, and many bank messages do not name the bank. When no provider
+   is named, a core-banking reference (`FT` + year + day + letters or digits) or
+   a movement of your own partly hidden account number means "a bank";
+   `FTCM...` is Bank of Kigali's eBank. That form comes from one real
+   screenshot, so confirm it with more messages.
 2. **Exact MTN wordings** (`ingest-momo/parser.ts`), unchanged, always first.
 3. **Field reader** (`fields.ts`) for every other wording. It looks for the
    amount, fee, balance, direction, date, reference and other party by their
@@ -60,7 +65,10 @@ is better than a wrong transaction.**
    provider, else the same person's only wallet of that provider in the same
    Space. Banks are also told apart by the wallet's name and account number.
    None, or several: not recorded. MTN messages that reach a bank wallet are no
-   longer recorded in it.
+   longer recorded in it. Only a franc wallet takes a bank message. A bank that
+   does not say which one it is needs the account number to match; otherwise the
+   person is asked, even with one bank wallet. A wallet with no recorded owner
+   counts as the only member's, in a Space with one member.
 
 ### What happens with each message (`triage.ts`)
 
@@ -91,7 +99,9 @@ message out of `needs_review`, so it is never read again. Unanswered questions
 disappear after 14 days.
 
 An Airtel or bank message with no matching wallet is refused by `/capture`
-(`422`) before anything is stored. Such transactions carry `source`
+(`422 NO_MATCHING_WALLET`) before anything is stored, and the app offers to add
+the wallet. A code, an offer or a reminder is answered `200 ignored`
+(`NOT_A_TRANSACTION` in the audit), so the phone does not report an error. Such transactions carry `source`
 `airtel_money` or `bank_sms`; what the field reader read carries
 `parser_version = adaptive-reader-v1`.
 

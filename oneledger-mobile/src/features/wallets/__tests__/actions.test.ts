@@ -16,7 +16,7 @@ it("switches default through the atomic authorized RPC in the current Space", as
 it("surfaces denied wallet changes as failures", async () => {
   mockRpc.mockResolvedValue({ error: { message: "mfa_required" } });
   expect(await makeDefaultWallet("hidden-account")).toMatchObject({ ok: false });
-  expect(await addWallet({ name: "Bank", provider: "bank", currency: "EUR" })).toMatchObject({ ok: false });
+  expect(await addWallet({ name: "Bank", provider: "bank", currency: "EUR" })).toMatchObject({ ok: false, message: expect.stringContaining("two-step") });
 });
 
 it("archives in the current Space and reports that an MFA challenge is needed", async () => {

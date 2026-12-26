@@ -36,6 +36,7 @@ function AccountsInSpace() {
   }, [activeId]);
   const { data, error, refresh } = useQuery(load);
   const [message, setMessage] = useState<string | null>(null);
+  const [addProblem, setAddProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const working = useRef(false);
@@ -45,18 +46,18 @@ function AccountsInSpace() {
   const canAdd = owner && active?.kind !== "household";
 
   /** One change at a time. Resolves true when it was saved. */
-  async function change(run: () => Promise<Outcome>): Promise<boolean> {
+  async function change(run: () => Promise<Outcome>, tell: (problem: string | null) => void = setMessage): Promise<boolean> {
     if (working.current) return false;
     working.current = true;
     setBusy(true);
-    setMessage(null);
+    tell(null);
     try {
       const result = await run();
-      if (!result.ok) { setMessage(result.message ?? t.saveFailed); return false; }
+      if (!result.ok) { tell(result.message ?? t.saveFailed); return false; }
       refresh();
       return true;
     } catch {
-      setMessage(t.saveFailedConnection);
+      tell(t.saveFailedConnection);
       return false;
     } finally {
       working.current = false;
@@ -107,10 +108,10 @@ function AccountsInSpace() {
               onArchive={() => confirmArchive(account)}
             />
           ))}
-          {canAdd ? <AddAccount busy={busy} onAdd={async (input) => {
+          {canAdd ? <AddAccount busy={busy} problem={addProblem} onAdd={async (input) => {
             // A new wallet has no balance yet: ask for it straight away, so it never sits at "—".
             let id: string | null = null;
-            const saved = await change(async () => { const r = await addWallet(input); if (r.ok && "id" in r && r.id) id = r.id; return r; });
+            const saved = await change(async () => { const r = await addWallet(input); if (r.ok && "id" in r && r.id) id = r.id; return r; }, setAddProblem);
             if (saved && id) router.push({ pathname: "/set-balance", params: { accountId: id } });
             return saved;
           }} /> : (
@@ -176,7 +177,7 @@ function AccountCard({ account, open, onToggle, owner, busy, onRename, onMain, o
   );
 }
 
-function AddAccount({ busy, onAdd }: { busy: boolean; onAdd(input: { name: string; provider: string; currency: string }): Promise<boolean> }) {
+function AddAccount({ busy, problem, onAdd }: { busy: boolean; /** Shown by the button: the top of a long page is out of sight. */ problem: string | null; onAdd(input: { name: string; provider: string; currency: string }): Promise<boolean> }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [provider, setProvider] = useState<string>("mtn_momo");
@@ -191,6 +192,7 @@ function AddAccount({ busy, onAdd }: { busy: boolean; onAdd(input: { name: strin
       <TextField label={t.accountName} value={name} onChangeText={setName} maxLength={120} placeholder={t.namePlaceholder} />
       <Text variant="label" color="textSecondary">{t.currency}</Text>
       <SegmentedControl label={t.currency} value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
+      {problem ? <Text color="attention" accessibilityRole="alert">{problem}</Text> : null}
       <Button
         label={t.create}
         fullWidth
