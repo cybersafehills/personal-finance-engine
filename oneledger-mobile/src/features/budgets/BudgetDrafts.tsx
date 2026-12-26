@@ -18,7 +18,7 @@ import {
 } from "./budget-lifecycle";
 import type { BudgetScope } from "./budget-session";
 import { periodLabel } from "./display";
-import { ActionProblem } from "../plan/ActionProblem";
+import { ActionProblem, type Problem } from "../plan/ActionProblem";
 import { isPlanLimitOutcome, planLimitText } from "../plan/limit-message";
 
 const DEFAULT_INPUT: BudgetInput = {
@@ -190,7 +190,7 @@ function ActivateDraft({ scope, draft, onRefresh }: { scope: BudgetScope; draft:
   const words = m.planning.budgets;
   const [plan, setPlan] = useState<AllocationSnapshot | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [full, setFull] = useState<string | null>(null);
+  const [full, setFull] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
 
@@ -227,7 +227,7 @@ function ActivateDraft({ scope, draft, onRefresh }: { scope: BudgetScope; draft:
     setBusy(false);
     setPlan(null);
     if (isPlanLimitOutcome(result)) {
-      setFull(planLimitText(result.error));
+      setFull({ message: planLimitText(result.error), plan: true });
     } else if (result === "saved") {
       onRefresh();
     } else if (result === "stale") {
@@ -256,7 +256,7 @@ function ActivateDraft({ scope, draft, onRefresh }: { scope: BudgetScope; draft:
           <Button label={words.cancelActivation} variant="ghost" disabled={busy} onPress={() => setPlan(null)} />
         </>
       ) : <Button label={words.reviewActivate} variant="secondary" loading={busy} onPress={review} />}
-      <ActionProblem problem={full ? { message: full, plan: true } : null} />
+      <ActionProblem problem={full} />
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
     </View>
   );

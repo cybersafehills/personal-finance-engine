@@ -24,3 +24,13 @@ it("offers no plans for another failure", async () => {
   await render(<ActionProblem problem={{ message: "Couldn't save." }} />);
   expect(screen.queryByRole("button", { name: "See plans" })).toBeNull();
 });
+
+it("is gone after a visit to the plans, and back if the plan still refuses", async () => {
+  const view = await render(<ActionProblem problem={{ message: "Full.", plan: true }} />);
+  const problem = { message: "Full.", plan: true };
+  await view.rerender(<ActionProblem problem={problem} />);
+  await fireEvent.press(screen.getByRole("button", { name: "See plans" }));
+  expect(screen.queryByText("Full.")).toBeNull();
+  await view.rerender(<ActionProblem problem={{ ...problem }} />);
+  expect(screen.getByText("Full.")).toBeOnTheScreen();
+});

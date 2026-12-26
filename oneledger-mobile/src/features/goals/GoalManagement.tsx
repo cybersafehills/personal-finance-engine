@@ -9,7 +9,7 @@ import { amountKeyboard, amountReading, amountRefusal } from "@/lib/amount-input
 import { space } from "@/theme/tokens";
 import { contributionMinor } from "./contributions";
 import { goalTypeLabel } from "./display";
-import { ActionProblem } from "../plan/ActionProblem";
+import { ActionProblem, type Problem } from "../plan/ActionProblem";
 import { isPlanLimitOutcome, planLimitText } from "../plan/limit-message";
 import { archiveManagedGoal, createManagedGoal, removeGoalContribution, type GoalScope, type NewGoal } from "./management";
 import type { Currency, GoalType } from "./types";
@@ -37,7 +37,7 @@ export function NewGoalControl({ scope, onSaved }: { scope: GoalScope; onSaved()
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
-  const [full, setFull] = useState<string | null>(null);
+  const [full, setFull] = useState<Problem | null>(null);
   const running = useRef(false);
   const draft = useRef<NewGoal | null>(null);
   const editable = !busy && !uncertain;
@@ -65,7 +65,7 @@ export function NewGoalControl({ scope, onSaved }: { scope: GoalScope; onSaved()
     setBusy(false);
     if (isPlanLimitOutcome(result)) {
       if (!uncertain) draft.current = null;
-      setFull(planLimitText(result.error));
+      setFull({ message: planLimitText(result.error), plan: true });
       return;
     }
     if (result === "unconfirmed") {
@@ -131,7 +131,7 @@ export function NewGoalControl({ scope, onSaved }: { scope: GoalScope; onSaved()
         help={fullPrivacy ? undefined : amountReading(amount, currency)} />
       <TextField label={words.targetDate} value={date} onChangeText={setDate} editable={editable} maxLength={10} />
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
-      <ActionProblem problem={full ? { message: full, plan: true } : null} />
+      <ActionProblem problem={full} />
       <Button label={uncertain ? words.retryCreation : words.saveGoal} loading={busy} onPress={submit} />
       <Button label={uncertain ? words.review : m.common.cancel} variant="ghost" disabled={busy} onPress={close} />
     </Card>
