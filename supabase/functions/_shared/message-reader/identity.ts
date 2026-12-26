@@ -165,6 +165,15 @@ function accountMovementAt(message: string, brand: string): boolean {
 const BK_REFERENCE = /\bFTCM\d{5}[A-Z0-9]{4,}\b/;
 const BANK_REFERENCE = /\bFT\d{5}[A-Z0-9]{4,}\b/;
 const PHONE_NUMBER = "(?:\\+?250|0)?7[2389]";
+/**
+ * Forms only Bank of Kigali writes: how it closes its messages, and its eBank
+ * receipt with that reference. They name the other side too ("TRANSFER - MTN
+ * mobile money"), so they decide before the names are counted.
+ */
+const BK_FORMS: readonly RegExp[] = [
+  /\bfor (?:enquiry|enquiries|inquiry|inquiries),? call BK\b/i,
+  /\b(?:credited|debited) (?:account|a\/c)\s*:.{0,200}\bEvent ?#\s*:\s*FTCM\d{5}/i,
+];
 const OWN_ACCOUNT_MOVED = new RegExp(
   `\\b(?:your|votre) (?:account|a/?c|acct|compte)\\b[^.\\d*xX]{0,20}(?!${PHONE_NUMBER})\\d*[*xX]{2,}\\d{2,}\\b[^.]{0,30}\\b(?:debited|credited|d[ée]bit[ée]|cr[ée]dit[ée])`,
   "i",
@@ -261,7 +270,10 @@ export function identifyOwner(
   }
   if (headedBy(message, AIRTEL)) first.push(airtel);
   for (const [key, brand] of BANKS) {
-    if (headedBy(message, brand)) {
+    if (
+      headedBy(message, brand) ||
+      (key === "bank_of_kigali" && BK_FORMS.some((r) => r.test(message)))
+    ) {
       first.push({ provider: "bank_sms", institution: key });
     }
   }
@@ -306,7 +318,7 @@ export function identifyOwner(
  */
 const HAS_AMOUNT = /(?:\b(?:RWF|FRW|RF)\s?[:.]?\s?\d|\d\s?(?:RWF|FRW|RF)\b)/i;
 const REPORTS_MOVEMENT =
-  /\b(?:sent|paid|payment|purchased?|bought|received|transferred|transfer|debit|credit|withdrawn|withdrew|withdrawal|deposit|charged|envoy|pay|retir|re[çc]u|transf[ée]r|d[ée]bit|cr[ée]dit|yakiriye|wohereje|wakiriye|wishyuye|wabikuje|wabikije|spent|executed|recovered|deducted|wdl|moved|retrait|pr[ée]l[èe]vement|virement|chq|cash|interest|inward|money in|paiement|vers[ée]|yashyizwe|washyizwe|ashyizwe|yakuwe|yoherejwe|yabikijwe|havuyeho|hashyizweho|mwakiriye|mwohereje|mwishyuye|mwabikuje|mubikuje|mwabikije|withdr[ae]wn?|yishyuwe)/i;
+  /\b(?:sent|paid|payment|purchased?|bought|received|transferred|transfer|debit|credit|withdrawn|withdrew|withdrawal|deposit|charged|envoy|pay|retir|re[çc]u|transf[ée]r|d[ée]bit|cr[ée]dit|yakiriye|wohereje|wakiriye|wishyuye|wabikuje|wabikije|spent|executed|recovered|deducted|wdl|moved|retrait|pr[ée]l[èe]vement|virement|chq|cash|interest|inward|money in|paiement|vers[ée]|yashyizwe|washyizwe|ashyizwe|yakuwe|yoherejwe|yabikijwe|havuyeho|hashyizweho|mwakiriye|mwohereje|mwishyuye|mwabikuje|mubikuje|mwabikije|withdr[ae]wn?|yishyuwe|[cd]r by)/i;
 const NEVER_KEPT =
   /\b(?:otp|one[- ]time|verification code|code is|do not share|promo|promotion|win|winner|congratulations|jackpot|loan|inguzanyo|overdue|eligible|statement is ready)\b/i;
 

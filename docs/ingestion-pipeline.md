@@ -16,6 +16,7 @@ It mirrors `ingest-momo/index.ts`'s post-evidence steps exactly:
 read (message-reader/read.ts)           → not certain ⇒ needs_review (+ a question, if it earns one)
 wallet of the message's own provider    → none, or several ⇒ needs_review (several: a question)
 exact MTN transaction-id dedupe         → hit  ⇒ duplicate_transaction (evidence superseded)
+same payment, told by another system    → hit  ⇒ duplicate_transaction (banks only)
 computeAccountingEffect                 → throw ⇒ accounting_failed
 live account re-check (findActiveAccount)→ gone ⇒ account_unavailable
 categorization (evaluatePolicies)
@@ -32,7 +33,7 @@ touch ingestion_connections.last_used_at┘
 
 - **Never routes or authorizes.** `route` is resolved and re-verified by the
   caller from trusted server state.
-- **Never creates a second transaction row; never auto-merges a duplicate.**
+- **Never creates a second transaction row; never auto-merges two recorded ones.**
 - Result: `processed | needs_review | duplicate_transaction | account_unavailable
   | accounting_failed | db_error`.
 
@@ -98,6 +99,26 @@ is better than a wrong transaction.**
 
 A transfer between two own accounts gives two messages with one reference. Money
 in from a bank keeps its id with `:IN` added, so neither is dropped as a repeat.
+
+One payment can also give several messages: Bank of Kigali sends a receipt from
+its app (`FTCM...`) and alerts from its core system (`FT...`). The same
+reference is an exact repeat. With different references `same-movement.ts` looks
+at bank transactions of the same wallet, amount and direction within 15 minutes.
+The same balance after the payment means one payment: a second one would have
+left less. Two references from the same system are always two payments. When one
+of the two gives no balance, both are kept and shown as a possible repeat.
+
+### Receipts printed as fields (`receipt.ts`)
+
+Internet and mobile banking receipts have no verb. "Credited account" and
+"Debited account" are both there, as names of fields, so the direction comes from
+them: a debited account with a "Transaction Charge" line is money out, a debited
+phone number is money in, anything else is not read. The status must say it was
+completed, and the amount must stand in its own field in francs. The field names
+come from a public app that reads these messages, not from real messages seen by
+us (`tests/bk-cases.json` is invented). Not read on purpose: dollar payments,
+eKash received without a currency (the alert for the same money is read), and
+card alerts, whose balance is the card's and not the account's.
 
 ### What happens with each message (`triage.ts`)
 

@@ -16,6 +16,7 @@ import type {
   TransactionType,
 } from "../../ingest-momo/types.ts";
 import { INCOMING, type MessageOwner, withoutSenderNote } from "./identity.ts";
+import { receiptOf } from "./receipt.ts";
 
 export const ADAPTIVE_READER_VERSION = "adaptive-reader-v1";
 
@@ -45,6 +46,13 @@ const SAFETY_NOTICE =
 export function withoutSafetyNotice(rawMessage: string): string {
   return rawMessage.replace(SAFETY_NOTICE, "").trim();
 }
+
+/**
+ * "Txn Des: School fees Txn Amt: ...": what the payment was for, in anybody's
+ * words. "Fees" there is no fee, and "received" is no direction.
+ */
+const DESCRIPTION =
+  /\bTxn Des(?:c(?:ription)?)?\s*:.*?(?=\s*\.?\s*(?:Txn (?:Amt|Amount|Charge|Date)|Notification Charge|Available Balance|Tx Ref)\b)/i;
 
 // ---------------------------------------------------------------- amounts
 
@@ -76,7 +84,7 @@ export function toAmount(text: string): number | null {
 }
 
 const FEE =
-  "(?:fees?|charges?|chgs?|commission|frais|cost|tax(?! payment)|vat|excise|levy|ikiguzi|amafaranga y['’]ikiguzi)";
+  "(?:fees?|charges?|chgs?|chrgs?|commission|frais|cost|tax(?! payment)|vat|excise|levy|ikiguzi|amafaranga y['’]ikiguzi)";
 const BALANCE =
   "(?:balance|bal|solde|h?asigaye(?:ho)?|h?usigaranye(?:ho)?|(?<=^|[.;|,]\\s)left(?=\\s*:)|musigaranye|remaining|remains|isigayeho|restant|ufite(?:ho)?|(?<=[.|,]\\s)wallet|umusigire|avail(?:able)?|disponible)";
 const OTHER =
@@ -104,7 +112,7 @@ function roleOf(before: string, after: string): Role {
     new RegExp(`(?<![\\p{L}])${w}(?![\\p{L}])${JOIN}$`, "iu").test(segment);
   // "20 RWF fee", "as a fee of", said after the amount.
   const labelledAfter = new RegExp(
-    `^\\s*(?:(?:as|in|for|of|de)\\s+)?(?:a\\s+|the\\s+)?(?:transaction\\s+|transfer\\s+|service\\s+)?${FEE}(?![\\p{L}])`,
+    `^\\s*(?:(?:as|in|for|of|de)\\s+)?(?:a\\s+|the\\s+)?(?:transaction\\s+|transfer\\s+|service\\s+)?${FEE}(?![\\p{L}])(?!\\s*[:=])`,
     "iu",
   ).test(after);
 
@@ -328,6 +336,8 @@ const UNPLACED_FEE =
 
 const ACCOUNT = "(?:account|a\\/?c|wallet|card|compte|konti)";
 const IN: readonly RegExp[] = [
+  // The title of an alert. "Beneficiary account credited" is not this.
+  /\balert(?: notification)?\s*[-:]\s*account credited\b/i,
   /^\W*(?:money )?received\b/i,
   /\bmoney received\b/i,
   /\bcredit\b(?! (?:card|limit|score))/i,
@@ -541,8 +551,18 @@ function findDate(
       "i",
     ),
   );
+  // "Mon Dec 07 14:00:36 CAT 2026": the year stands after the time.
+  const yearLast = message.match(
+    /(?<![a-z])([a-z]{3}) (\d{1,2}) (\d{1,2}):(\d{2}):(\d{2}) CAT (20\d{2})(?!\d)/i,
+  );
+  // "12/7/26, 4:26 PM" is how a system set to American English writes 7 December.
+  const american = /(?<!\d)\d{1,2}\/\d{1,2}\/\d{2}, \d{1,2}:\d{2} [AP]M\b/
+    .test(message);
   const year = (v: string) => (v.length === 2 ? 2000 + Number(v) : Number(v));
-  if (iso) {
+  if (yearLast && monthOf(yearLast[1])) {
+    ymd = [[Number(yearLast[6]), monthOf(yearLast[1]), Number(yearLast[2])]];
+    time = yearLast.slice(3, 6);
+  } else if (iso) {
     ymd = [[Number(iso[1]), Number(iso[2]), Number(iso[3])]];
     time = iso.slice(4);
   } else if (named && monthOf(named[2])) {
@@ -565,6 +585,7 @@ function findDate(
       Number(dmy[1]),
       Number(dmy[2]),
     ]];
+    if (american) ymd.reverse();
     time = dmy.slice(4);
   }
   if (ymd.length === 0) {
@@ -616,6 +637,7 @@ function findDate(
 
 /** Labels of an id the provider gives out once, strongest first. */
 const STRONG_ID: readonly RegExp[] = [
+  /\bEvent\s?#\s*:\s*([A-Z0-9][A-Z0-9./-]*)/i,
   /\bFinancial Transaction Id\s*[:.#-]*\s*([A-Z0-9][A-Z0-9./-]*)/i,
   /\b(?:Transaction|Trans|Txn|Tx|T)\.?\s?(?:ID|No|Number|Ref|Reference)\.?\s*[:.#-]*\s*([A-Z0-9][A-Z0-9./-]*)/i,
   /\bFT\s?Id\s*[:.#-]*\s*([A-Z0-9][A-Z0-9./-]*)/i,
@@ -628,6 +650,9 @@ const BARE_ID: readonly RegExp[] = [
 ];
 const WEAK_ID =
   /\b(?:Ref(?:erence)?|R[ée]f(?:[ée]rence)?|Txn|Receipt)\s?(?:No|Number)?\.?\s*[:.#-]*\s*([A-Z0-9][A-Z0-9./-]*)/i;
+
+/** A core-banking reference: given out once, however few of its signs are digits. */
+const BANK_ID = /^FT(?:CM)?\d{5}[A-Z0-9]{4,}$/;
 
 const digits = (s: string) => s.replace(/\D/g, "").length;
 const tidyId = (s: string) => s.replace(/[./-]+$/, "");
@@ -647,7 +672,9 @@ function findReference(
   const weak = tidyId(message.match(WEAK_ID)?.[1] ?? "");
   if (weak && digits(weak) > 0) {
     return {
-      unique: weak.length >= 8 && digits(weak) >= 6 ? weak : null,
+      unique: BANK_ID.test(weak) || (weak.length >= 8 && digits(weak) >= 6)
+        ? weak
+        : null,
       any: weak,
     };
   }
@@ -829,7 +856,7 @@ const OWN_CARD =
   /\b(?:your|votre)\b[^.]{0,30}?\b(?:card|carte)\b[^\dxX*]{0,20}[\dxX*]/i;
 
 const SHOWN_ACCOUNT =
-  /(?<!\p{L})(?:accounts?|acct?|a\/c|compte|konti|numero|number)(?!\p{L})(?:\s+(?:yawe|yanyu|yanjye|n[°o.]\.?|number|numero|ya\s+\p{L}+))?\s*[:.]?\s*(?:(?:ending|irangira|(?:se )?terminant|finissant)\s+(?:in |with |by |na |par )?(\d{3,})|((?:[\dxX*]+-?)*(?:[xX*]{2,}|\*|\.{2,3})[\dxX*-]*\d{2,}))/giu;
+  /(?<!\p{L})(?:accounts?|ac(?:ct?)?|a\/c|compte|konti|numero|number)(?!\p{L})(?:\s+(?:yawe|yanyu|yanjye|n[°o.]\.?|number|numero|ya\s+\p{L}+))?\s*[:.]?\s*(?:(?:ending|irangira|(?:se )?terminant|finissant)\s+(?:in |with |by |na |par )?(\d{3,})|((?:[\dxX*]+-?)*(?:[xX*]{2,}|\*|\.{2,3})[\dxX*-]*\d{2,}))/giu;
 /** Every partly hidden number, whatever stands in front of it. */
 const ANY_HIDDEN = /(?:\d+-?)?(?:[xX*]{2,}|(?<![\w*])\*|\.{2,3})-?\d{2,}/g;
 const FROM_WORDS =
@@ -846,6 +873,12 @@ export function accountsShown(
   rawMessage: string,
   direction: "in" | "out",
 ): { own: string | null; other: string | null } {
+  const receipt = receiptOf(rawMessage);
+  if (receipt) {
+    return receipt.direction === direction
+      ? { own: receipt.own, other: receipt.other }
+      : { own: null, other: null };
+  }
   const text = withoutSenderNote(rawMessage.replace(/\s+/g, " "));
   const own = new Set<string>();
   const other = new Set<string>();
@@ -925,6 +958,8 @@ export function ownEnding(
 
 /** The end of the person's own account as the message shows it ("a/c **1234"). */
 export function ownAccountDigits(message: string): string | null {
+  const receipt = receiptOf(message);
+  if (receipt) return receipt.own;
   const text = withoutSenderNote(message.replace(/\s+/g, " "));
   const number = "((?:[\\dxX*]+[- ]?)*\\d{2,})";
   return text.match(
@@ -935,7 +970,7 @@ export function ownAccountDigits(message: string): string | null {
   )?.[1] ??
     // Alert style: "Acct ***2067". Only when partly hidden, and not "to A/C".
     text.match(
-      /(?<!\bto )\b(?:acct?|a\/c|account)\b\s*[:.]?\s*(?=[\dxX-]*[*xX]{2})((?:[\dxX*]+-?)*\d{2,})/i,
+      /(?<!\bto )\b(?:ac(?:ct?)?|a\/c|account)\b\s*[:.]?\s*(?=[\dxX-]*[*xX]{2})((?:[\dxX*]+-?)*\d{2,})/i,
     )?.[1] ??
     // "Account ending 270", when no other bank is named in front of it.
     text.match(
@@ -987,10 +1022,18 @@ export function readByFields(
   receivedAt: string | null,
 ): Reading {
   const unread = (reason: UnreadReason): Reading => ({ ok: false, reason });
-  const message = withoutSenderNote(
+  // A receipt that prints both sides as fields says by those fields, not by a
+  // verb, which way the money went (receipt.ts).
+  const receipt = receiptOf(rawMessage);
+  if (receipt && !receipt.direction) return unread("unclear_direction");
+  if (receipt && !receipt.completed) return unread("unclear_status");
+  const full = receipt?.text ?? withoutSenderNote(
     withoutSafetyNotice(rawMessage).replace(/\u00a0/g, " ").replace(/\s+/g, " ")
       .trim(),
   );
+
+  if (REVERSAL.test(full)) return unread("reversal");
+  const message = full.replace(DESCRIPTION, "|");
 
   // Every amount must be explained. When the person paid, an amount cut out with
   // the note may be a fee. When they received, a stranger wrote the note.
@@ -1005,7 +1048,6 @@ export function readByFields(
   if (UNPLACED_FEE.test(message)) return unread("unclear_amount");
 
   if (NOT_A_TRANSACTION.test(message)) return unread("not_a_transaction");
-  if (REVERSAL.test(message)) return unread("reversal");
   if (UNFINISHED.test(message) || ARRANGED.test(message)) {
     return unread("unfinished");
   }
@@ -1029,7 +1071,8 @@ export function readByFields(
   let moved = [...labelled, ...plain];
   // "Maintenance fee of RWF 1,180 has been charged": the fee IS the payment.
   const onlyFees = money.filter((m) => m.role === "fee");
-  const feeOnly = moved.length === 0 && onlyFees.length === 1;
+  // Not in a receipt: there the amount has its own field, perhaps in dollars.
+  const feeOnly = !receipt && moved.length === 0 && onlyFees.length === 1;
   if (feeOnly) moved = onlyFees;
   if (moved.length === 0) return unread("no_amount");
   if (moved.some((m) => m.value !== moved[0].value)) {
@@ -1055,7 +1098,11 @@ export function readByFields(
   if (!failed && receives && pays) return unread("unclear_direction");
 
   // Only an attempt to send or pay is ever reported as failed.
-  const direction = directionOf(message) ??
+  const said = directionOf(message);
+  if (receipt && said && said !== receipt.direction) {
+    return unread("unclear_direction");
+  }
+  const direction = receipt?.direction ?? said ??
     (failed
       ? "out"
       : (hasBalance ? plainDirection(message) : null) ?? accountSide(message));
@@ -1096,16 +1143,20 @@ export function readByFields(
   const reference = findReference(message);
   const proof = [reference.any, balance].filter((d) => d !== null).length;
   const corroborated = direction === "in"
-    ? proof + (ownAccountDigits(message) !== null ? 1 : 0) >= 2
-    : proof + (ownEnding(message, "out") !== null ? 1 : 0) >= 1;
+    ? proof + (ownAccountDigits(rawMessage) !== null ? 1 : 0) >= 2
+    : proof + (ownEnding(rawMessage, "out") !== null ? 1 : 0) >= 1;
   if (!corroborated) return unread("too_little_evidence");
 
-  const party = findCounterparty(message, direction);
-  const shown = accountsShown(message, direction);
+  const party = receipt
+    ? { ...receipt.party, reference: receipt.other }
+    : findCounterparty(full, direction);
+  const shown = accountsShown(rawMessage, direction);
   if (party.reference === null || party.reference === shown.own) {
     party.reference = shown.other;
   }
-  const type = typeOf(message, direction, party.institution !== null);
+  const type = receipt?.shop
+    ? "merchant_payment"
+    : typeOf(full, direction, party.institution !== null);
   return {
     ok: true,
     transaction: {

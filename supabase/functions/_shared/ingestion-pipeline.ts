@@ -37,6 +37,12 @@ import {
   fingerprintArgs,
 } from "../ingest-momo/raw-event.ts";
 
+import {
+  type Recorded,
+  type SameMovement,
+  sameMovement,
+} from "./same-movement.ts";
+
 export const PIPELINE_PARSER_VERSION = "momo-parser-v1.1";
 
 const READABLE_PROVIDERS = new Set(["mtn_momo", "airtel_money", "bank_sms"]);
@@ -135,6 +141,13 @@ export type PipelineDeps = {
     externalId: string,
     workspaceId: string,
   ) => Promise<{ id: string } | null>;
+  /** Bank transactions of the same wallet, amount and way, minutes apart (same-movement.ts). */
+  findRecordedNear?: (near: {
+    walletId: string;
+    amountRwf: number;
+    direction: "in" | "out";
+    occurredAt: string;
+  }) => Promise<Recorded[]>;
   classify: (input: {
     workspaceId: string;
     direction: ParsedTransaction["direction"];
@@ -321,13 +334,32 @@ export async function normalizeInboundMessage(
   }
 
   // --- exact MTN transaction-id dedupe ----------------------------------
-  if (parsed.external_transaction_id) {
-    let existing: { id: string } | null;
+  let twin: SameMovement | null = null;
+  {
+    let existing: { id: string } | null = null;
     try {
-      existing = await deps.findTransactionByExternalId(
-        parsed.external_transaction_id,
-        route.workspaceId,
-      );
+      if (parsed.external_transaction_id) {
+        existing = await deps.findTransactionByExternalId(
+          parsed.external_transaction_id,
+          route.workspaceId,
+        );
+      }
+      // --- the same payment, told by another of the bank's systems ------
+      if (
+        !existing && source === "bank_sms" && parsed.status === "success" &&
+        parsed.direction !== "neutral" && deps.findRecordedNear
+      ) {
+        twin = sameMovement(
+          parsed,
+          await deps.findRecordedNear({
+            walletId: choice.walletId,
+            amountRwf: parsed.amount_rwf,
+            direction: parsed.direction,
+            occurredAt: parsed.occurred_at,
+          }),
+        );
+        if (twin?.certain) existing = { id: twin.id };
+      }
     } catch {
       return { status: "db_error" };
     }
@@ -433,6 +465,11 @@ export async function normalizeInboundMessage(
       dedupeState = deriveDedupeState(count > 0 ? count : 0);
     }
   });
+  // Shown to the person as a possible repeat, beside the one it may repeat.
+  if (twin && !twin.certain && twin.fingerprint) {
+    dedupeFingerprint = twin.fingerprint;
+    dedupeState = "possible_duplicate";
+  }
 
   // --- ledger insert ------------------------------------------------
   const row: TransactionInsertRow = {

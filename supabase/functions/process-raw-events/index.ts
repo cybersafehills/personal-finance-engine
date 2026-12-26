@@ -19,6 +19,7 @@ import {
   type PipelineDeps,
   type PipelineRoute,
 } from "../_shared/ingestion-pipeline.ts";
+import { SAME_MOVEMENT_MINUTES } from "../_shared/same-movement.ts";
 import {
   authorizeProcessorRequest,
   canReadAgain,
@@ -112,6 +113,33 @@ function buildDeps(): PipelineDeps {
         .eq("workspace_id", workspaceId)
         .maybeSingle();
       return data ? { id: data.id as string } : null;
+    },
+    findRecordedNear: async (near) => {
+      const at = Date.parse(near.occurredAt);
+      const edge = (sign: number) =>
+        new Date(at + sign * SAME_MOVEMENT_MINUTES * 60_000).toISOString();
+      const { data, error } = await supabase
+        .from("transactions")
+        .select(
+          "id, external_transaction_id, balance_after_rwf, dedupe_fingerprint",
+        )
+        .eq("account_id", near.walletId)
+        .eq("source", "bank_sms")
+        .eq("status", "success")
+        .eq("direction", near.direction)
+        .eq("amount_rwf", near.amountRwf)
+        .neq("dedupe_state", "merged")
+        .gte("occurred_at", edge(-1))
+        .lte("occurred_at", edge(1));
+      if (error) throw new Error("recorded_near_failed");
+      return (data ?? []).map((t) => ({
+        id: t.id as string,
+        externalId: t.external_transaction_id as string | null,
+        balanceAfter: t.balance_after_rwf === null
+          ? null
+          : Number(t.balance_after_rwf),
+        fingerprint: t.dedupe_fingerprint as string | null,
+      }));
     },
     classify: (input) => evaluatePolicies(supabase, input),
     computeFingerprint: async (args) => {

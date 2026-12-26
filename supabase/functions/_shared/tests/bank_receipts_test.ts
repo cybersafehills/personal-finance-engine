@@ -1,0 +1,182 @@
+// Bank of Kigali's receipts and alerts, from the text to the wallet and to one
+// single transaction.
+
+import { assertEquals } from "jsr:@std/assert@1";
+import { cluesOf } from "../message-reader/fields.ts";
+import { readFinancialMessage } from "../message-reader/read.ts";
+import { receiptOf } from "../message-reader/receipt.ts";
+import { ownerOfSender, senderKey } from "../message-reader/sender.ts";
+import {
+  chooseWallet,
+  type WalletCandidate,
+} from "../message-reader/wallet.ts";
+import { detectProvider } from "../providers.ts";
+import { type Recorded, sameMovement } from "../same-movement.ts";
+
+const { received_at, cases } = JSON.parse(
+  await Deno.readTextFile(new URL("./bk-cases.json", import.meta.url)),
+);
+const BK = ownerOfSender(senderKey("BKeBANK"));
+const LATE = "2027-01-20T10:00:00Z";
+const read = (message: string, sender: typeof BK = null, at = received_at) => {
+  const r = readFinancialMessage(message, at, undefined, sender);
+  return r.ok && r.parsed.status === "success" ? r.parsed : null;
+};
+
+Deno.test("bk: every wording, with and without the sender's name, on time or late", () => {
+  for (const { id, message, expect } of cases) {
+    for (const sender of [null, BK]) {
+      for (const at of [received_at, LATE]) {
+        const p = read(message, sender, at);
+        if (!expect) {
+          assertEquals(p, null, id);
+          continue;
+        }
+        assertEquals(
+          detectProvider(message, sender)?.providerKey,
+          "bank_sms",
+          id,
+        );
+        assertEquals({
+          direction: p?.direction,
+          amount: p?.amount_rwf,
+          fee: p?.fee_rwf,
+          balance: p?.balance_after_rwf,
+          id: p?.external_transaction_id,
+          at: p?.occurred_at,
+          own: p && cluesOf(message, p).account?.slice(-4),
+        }, {
+          direction: expect.direction,
+          amount: expect.amount,
+          fee: expect.fee,
+          balance: expect.balance,
+          id: `BANK_OF_KIGALI:${expect.id}`,
+          at: expect.at,
+          own: expect.own_ending,
+        }, id);
+        if ("party" in expect) {
+          assertEquals(p?.counterparty_name, expect.party, id);
+          assertEquals(p?.counterparty_reference, expect.other, id);
+        }
+      }
+    }
+  }
+});
+
+const wallet = (over: Partial<WalletCandidate>): WalletCandidate => ({
+  id: "momo",
+  workspaceId: "ws",
+  provider: "mtn_momo",
+  currency: "RWF",
+  isActive: true,
+  archivedAt: null,
+  ownerUserId: "user",
+  names: ["MoMo"],
+  maskedIdentifier: null,
+  ...over,
+});
+const momo = wallet({});
+const bank = (id: string, names: string[], maskedIdentifier: string | null) =>
+  wallet({ id, provider: "bank", names, maskedIdentifier });
+
+Deno.test("bk: a phone connected to MoMo files each message in the right BK wallet", () => {
+  const spending = bank("spending", ["BK"], "7341");
+  const savings = bank("savings", ["Bank of Kigali savings"], "9988");
+  const equity = bank("equity", ["Equity Bank"], null);
+  for (const { id, message, expect } of cases) {
+    if (!expect) continue;
+    for (const sender of [null, BK]) {
+      const r = readFinancialMessage(message, received_at, undefined, sender);
+      if (!r.ok) throw new Error(id);
+      const clues = cluesOf(message, r.parsed);
+      assertEquals(
+        chooseWallet(momo, [savings, equity, spending], r.owner, clues),
+        { ok: true, walletId: "spending", rerouted: true },
+        id,
+      );
+      // One BK wallet without its number, beside another bank's.
+      assertEquals(
+        chooseWallet(
+          momo,
+          [equity, bank("only", ["BK"], null)],
+          r.owner,
+          clues,
+        ),
+        { ok: true, walletId: "only", rerouted: true },
+        id,
+      );
+      // No BK wallet at all: never in MoMo, never in another bank's.
+      assertEquals(chooseWallet(momo, [equity], r.owner, clues).ok, false, id);
+    }
+  }
+});
+
+Deno.test("receipt: the fields say which way, and only when they can", () => {
+  const receipt = (credited: string, debited: string, charge = "") =>
+    receiptOf(
+      `TRANSFER - EKASH Sender KEZA DIVINE Beneficiary: MUGISHA ERIC Credited account: ${credited} Debited account: ${debited} Amount: RWF 10,000 ${charge} Event #: FT263400000Status: COMPLETED`,
+    );
+  const reached = receipt("000123456787341", "250780111222")!;
+  assertEquals(
+    [reached.direction, reached.own, reached.other, reached.party.name],
+    ["in", "000123456787341", "250780111222", "KEZA DIVINE"],
+  );
+  assertEquals(
+    receipt("0780111222", "100000007341", "Transaction Charge: RWF 20")!
+      .direction,
+    "out",
+  );
+  assertEquals(receipt("100000009988", "100000007341")!.direction, null);
+  assertEquals(receipt("0780111222", "0780333444")!.direction, null);
+  assertEquals(
+    receiptOf("Dear KEZA, your account ****7341 has been debited RWF 500."),
+    null,
+  );
+});
+
+Deno.test("card alerts are not taken for the account's own", () => {
+  assertEquals(senderKey("BKCardalert"), null);
+  assertEquals(senderKey("BK Cards"), null);
+});
+
+const RECEIPT = "BANK_OF_KIGALI:FTCM26341QWRT";
+const recorded = (over: Partial<Recorded> = {}): Recorded => ({
+  id: "first",
+  externalId: "BANK_OF_KIGALI:FT26341ABCD",
+  balanceAfter: 61450,
+  fingerprint: "fp-first",
+  ...over,
+});
+const second = (id: string | null, balance: number | null) => ({
+  external_transaction_id: id,
+  balance_after_rwf: balance,
+});
+
+Deno.test("same movement: a receipt and an alert that leave the same balance are one", () => {
+  assertEquals(sameMovement(second(RECEIPT, 61450), [recorded()]), {
+    certain: true,
+    id: "first",
+  });
+});
+
+Deno.test("same movement: two payments of the same amount stay two", () => {
+  assertEquals(sameMovement(second(RECEIPT, 42950), [recorded()]), null);
+  // One system, two references, even back at the same balance.
+  assertEquals(
+    sameMovement(second(RECEIPT, 61450), [
+      recorded({ externalId: "BANK_OF_KIGALI:FTCM26341AAAA" }),
+    ]),
+    null,
+  );
+  assertEquals(
+    sameMovement(second(null, null), [recorded({ balanceAfter: null })]),
+    null,
+  );
+});
+
+Deno.test("same movement: with one balance missing, the person is asked", () => {
+  assertEquals(sameMovement(second(RECEIPT, null), [recorded()]), {
+    certain: false,
+    fingerprint: "fp-first",
+  });
+});

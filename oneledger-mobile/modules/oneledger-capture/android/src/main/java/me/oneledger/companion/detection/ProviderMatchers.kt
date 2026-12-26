@@ -58,8 +58,9 @@ private fun rx(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE)
 private const val AIRTEL = "airtel ?money|airtel rwanda|airtel"
 private const val MTN = "mtn ?(?:momo|mobile ?money|rwanda)|momo by mtn|momo ?rwanda|mtn|momo"
 
+private const val BANK_OF_KIGALI = "bank of kigali|bk ?e-?bank(?:ing)?|bk"
 private val BANKS: List<String> = listOf(
-    "bank of kigali|bk ?e-?bank(?:ing)?|bk",
+    BANK_OF_KIGALI,
     "bank of africa|boa(?: bank)?",
     "equity(?: bank)?|eazzy ?app|eazzy ?banking",
     "i ?& ?m(?: bank)?|i and m bank",
@@ -153,6 +154,12 @@ private fun accountMovementAt(message: String, brand: String): Boolean =
 
 /** A bank that never names itself: its reference, or your own partly hidden account that moved. */
 private val BANK_REFERENCE = Regex("""\bFT(?:CM)?\d{5}[A-Z0-9]{4,}\b""")
+
+/** Forms only Bank of Kigali writes. They name the other side too, so they decide before names are counted. */
+private val BK_FORMS = listOf(
+    rx("""\bfor (?:enquiry|enquiries|inquiry|inquiries),? call BK\b"""),
+    rx("""\b(?:credited|debited) (?:account|a/c)\s*:.{0,200}\bEvent ?#\s*:\s*FTCM\d{5}"""),
+)
 private val OWN_ACCOUNT_MOVED = rx(
     """\b(?:your|votre) (?:account|a/?c|acct|compte)\b[^.\d*xX]{0,20}(?!(?:\+?250|0)?7[2389])(?:\d+-?)?(?:[*xX]{2,}|\*|\.{2,3})[ -]?\d{2,}\b[^.]{0,30}\b(?:debited|credited|d[ée]bit[ée]|cr[ée]dit[ée])""",
 )
@@ -214,7 +221,10 @@ private fun identifyOwner(rawMessage: String): String? {
     val first = mutableListOf<String>()
     if (MTN_FORMS.any { it.containsMatchIn(message) } || headedBy(message, MTN)) first += "mtn_momo"
     if (headedBy(message, AIRTEL)) first += "airtel_money"
-    for (brand in BANKS) if (headedBy(message, brand)) first += "bank_sms"
+    val bkForm = BK_FORMS.any { it.containsMatchIn(message) }
+    for (brand in BANKS) {
+        if (headedBy(message, brand) || (bkForm && brand == BANK_OF_KIGALI)) first += "bank_sms"
+    }
     if (first.isNotEmpty()) return first.singleOrNull()
 
     // Two providers named with no heading: not certain.
@@ -239,7 +249,7 @@ private val HAS_AMOUNT = rx(
     """(?:\b(?:RWF|FRW|RF)\s?[:.]?\s?\d|\d\s?(?:RWF|FRW|RF)\b)""",
 )
 private val REPORTS_MOVEMENT = rx(
-    """\b(?:sent|paid|payment|purchased?|bought|received|transferred|transfer|debit|credit|withdrawn|withdrew|withdrawal|deposit|charged|envoy|pay|retir|re[çc]u|transf[ée]r|d[ée]bit|cr[ée]dit|yakiriye|wohereje|wakiriye|wishyuye|wabikuje|wabikije|spent|executed|recovered|deducted|wdl|moved|retrait|pr[ée]l[èe]vement|virement|chq|cash|interest|inward|money in|paiement|vers[ée]|yashyizwe|washyizwe|ashyizwe|yakuwe|yoherejwe|yabikijwe|havuyeho|hashyizweho|mwakiriye|mwohereje|mwishyuye|mwabikuje|mubikuje|mwabikije|withdr[ae]wn?|yishyuwe)""",
+    """\b(?:sent|paid|payment|purchased?|bought|received|transferred|transfer|debit|credit|withdrawn|withdrew|withdrawal|deposit|charged|envoy|pay|retir|re[çc]u|transf[ée]r|d[ée]bit|cr[ée]dit|yakiriye|wohereje|wakiriye|wishyuye|wabikuje|wabikije|spent|executed|recovered|deducted|wdl|moved|retrait|pr[ée]l[èe]vement|virement|chq|cash|interest|inward|money in|paiement|vers[ée]|yashyizwe|washyizwe|ashyizwe|yakuwe|yoherejwe|yabikijwe|havuyeho|hashyizweho|mwakiriye|mwohereje|mwishyuye|mwabikuje|mubikuje|mwabikije|withdr[ae]wn?|yishyuwe|[cd]r by)""",
 )
 private val NEVER_KEPT = rx(
     """\b(?:otp|one[- ]time|verification code|code is|do not share|promo|promotion|win|winner|congratulations|jackpot|loan|inguzanyo|overdue|eligible|statement is ready)\b""",

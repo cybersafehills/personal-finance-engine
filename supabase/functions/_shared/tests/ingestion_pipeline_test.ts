@@ -454,3 +454,66 @@ Deno.test("pipeline: a payment nobody signed is asked about, never recorded", as
   assertEquals(calls.inserted, null);
   assertEquals(calls.questions, [["mm-1", "unclear_details"]]);
 });
+
+Deno.test("pipeline: a bank's receipt and its alert make one transaction, in either order", async () => {
+  const receipt =
+    "TRANSFER - MTN mobile money Credited account: 250780111222 Debited account: 100000007341 Amount: RWF 18,500 Transaction Charge: RWF 150 Event #: FTCM26341QWRT Status: COMPLETED Date: 12/7/26, 4:26 PM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000";
+  const notice =
+    "Bank of Kigali Alert Notification - Account Debited A/c No.: ********7341 Txn Des: Transfer Txn Amt: RWF18,500.00DR Txn Date: 7 DEC 2026 Tx Ref:FTCM26341QWRT A/c Balance: RWF61,450.00 For enquiry call BK: 250780000000";
+  const alert =
+    "Dear KEZA DIVINE, your account ********7341 has been debited RWF18,500. Ref: FT26341ABCD on 07-12-2026 16:27:10. Txn Description: Transfer. Txn Charge: RWF150. Notification Charge: RWF0. Available Balance: RWF61,450. For inquiries call BK: 250780000000.";
+  for (const order of [[receipt, notice, alert], [alert, receipt, notice]]) {
+    const ledger: TransactionInsertRow[] = [];
+    const statuses: string[] = [];
+    for (const rawMessage of order) {
+      const { deps } = fakeDeps({
+        findTransactionByExternalId: (id) =>
+          Promise.resolve(
+            ledger.some((t) => t.external_transaction_id === id)
+              ? { id: "txn-0" }
+              : null,
+          ),
+        findRecordedNear: (near) =>
+          Promise.resolve(
+            ledger.filter((t) =>
+              t.account_id === near.walletId &&
+              t.amount_rwf === near.amountRwf &&
+              t.direction === near.direction &&
+              Math.abs(
+                  Date.parse(t.occurred_at) - Date.parse(near.occurredAt),
+                ) <= 15 * 60_000
+            ).map((t) => ({
+              id: "txn-0",
+              externalId: t.external_transaction_id,
+              balanceAfter: t.balance_after_rwf,
+              fingerprint: t.dedupe_fingerprint,
+            })),
+          ),
+        insertTransaction: (row) => {
+          ledger.push(row);
+          return Promise.resolve({ ok: true, id: `txn-${ledger.length - 1}` });
+        },
+      });
+      const r = await normalizeInboundMessage(
+        {
+          rawMessage,
+          deviceReceivedAt: "2026-12-07T16:28:00+02:00",
+          providerKey: "bank_sms",
+        },
+        ROUTE,
+        REFS,
+        deps,
+      );
+      statuses.push(r.status);
+    }
+    assertEquals(
+      statuses.join(),
+      [
+        "processed",
+        "duplicate_transaction",
+        "duplicate_transaction",
+      ].join(),
+    );
+    assertEquals(ledger.length, 1);
+  }
+});
