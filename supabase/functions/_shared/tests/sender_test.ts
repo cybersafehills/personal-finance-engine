@@ -3,6 +3,7 @@ import { BANKS } from "../message-reader/identity.ts";
 import { ownerOfSender, senderKey } from "../message-reader/sender.ts";
 import { detectProvider } from "../providers.ts";
 import { readFinancialMessage } from "../message-reader/read.ts";
+import unseen from "./unseen-bank-cases.json" with { type: "json" };
 
 const AT = "2026-12-20T15:00:00+02:00";
 
@@ -45,13 +46,8 @@ Deno.test("sender: a bank's 'you have received' is not MTN's", () => {
   assertEquals(r.ok && r.parsed.amount_rwf, 9000);
 });
 
-Deno.test("sender: earns no more than the same name typed as a heading", async () => {
-  const load = async (name: string) =>
-    JSON.parse(
-      await Deno.readTextFile(new URL(`./${name}.json`, import.meta.url)),
-    );
-  const messages: string[] = (await load("unseen-bank-cases")).cases
-    .map((c: { message: string }) => c.message);
+Deno.test("sender: earns no more than the same name typed as a heading", () => {
+  const messages = unseen.cases.map((c) => c.message);
   const recorded = (message: string, sender: string | null) => {
     const owner = ownerOfSender(sender);
     if (!detectProvider(message, owner)) return false;
@@ -88,12 +84,8 @@ Deno.test("sender: a text that opens as another provider is not believed", () =>
   );
 });
 
-Deno.test("sender: it says who is speaking, not that a payment happened", async () => {
-  const { received_at, cases } = JSON.parse(
-    await Deno.readTextFile(
-      new URL("./unseen-bank-cases.json", import.meta.url),
-    ),
-  );
+Deno.test("sender: it says who is speaking, not that a payment happened", () => {
+  const { received_at, cases } = unseen;
   for (const { id, message, expect } of cases) {
     if (expect) continue;
     const r = readFinancialMessage(

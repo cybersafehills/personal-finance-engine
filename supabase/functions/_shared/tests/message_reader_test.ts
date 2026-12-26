@@ -15,6 +15,7 @@ import {
 // Every message, person, number and reference in the corpus is invented. The
 // wordings are guesses at how providers write: they prove that the reader
 // refuses rather than guesses, not that it knows a provider's real wording.
+import unseen from "./unseen-bank-cases.json" with { type: "json" };
 import corpus from "./message-reader-cases.json" with { type: "json" };
 
 type Expected = {
@@ -473,12 +474,8 @@ Deno.test("reader: with two accounts shown, each is on its own side", () => {
   }
 });
 
-Deno.test("reader: bank wordings it was not written for: never a trap, never wrong money", async () => {
-  const { received_at, cases } = JSON.parse(
-    await Deno.readTextFile(
-      new URL("./unseen-bank-cases.json", import.meta.url),
-    ),
-  ) as {
+Deno.test("reader: bank wordings it was not written for: never a trap, never wrong money", () => {
+  const { received_at, cases } = unseen as {
     received_at: string;
     cases: {
       id: string;

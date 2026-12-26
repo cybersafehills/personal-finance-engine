@@ -12,10 +12,9 @@ import {
 } from "../message-reader/wallet.ts";
 import { detectProvider } from "../providers.ts";
 import { type Recorded, sameMovement } from "../same-movement.ts";
+import bkCases from "./bk-cases.json" with { type: "json" };
 
-const { received_at, cases } = JSON.parse(
-  await Deno.readTextFile(new URL("./bk-cases.json", import.meta.url)),
-);
+const { received_at, cases } = bkCases;
 const BK = ownerOfSender(senderKey("BKeBANK"));
 const LATE = "2027-01-20T10:00:00Z";
 const read = (message: string, sender: typeof BK = null, at = received_at) => {
@@ -224,4 +223,21 @@ Deno.test("same movement: one balance missing", () => {
     certain: false,
     fingerprint: "fp-first",
   });
+});
+
+Deno.test("same movement: messages that print the minute are not joined hours apart", () => {
+  const text = (ref: string, at: string) =>
+    `Dear KEZA DIVINE, your account ********7341 has been debited RWF18,500. Ref: ${ref} on 07-12-2026 ${at}:10. Txn Description: Transfer. Txn Charge: RWF150. Notification Charge: RWF0. Available Balance: RWF61,450. For inquiries call BK: 250780000000.`;
+  const at = (hour: string) => `2026-12-07T${hour}:00+02:00`;
+  const first = read(text("FT26341ABCD", "09:10"), BK, at("09:11"))!;
+  const next = read(text("FTCM26341QWRT", "16:27"), BK, at("16:28"))!;
+  assertEquals(first.metadata.occurred_at_from, "message");
+  assertEquals(
+    sameMovement(next, [recorded({
+      externalId: first.external_transaction_id,
+      occurredAt: first.occurred_at,
+      timeFrom: String(first.metadata.occurred_at_from),
+    })]),
+    null,
+  );
 });
