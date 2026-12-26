@@ -1,4 +1,5 @@
 import { forgetQuery } from "@/hooks/query-cache";
+import { config } from "@/lib/config";
 import { deviceStore } from "@/lib/device-store";
 
 // Remembers which server-side device credential belongs to THIS iPhone's
@@ -103,7 +104,8 @@ export async function clearPendingCheck(): Promise<void> {
 
 // Who agreed to message text being sent to OneLedger. Asked before the first
 // setup step, and again for another account on this iPhone.
-const AGREED_KEY = "oneledger.ios.trackingAgreedBy";
+// Shortcut 3.3.0 also sends who a message came from, so it is asked afresh.
+const AGREED_KEY = config.shortcutAsksAndSendsSender ? "oneledger.ios.trackingAgreedBy.sender" : "oneledger.ios.trackingAgreedBy";
 
 export async function saveTrackingAgreed(userId: string | null): Promise<void> {
   try {

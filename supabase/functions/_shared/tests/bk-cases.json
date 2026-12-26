@@ -1,0 +1,248 @@
+{
+  "_comment": "Invented messages with Bank of Kigali's field names. The field names were learned second-hand, from a public app that reads these messages; no real message was seen. expect null: must never be recorded.",
+  "received_at": "2026-12-10T18:00:00+02:00",
+  "cases": [
+    {
+      "id": "to-momo",
+      "message": "TRANSFER - MTN mobile money Credited account: 250780111222 Debited account: 100000007341 Amount: RWF 18,500 Transaction Charge: RWF 150 Event #: FTCM26341QWRT Status: COMPLETED Date: 12/7/26, 4:26 PM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 18500,
+        "fee": 150,
+        "balance": 61450,
+        "id": "FTCM26341QWRT",
+        "at": "2026-12-07T16:26:00+02:00",
+        "party": null,
+        "other": "250780111222"
+      }
+    },
+    {
+      "id": "to-bk",
+      "message": "TRANSFER - Bank of Kigali Credited account: 100000009988 Debited account: 100000007341 Amount: RWF 32,000 Transaction Charge: RWF 0 Event #: FTCM26342PLKM Status: COMPLETED Date: 12/8/26, 9:05 AM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 32000,
+        "fee": 0,
+        "balance": 61450,
+        "id": "FTCM26342PLKM",
+        "at": "2026-12-08T09:05:00+02:00",
+        "party": null,
+        "other": "100000009988"
+      }
+    },
+    {
+      "id": "to-other-bank",
+      "message": "TRANSFER - Umurava Bank Rwanda Credited account: 3000000012 Debited account: 100000007341 Amount: RWF 7,300 Transaction Charge: RWF 500 Event #: FTCM26342ZXCV Status: COMPLETED Date: 12/8/26, 12:05 AM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 7300,
+        "fee": 500,
+        "balance": 61450,
+        "id": "FTCM26342ZXCV",
+        "at": "2026-12-08T00:05:00+02:00",
+        "party": null,
+        "other": "3000000012"
+      }
+    },
+    {
+      "id": "electricity",
+      "message": "Bill payment - Cash Power Credited A/C: 04200000123 Debited A/C: 100000007341 Amount: RWF 6000.0 Transaction Charge: RWF 0 Event #: FTCM26343ASDF Status: COMPLETED Date: 12/9/26, 5:55 PM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 6000,
+        "fee": 0,
+        "balance": 61450,
+        "id": "FTCM26343ASDF",
+        "at": "2026-12-09T17:55:00+02:00",
+        "party": "Cash Power",
+        "other": "04200000123"
+      }
+    },
+    {
+      "id": "airtime",
+      "message": "Bill payment - MTN Airtime Credited A/C: 250780111222 Debited A/C: 100000007341 Amount: RWF 1500.0 Transaction Charge: RWF 0 Event #: FTCM26343GHJK Status: COMPLETED Date: 12/9/26, 6:10 PM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 1500,
+        "fee": 0,
+        "balance": 61450,
+        "id": "FTCM26343GHJK",
+        "at": "2026-12-09T18:10:00+02:00",
+        "party": "MTN Airtime",
+        "other": "250780111222"
+      }
+    },
+    {
+      "id": "charge-null",
+      "message": "Bill payment - Credit card payment Credited A/C: 400000xxxxxx7788 Debited A/C: 100000007341 Amount: RWF 90000.0 Transaction Charge: RWF null Event #: FTCM26343YUIO Status: COMPLETED Date: 12/9/26, 1:20 PM Channel:MOBILE Available Balance: RWF null For enquiry call BK: 250780000000 / 0000",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 90000,
+        "fee": 0,
+        "balance": null,
+        "id": "FTCM26343YUIO",
+        "at": "2026-12-09T13:20:00+02:00",
+        "party": "Credit card payment",
+        "other": "400000xxxxxx7788"
+      }
+    },
+    {
+      "id": "charge-blank",
+      "message": "Bill payment - Water Credited A/C: 0042001 Debited A/C: 100000007341 Amount: RWF 4100.0 Transaction Charge:  Event #: FTCM26343BNMP Status: COMPLETED Date: 12/9/26, 12:43 PM Channel:MOBILE Available Balance:  For enquiry call BK: 250780000000 / 0000",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 4100,
+        "fee": 0,
+        "balance": null,
+        "id": "FTCM26343BNMP",
+        "at": "2026-12-09T12:43:00+02:00",
+        "party": "Water",
+        "other": "0042001"
+      }
+    },
+    {
+      "id": "shop",
+      "message": "BK Pay Beneficiary: ISOKO RYACU Credited account: 11000071 Debited account: 100000007341 Amount:RWF 8200 Transaction Charge:RWF 0 Event #:FTCM26341HJKL Status: COMPLETED Available Balance: RWF 61,450 Date: Mon Dec 07 14:00:36 CAT 2026 Channel:MOBILE For enquiry call BK: 250780000000 / 0000",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 8200,
+        "fee": 0,
+        "balance": 61450,
+        "id": "FTCM26341HJKL",
+        "at": "2026-12-07T14:00:36+02:00",
+        "party": "ISOKO RYACU",
+        "other": "11000071"
+      }
+    },
+    {
+      "id": "ekash-out",
+      "message": "TRANSFER - EKASH Beneficiary: KEZA DIVINE Credited account: 0780111222 Debited account: 100000007341 Amount:RWF 9000.00 Transaction Charge:RWF 20 Event #:FTCM26340TREW Status: COMPLETED Date: 2026-12-06 15:19:25.764 Channel:MOBILE Available Balance:RWF 61,450 For enquiry call BK:0000/0000",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 9000,
+        "fee": 20,
+        "balance": 61450,
+        "id": "FTCM26340TREW",
+        "at": "2026-12-06T15:19:25+02:00",
+        "party": "KEZA DIVINE",
+        "other": "0780111222"
+      }
+    },
+    {
+      "id": "notice-out",
+      "message": "Bank of Kigali Alert Notification - Account Debited A/c No.: ********7341 Txn Des: School fees Txn Amt: RWF21,000.00DR Txn Date: 9 DEC 2026 Tx Ref:FTCM26343LMNB A/c Balance: RWF9,120.00 For enquiry call BK:  250780000000",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 21000,
+        "fee": 0,
+        "balance": 9120,
+        "id": "FTCM26343LMNB",
+        "at": "2026-12-09T12:00:00+02:00"
+      }
+    },
+    {
+      "id": "notice-in",
+      "message": "Alert Notification - Account Credited A/c No.: ********7341 Txn Des: Rent Txn Amt: RWF35,000.00CR Txn Date: 9 DEC 2026 Tx Ref:FTCM26343VCXZ A/c Balance: RWF44,120.00 For enquiry call BK:  250780000000",
+      "expect": {
+        "direction": "in",
+        "own_ending": "7341",
+        "amount": 35000,
+        "fee": 0,
+        "balance": 44120,
+        "id": "FTCM26343VCXZ:IN",
+        "at": "2026-12-09T12:00:00+02:00"
+      }
+    },
+    {
+      "id": "alert-out",
+      "message": "Dear KEZA DIVINE, your account ********7341 has been debited RWF13,600. Ref: FT26344KJHG on 10-12-2026 09:30:00. Txn Description: Rent. Txn Charge: RWF20. Notification Charge: RWF10. Available Balance: RWF6,790. For inquiries call BK: 250780000000.",
+      "expect": {
+        "direction": "out",
+        "own_ending": "7341",
+        "amount": 13600,
+        "fee": 30,
+        "balance": 6790,
+        "id": "FT26344KJHG",
+        "at": "2026-12-10T09:30:00+02:00"
+      }
+    },
+    {
+      "id": "alert-in",
+      "message": "Dear KEZA DIVINE, your account ********7341 has been credited RWF50,000. Ref: FT26344MNBV on 10-12-2026 09:30:00. Txn Description: December pay. Txn Charge: RWF0. Notification Charge: RWF0. Available Balance: RWF56,790. For inquiries call BK: 250780000000.",
+      "expect": {
+        "direction": "in",
+        "own_ending": "7341",
+        "amount": 50000,
+        "fee": 0,
+        "balance": 56790,
+        "id": "FT26344MNBV:IN",
+        "at": "2026-12-10T09:30:00+02:00"
+      }
+    },
+    {
+      "id": "sent-back",
+      "message": "Dear KEZA DIVINE, your account ********7341 has been credited RWF50,000. Ref: FT26344MNBW on 10-12-2026 09:30:00. Txn Description: Reversal of a transfer. Txn Charge: RWF0. Notification Charge: RWF0. Available Balance: RWF56,790. For inquiries call BK: 250780000000.",
+      "expect": null
+    },
+    {
+      "id": "no-currency-in",
+      "message": "TRANSFER - EKASH Sender KEZA DIVINE Beneficiary: MUGISHA ERIC Credited account: 000123456787341 Debited account: 250780111222 Amount: 10000.00 Event #: FT263400000Status: COMPLETED Date: 2026-12-06T14:52:31+02:00",
+      "expect": null
+    },
+    {
+      "id": "no-charge-line",
+      "message": "TRANSFER - Bank of Kigali Credited account: 100000009988 Debited account: 100000007341 Amount: RWF 32,000 Event #: FTCM26342PLKA Status: COMPLETED Date: 12/8/26, 9:05 AM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "expect": null
+    },
+    {
+      "id": "failed",
+      "message": "TRANSFER - MTN mobile money Credited account: 250780111222 Debited account: 100000007341 Amount: RWF 18,500 Transaction Charge: RWF 150 Event #: FTCM26341QWRA Status: FAILED Date: 12/7/26, 4:26 PM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "expect": null
+    },
+    {
+      "id": "pending",
+      "message": "TRANSFER - MTN mobile money Credited account: 250780111222 Debited account: 100000007341 Amount: RWF 18,500 Transaction Charge: RWF 150 Event #: FTCM26341QWRB Status: PENDING Date: 12/7/26, 4:26 PM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "expect": null
+    },
+    {
+      "id": "unknown-status",
+      "message": "TRANSFER - MTN mobile money Credited account: 250780111222 Debited account: 100000007341 Amount: RWF 18,500 Transaction Charge: RWF 150 Event #: FTCM26341QWRC Status: ON QUEUE Date: 12/7/26, 4:26 PM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "expect": null
+    },
+    {
+      "id": "dollars",
+      "message": "TRANSFER - Umurava Bank Rwanda Credited account: 3000000001 Debited account: 100000007341 Amount: USD 275 Transaction Charge: USD 4 Event #: FTCM26341QWRD Status: COMPLETED Date: 12/7/26, 11:20 AM Channel:MOBILE Available Balance: USD 908.10 For enquiry call BK: 250780000000 / 0000",
+      "expect": null
+    },
+    {
+      "id": "dollars-charged-in-francs",
+      "message": "TRANSFER - Umurava Bank Rwanda Credited account: 3000000001 Debited account: 100000007341 Amount: 22.5USD Transaction Charge: RWF 500 Event #: FTCM26341QWRE Status: COMPLETED Date: 12/7/26, 11:20 AM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "expect": null
+    },
+    {
+      "id": "code",
+      "message": "Your one time password is 482913 for transfer of RWF 18,500. Do not share it with anyone. For enquiry call BK: 250780000000",
+      "expect": null
+    },
+    {
+      "id": "card",
+      "message": "KEZA,RWF5 400 Purchase approved with **7788 at Isoko on 11:47 05.12.26.Avail Bal RWF212 340.Queries?Call +250780000000.",
+      "expect": null
+    },
+    {
+      "id": "card-abroad",
+      "message": "KEZA,EUR73 Purchase approved with **7788 at Lisbon on 11:47 05.12.26.Avail Bal RWF212 340.Queries?Call +250780000000.",
+      "expect": null
+    }
+  ]
+}

@@ -57,7 +57,7 @@ export const NAVIGATION_DIVIDER = "#000000";
 export const APPLE_SHORTCUTS = {
   page: "#F2F2F7", card: "#FFFFFF", button: "#FAFAFC", ink: "#000000", grey: "#8A8A8E", line: "#DEDEE2", dash: "#D3D3D8", banner: "#E3E3E8",
   green: "#34C759", off: "#BDBDC2", bubbleOff: "#B4B4B8", blue: "#0A84FF", pill: "#E9F5FF", icon: "#AA8E6F", frame: "#1B1C1F", press: "rgba(17, 17, 17, 0.12)",
-  orange: "#FF9500", mail: "#5AC8FA", tile: "#87929B", folder: "#BE7FF0", panel: "#EDEDEF", field: "#D1D1D3", shade: "rgba(0, 0, 0, 0.22)", chevron: "#C4C4C7",
+  orange: "#FF9500", mail: "#5AC8FA", tile: "#87929B", addTile: "#309768", folder: "#BE7FF0", panel: "#EDEDEF", field: "#D1D1D3", shade: "rgba(0, 0, 0, 0.22)", chevron: "#C4C4C7",
 } as const;
 /** The style picker's gesture hint sits on screenshots of both themes, so it keeps a fixed white and black. */
 export const HINT_LIGHT = "#FFFFFF";

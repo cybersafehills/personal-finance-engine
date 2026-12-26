@@ -381,6 +381,9 @@ const en = {
       title: "Before you start",
       sent: "When a message containing “RWF” arrives, your Shortcut sends its text to OneLedger, to read the amount, who it was with and the date.",
       kept: "We keep the text of the money messages we recognise in your account. We don’t keep the others.",
+      // Shortcut 3.3.0 and later.
+      sentWithSender: "When a message containing “RWF” arrives, your Shortcut sends OneLedger its text and who it came from (a name or number). We read the amount, who it was with and the date.",
+      keptWithSender: "We keep the text of the money messages we recognise in your account. We use the sender only to tell which bank or wallet it is. We don’t keep the sender’s name or number, or the other messages.",
     },
     steps: { add: "Add the shortcut", check: "Check your shortcut", turnOn: "Turn on automatic tracking" },
     justNow: "just now",
@@ -406,7 +409,7 @@ const en = {
       },
       sender: {
         problem: "Shortcuts shows “Configure Sender”",
-        fix: "Change the Sender label to Message, contains RWF, and remove the extra row. If you can't, pick the sender of a real MoMo message.",
+        fix: "If you also see a row that says Message contains RWF, remove the Sender row: tap the minus, then Delete. If Sender is the only row, tap the word Sender and change it to Message, contains RWF. Don't choose a sender, or messages from your other banks and wallets are missed.",
       },
       confirm: {
         problem: "It asks me to confirm every time",
@@ -444,6 +447,13 @@ const en = {
     addShortcut: "Add the shortcut",
     deleteOld: "Delete any older OneLedger Capture first. ",
     tapAdd: "In Shortcuts, tap **Add Shortcut**, then come back here.",
+    // Shortcut 3.3.0 on iOS 27: the switch is on Apple's Add screen.
+    addSteps: "Then tap **Add the shortcut** below and do this:",
+    addAndTurnOn: [
+      "Tap **Set Up Shortcut**.",
+      "Turn on the **Automation** switch. It goes green.",
+      "Tap **Add Shortcut**, then come back here.",
+    ],
     openFailed: "Couldn’t open the shortcut. Check your internet and try again.",
     failures: {
       open: "Shortcuts didn’t open. Make sure the Shortcuts app is on this iPhone, then try again.",
@@ -475,6 +485,13 @@ const en = {
       "Tap the **grey switch** on this row.",
       "**Green** means it’s on. Now come back here.",
     ],
+    checkOn: "Check that the switch you turned on is **green**. Open Shortcuts and look at this row:",
+    checkSwitch: [
+      "**Green** means it’s on. Leave it, and come back here.",
+      "**Grey** means it’s off. Tap it once.",
+      "Now it’s on. Come back here.",
+    ],
+    isOn: "It’s green",
     findSwitch: [
       "Open the shortcut with the button below. If you see **Edit**, tap it.",
       "Tap the small blue arrow after **where**.",
@@ -518,6 +535,14 @@ const en = {
       rwfX: 193,
       addFilter: "Add Filter",
       confirm: "Confirm Before Run",
+      add: {
+        cancel: "Cancel",
+        report: "Report",
+        setUp: "Set Up Shortcut",
+        title: "Configure This Shortcut",
+        add: "Add Shortcut",
+        skip: "Skip Setup",
+      },
       make: {
         none: "No Automations",
         noneDetail: "Make shortcuts run automatically.",
@@ -1036,6 +1061,8 @@ const fr: typeof en = {
       title: "Avant de commencer",
       sent: "Quand un message contenant «\u00a0RWF\u00a0» arrive, votre raccourci envoie son texte à OneLedger, pour lire le montant, la personne ou l’entreprise, et la date.",
       kept: "Nous gardons dans votre compte le texte des messages d’argent que nous reconnaissons. Nous ne gardons pas les autres.",
+      sentWithSender: "Quand un message contenant «\u00a0RWF\u00a0» arrive, votre raccourci envoie à OneLedger son texte et son expéditeur (un nom ou un numéro). Nous y lisons le montant, la personne ou l’entreprise, et la date.",
+      keptWithSender: "Nous gardons dans votre compte le texte des messages d’argent que nous reconnaissons. L’expéditeur sert seulement à savoir de quelle banque ou de quel portefeuille il s’agit. Nous ne gardons ni son nom ou son numéro, ni les autres messages.",
     },
     steps: { add: "Ajouter le raccourci", check: "Vérifier le raccourci", turnOn: "Activer le suivi automatique" },
     justNow: "à l’instant",
@@ -1061,7 +1088,7 @@ const fr: typeof en = {
       },
       sender: {
         problem: "Raccourcis affiche «\u00a0Configurer l’expéditeur\u00a0»",
-        fix: "Remplacez le libellé Expéditeur par Message contient RWF et supprimez la ligne en trop. Si c’est impossible, choisissez l’expéditeur d’un vrai message MoMo.",
+        fix: "Si vous voyez aussi une ligne Message contient RWF, retirez la ligne Expéditeur\u00a0: touchez le moins, puis Supprimer. Si Expéditeur est la seule ligne, touchez ce mot et remplacez-le par Message contient RWF. Ne choisissez pas d’expéditeur, sinon les messages de vos autres banques et portefeuilles seront manqués.",
       },
       confirm: {
         problem: "On me demande de confirmer à chaque fois",
@@ -1099,6 +1126,12 @@ const fr: typeof en = {
     addShortcut: "Ajouter le raccourci",
     deleteOld: "Supprimez d’abord tout ancien OneLedger Capture. ",
     tapAdd: "Dans Raccourcis, touchez **Ajouter le raccourci**, puis revenez ici.",
+    addSteps: "Touchez ensuite **Ajouter le raccourci** ci-dessous et faites ceci\u00a0:",
+    addAndTurnOn: [
+      "Touchez **Configurer le raccourci**.",
+      "Activez l’interrupteur **Automatisation**. Il devient vert.",
+      "Touchez **Ajouter ce raccourci**, puis revenez ici.",
+    ],
     openFailed: "Impossible d’ouvrir le raccourci. Vérifiez votre connexion internet et réessayez.",
     failures: {
       open: "Raccourcis ne s’est pas ouvert. Vérifiez que l’app Raccourcis est installée sur cet iPhone, puis réessayez.",
@@ -1130,6 +1163,13 @@ const fr: typeof en = {
       "Touchez l’**interrupteur gris** de cette ligne.",
       "**Vert**, il est activé. Revenez maintenant ici.",
     ],
+    checkOn: "Vérifiez que l’interrupteur est **vert**. Ouvrez Raccourcis et regardez cette ligne\u00a0:",
+    checkSwitch: [
+      "**Vert**, c’est activé. N’y touchez pas et revenez ici.",
+      "**Gris**, c’est désactivé. Touchez-le une fois.",
+      "C’est activé. Revenez ici.",
+    ],
+    isOn: "Il est vert",
     findSwitch: [
       "Ouvrez le raccourci avec le bouton ci-dessous. Si vous voyez **Modifier**, touchez-le.",
       "Touchez la petite flèche bleue après **contenant**.",
@@ -1172,6 +1212,14 @@ const fr: typeof en = {
       rwfX: 190,
       addFilter: "Ajouter un filtre",
       confirm: "Confirmer avant l’exécution",
+      add: {
+        cancel: "Annuler",
+        report: "Signaler",
+        setUp: "Configurer le raccourci",
+        title: "Configurer ce raccourci",
+        add: "Ajouter ce raccourci",
+        skip: "Ignorer la configuration",
+      },
       make: {
         none: "Aucune automatisation",
         noneDetail: "Exécutez automatiquement les raccourcis.",

@@ -58,8 +58,9 @@ private fun rx(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE)
 private const val AIRTEL = "airtel ?money|airtel rwanda|airtel"
 private const val MTN = "mtn ?(?:momo|mobile ?money|rwanda)|momo by mtn|momo ?rwanda|mtn|momo"
 
+private const val BANK_OF_KIGALI = "bank of kigali|bk ?e-?bank(?:ing)?|bk"
 private val BANKS: List<String> = listOf(
-    "bank of kigali|bk ?e-?bank(?:ing)?|bk",
+    BANK_OF_KIGALI,
     "bank of africa|boa(?: bank)?",
     "equity(?: bank)?|eazzy ?app|eazzy ?banking",
     "i ?& ?m(?: bank)?|i and m bank",
@@ -114,9 +115,9 @@ private fun withoutSenderNote(message: String): String {
 }
 
 private fun headedBy(message: String, brand: String): Boolean {
-    val name = """(?:$brand)(?: (?:rwanda|mobile|app|plc|ltd|css|imf|sacco|international))*"""
+    val name = """(?:$brand)(?: (?:rwanda|mobile|app|plc|ltd|css|imf|sacco|international))*(?: ?\(rwanda\))?"""
     return listOf(
-        """^\W*(?:from\s+)?$name\s*(?:[:.|\]>!-]|(?:debit |credit |txn |transaction |e-?)?alerte?\b|notification\b)""",
+        """^\W*(?:from\s+)?$name\s*(?:[:.|\]>!-]|(?:debit |credit |txn |transaction |e-?)?alerte?\b|notification\b|notice\b)""",
         """^\W*(?:dear|hello|hi|cher|chere|bonjour|muraho|mukiriya)[^.:!?]{0,40}[,:]\s*$name\s*[:.!-]""",
         """\b$name\s+(?:new\s+)?(?:balance|bal|solde)\s*(?:is|:)?\s*(?:(?:RWF|FRW|RF)\s?)?\d""",
     ).any { rx(it).containsMatchIn(message) }
@@ -153,9 +154,59 @@ private fun accountMovementAt(message: String, brand: String): Boolean =
 
 /** A bank that never names itself: its reference, or your own partly hidden account that moved. */
 private val BANK_REFERENCE = Regex("""\bFT(?:CM)?\d{5}[A-Z0-9]{4,}\b""")
-private val OWN_ACCOUNT_MOVED = rx(
-    """\b(?:your|votre) (?:account|a/?c|acct|compte)\b[^.\d*xX]{0,20}(?!(?:\+?250|0)?7[2389])\d*[*xX]{2,}\d{2,}\b[^.]{0,30}\b(?:debited|credited|d[ée]bit[ée]|cr[ée]dit[ée])""",
+
+/** Forms only Bank of Kigali writes. They name the other side too, so they decide before names are counted. */
+private val BK_FORMS = listOf(
+    rx("""\bfor (?:enquiry|enquiries|inquiry|inquiries),? call BK\b"""),
+    rx("""\b(?:credited|debited) (?:account|a/c)\s*:.{0,200}\bEvent ?#\s*:\s*FTCM\d{5}"""),
 )
+private val OWN_ACCOUNT_MOVED = rx(
+    """\b(?:your|votre) (?:account|a/?c|acct|compte)\b[^.\d*xX]{0,20}(?!(?:\+?250|0)?7[2389])(?:\d+-?)?(?:[*xX]{2,}|\*|\.{2,3})[ -]?\d{2,}\b[^.]{0,30}\b(?:debited|credited|d[ée]bit[ée]|cr[ée]dit[ée])""",
+)
+
+/** Any institution, in any words: what it prints that a person does not. See writtenByInstitution in identity.ts. */
+private val PRINTED_REFERENCE = rx(
+    """\b(?:ref(?:erence|[ée]rence)?|r[ée]f|txn|trans(?:action)?|trx|receipt|re[çc]u|tid|trace|nimero|numero)\b\.?\s*(?:id|no|num(?:ber|[ée]ro)?|ref(?:erence)?|y['’]\w+)?\s*[.:#-]*\s*(?=[A-Z0-9/-]*\d[A-Z0-9/-]*\d)[A-Z0-9][A-Z0-9/-]{5,}""",
+)
+private val PRINTED_BALANCE = rx(
+    """\b(?:balance|bal|solde|avail(?:able)?|asigaye(?:ho)?|hasigaye(?:ho)?|usigaranye|disponible)\b\.?[^\d.;]{0,30}\d""",
+)
+private val INSTITUTION_DETAILS: List<Regex> = listOf(
+    rx("""\b(?:charges?|chgs?|fees?|frais|commission|ikiguzi)\b[^\d.;]{0,20}[1-9]"""),
+    rx("""\b\d{1,4}[-/. ](?:\d{1,2}|[a-zéû]{3,9})[-/. ]\d{2,4}\b.{0,8}?\b\d{1,2}:\d{2}"""),
+    rx("""(?:\d|\b|(?<=\s))[*xX]{2,}\d{2,}|\b(?:ending|irangira|(?:se )?terminant|finissant)\s+(?:in |with |by |na |par )?\d{3,}"""),
+)
+private const val ENDING =
+    """(?:ending|irangira|(?:se )?terminant|finissant)\s+(?:in |with |by |na |par )?\d{3,}"""
+private const val HIDDEN = """(?!(?:\+?250|0)?7[2389])(?:\d+-?)?(?:[*xX]{2,}|\*|\.{2,3})[ -]?\d{2,}"""
+private val OWN_NUMBER_SHOWN = rx(
+    """(?<!\p{L})(?:(?:your|votre)\s+(?:[\p{L}-]+\s+){0,2}(?:account|a/?c|acct|card|compte|carte)|konti yawe|ikarita yawe)(?!\p{L})\s*(?:no\.?|number)?\s*(?:$HIDDEN|$ENDING)""",
+)
+private val LABELLED_NUMBER = rx(
+    """(?<!\p{L})(?:account|acct?|a/c|card|compte|carte|konti)(?!\p{L})(?:\s+n[°o]?\.)?[^\d*xX.;]{0,20}(?:$HIDDEN|$ENDING)""",
+)
+private val MTN_WORDING = rx(
+    """mobile\s?money|\bTxId:|\bdial\s+\*\d|\b(?:payment of|you have received|a transaction of|transaction with amount)\s+[\d,]+\s+RWF|[\d,]+\s+RWF\s+transferred to\b""",
+)
+
+private fun writtenByInstitution(message: String): Boolean {
+    if (MTN_WORDING.containsMatchIn(message)) return false
+    val balance = PRINTED_BALANCE.containsMatchIn(message)
+    val others = INSTITUTION_DETAILS.count { it.containsMatchIn(message) }
+    if (INCOMING.containsMatchIn(message) && !balance) return false
+    if (OWN_NUMBER_SHOWN.containsMatchIn(message)) return true
+    if (LABELLED_NUMBER.containsMatchIn(message) && (balance || others >= 2)) return true
+    return if (PRINTED_REFERENCE.containsMatchIn(message)) {
+        others + (if (balance) 1 else 0) >= 2
+    } else {
+        balance && others >= 2
+    }
+}
+
+private fun unnamedBank(message: String): String? = "bank_sms".takeIf {
+    BANK_REFERENCE.containsMatchIn(message) || OWN_ACCOUNT_MOVED.containsMatchIn(message) ||
+        writtenByInstitution(message)
+}
 
 /** Case matters: "I sent", not the I of "I&M". */
 private val FIRST_PERSON = Regex("""(?:^|\s)(?:I(?:['’](?:m|ve|ll|d))?|[Mm]y|[Ww]e must|[Tt]hey)\s+[A-Za-z]""")
@@ -170,19 +221,18 @@ private fun identifyOwner(rawMessage: String): String? {
     val first = mutableListOf<String>()
     if (MTN_FORMS.any { it.containsMatchIn(message) } || headedBy(message, MTN)) first += "mtn_momo"
     if (headedBy(message, AIRTEL)) first += "airtel_money"
-    for (brand in BANKS) if (headedBy(message, brand)) first += "bank_sms"
+    val bkForm = BK_FORMS.any { it.containsMatchIn(message) }
+    for (brand in BANKS) {
+        if (headedBy(message, brand) || (bkForm && brand == BANK_OF_KIGALI)) first += "bank_sms"
+    }
     if (first.isNotEmpty()) return first.singleOrNull()
 
     // Two providers named with no heading: not certain.
-    val named = (listOf(MTN, AIRTEL) + BANKS).count {
+    val named = (listOf(MTN, AIRTEL) + BANKS).filter {
         rx("""(?<![a-z0-9])(?:$it)(?![a-z0-9])""").containsMatchIn(message)
     }
-    if (named > 1) return null
-    if (named == 0) {
-        return "bank_sms".takeIf {
-            BANK_REFERENCE.containsMatchIn(message) || OWN_ACCOUNT_MOVED.containsMatchIn(message)
-        }
-    }
+    if (named.size > 1) return null
+    if (named.isEmpty()) return unnamedBank(message)
 
     val second = mutableListOf<String>()
     if (speaksAs(message, MTN) || paidWith(message, MTN)) second += "mtn_momo"
@@ -190,6 +240,8 @@ private fun identifyOwner(rawMessage: String): String? {
     for (brand in BANKS) {
         if (speaksAs(message, brand) || accountMovementAt(message, brand)) second += "bank_sms"
     }
+    // The bank that is named may only stand at the other end.
+    if (second.isEmpty() && named[0] != MTN && named[0] != AIRTEL) return unnamedBank(message)
     return second.singleOrNull()
 }
 
@@ -197,7 +249,7 @@ private val HAS_AMOUNT = rx(
     """(?:\b(?:RWF|FRW|RF)\s?[:.]?\s?\d|\d\s?(?:RWF|FRW|RF)\b)""",
 )
 private val REPORTS_MOVEMENT = rx(
-    """\b(?:sent|paid|payment|purchased?|bought|received|transferred|transfer|debit|credit|withdrawn|withdrew|withdrawal|deposit|charged|envoy|pay|retir|re[çc]u|transf[ée]r|d[ée]bit|cr[ée]dit|yakiriye|wohereje|wakiriye|wishyuye|wabikuje|wabikije)""",
+    """\b(?:sent|paid|payment|purchased?|bought|received|transferred|transfer|debit|credit|withdrawn|withdrew|withdrawal|deposit|charged|envoy|pay|retir|re[çc]u|transf[ée]r|d[ée]bit|cr[ée]dit|yakiriye|wohereje|wakiriye|wishyuye|wabikuje|wabikije|spent|executed|recovered|deducted|wdl|moved|retrait|pr[ée]l[èe]vement|virement|chq|cash|interest|inward|money in|paiement|vers[ée]|yashyizwe|washyizwe|ashyizwe|yakuwe|yoherejwe|yabikijwe|havuyeho|hashyizweho|mwakiriye|mwohereje|mwishyuye|mwabikuje|mubikuje|mwabikije|withdr[ae]wn?|yishyuwe|[cd]r by)""",
 )
 private val NEVER_KEPT = rx(
     """\b(?:otp|one[- ]time|verification code|code is|do not share|promo|promotion|win|winner|congratulations|jackpot|loan|inguzanyo|overdue|eligible|statement is ready)\b""",

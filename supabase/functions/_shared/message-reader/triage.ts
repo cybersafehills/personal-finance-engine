@@ -15,6 +15,7 @@
 // received 50,000 RWF", and our red row would make it look real.
 
 import {
+  ARRANGED,
   contradictsItself,
   DONE,
   FAILED,
@@ -78,7 +79,7 @@ const words = (list: string) =>
   new RegExp(`(?<!\\p{L})(?:${list})(?!\\p{L})`, "iu");
 
 const CODE = words(
-  "otp|one[- ]time|verification code|code is|(?:share|use|enter) (?:this|the) (?:\\w+ )?code|code to|do not share|never share|code de v[ée]rification",
+  "otp|one[- ]time|(?:verification|confirmation|security|activation) code|code is|(?:share|use|enter) (?:this|the) (?:\\w+ )?code|code to|do not share|never share|code de (?:v[ée]rification|confirmation|s[ée]curit[ée])|ne (?:communiquez|partagez)|ntukabwire|ntugasangire",
 );
 const WARNING = words(
   "beware|fraud(?:sters?)?|scam(?:mers?)?|fake|claim(?:s|ing)?|lying|never call|stolen|suspicious|was this you|if (?:this was not|you did not|you did)",
@@ -120,6 +121,7 @@ export function kindOf(rawMessage: string): MessageKind {
   if (LOAN.test(text)) {
     return !failed && !DIAL.test(text) && !REQUEST.test(text) &&
         !OFFER.test(text) && !NOT_FINISHED.test(text) &&
+        !ARRANGED.test(text) &&
         LOAN_MOVED.test(text) && DONE.test(text)
       ? "loan_movement"
       : "loan_notice";
@@ -133,7 +135,7 @@ export function kindOf(rawMessage: string): MessageKind {
   if (failed) return SUCCESS.test(text) ? "contradiction" : "not_done";
   if (OFFER.test(text)) return "offer";
   if (REQUEST.test(text)) return "request";
-  if (NOT_FINISHED.test(text)) return "not_finished";
+  if (NOT_FINISHED.test(text) || ARRANGED.test(text)) return "not_finished";
   if (RETURNED.test(text)) return "money_returned";
   if (LIMIT.test(text)) return "limit_or_summary";
   if (inDoubt(text)) {
