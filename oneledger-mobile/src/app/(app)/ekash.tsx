@@ -5,6 +5,7 @@ import { ScrollView, Share, View } from "react-native";
 
 import { Button, Card, Chip, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { ContactPickButton, SaveContactToggle } from "@/features/pay/ContactControls";
+import { loadOwnBankContacts } from "@/features/pay/quick-contacts";
 import { useFinishAtHome } from "@/features/pay/payment-update";
 import { createTrustedRecipient, ekashRecipients, getTrustedRecipients } from "@/features/pay/recipients";
 import { normalizeRwandaMsisdn } from "@/features/pay/target";
@@ -34,7 +35,11 @@ export default function Ekash() {
   const [contactProblem, setContactProblem] = useState<string | null>(null);
 
   // Saved contacts are a convenience: if they can't be read the page still works by typing.
-  const loadContacts = useCallback(async () => ekashRecipients(await getTrustedRecipients().catch(() => [])), []);
+  // Their own bank accounts come first, then the people they saved.
+  const loadContacts = useCallback(async () => {
+    const [banks, saved] = await Promise.all([loadOwnBankContacts().catch(() => []), getTrustedRecipients().catch(() => [])]);
+    return [...banks.map((b) => ({ id: b.key, name: b.name, kind: "other", receiverId: b.number })), ...ekashRecipients(saved)];
+  }, []);
   const { data: contacts } = useQuery(loadContacts);
 
   const touched = receiver.trim() !== "" || amount.trim() !== "";

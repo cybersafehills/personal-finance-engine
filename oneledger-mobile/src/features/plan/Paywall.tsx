@@ -14,7 +14,7 @@ import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-cont
 import { Button, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { DynamicSheet } from "@/components/motion/DynamicSheet";
-import { billingAvailable, heldSubscription, manageSubscription, purchasePlan, restoreAvailable, restorePurchases, storeOffer } from "@/features/plan/billing";
+import { billingAvailable, canRetryStore, heldSubscription, manageSubscription, purchasePlan, restoreAvailable, restorePurchases, retryStore, storeOffer } from "@/features/plan/billing";
 import { useBilling } from "@/features/plan/use-billing";
 import { SUBSCRIPTIONS_PAGE, subscriptionDisclosure } from "@/features/plan/disclosure";
 import { CurrentPlanDetails } from "@/features/plan/CurrentPlanDetails";
@@ -107,12 +107,30 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   // What Apple's own page will show. It can belong to another Space, or to another OneLedger account.
   const [held, setHeld] = useState<PlanSelection | null>(null);
   useEffect(() => {
-    if (sheet !== "current") return;
     let cancelled = false;
     void heldSubscription().then(found => { if (!cancelled) setHeld(found); });
     return () => { cancelled = true; };
   }, [sheet, billing]);
-  const heldElsewhere = held && data && TIER_BY_COMMERCIAL_PLAN[held.plan] !== data.storedPlan ? held : null;
+  // Not while the plan is being read again: a purchase that has just landed must not look misplaced.
+  const heldElsewhere = held && data && !refreshing && TIER_BY_COMMERCIAL_PLAN[held.plan] !== data.storedPlan ? held : null;
+  const heldTier = heldElsewhere ? TIER_BY_COMMERCIAL_PLAN[heldElsewhere.plan] : null;
+  /** The person's own Space that has it, when it is one of theirs in this OneLedger account. */
+  const [holder, setHolder] = useState<{ tier: string; id: string; name: string } | null>(null);
+  const heldBy = holder?.tier === heldTier ? holder : null;
+  useEffect(() => {
+    if (!heldTier) return;
+    let cancelled = false;
+    void Promise.all(spaces.filter(s => s.id !== activeId && s.role === "owner").map(async s =>
+      (await loadPlan(s.id).catch(() => null))?.storedPlan === heldTier ? s : null,
+    )).then(found => {
+      const space = found.find(s => s !== null);
+      if (!cancelled) setHolder(space ? { tier: heldTier, id: space.id, name: space.name } : null);
+    });
+    return () => { cancelled = true; };
+  }, [heldTier, spaces, activeId]);
+  // Apple's page can only change a subscription there is. From a Space without one, "subscribing" there
+  // restarts an old subscription for whichever Space or account it was first bought for.
+  const canManage = held !== null || !data || data.storedPlan !== "free";
   const offer = storeOffer({ plan: selected, interval });
   // Only the store knows whether this person still has a free trial.
   const offerTrial = offer !== null && offer.trialDays !== null;
@@ -157,7 +175,7 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   }
   async function manage() {
     setSheet(null);
-    try { await manageSubscription(); refresh(); }
+    try { await manageSubscription(); setHeld(await heldSubscription()); refresh(); }
     catch { await Linking.openURL(SUBSCRIPTIONS_PAGE).catch(() => setLinkError(w.manageFallback)); }
   }
   useEffect(() => {
@@ -195,6 +213,10 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
     return () => back.remove();
   }, [context, onTimeline, closePlans, setup]);
   const plan = PLANS.find(p => p.id === selected)!;
+  const heldNote = heldElsewhere ? <View testID="held-elsewhere" style={styles.held}>
+    <Text variant="caption" color="attention">{w.heldElsewhere(PLANS.find(p => p.id === heldElsewhere.plan)!.name, intervalLabel(heldElsewhere.interval), heldBy?.name ?? null)}</Text>
+    {heldBy ? <Button label={w.space.switchTo(heldBy.name)} variant="secondary" size="sm" onPress={() => { setSheet(null); setActive(heldBy.id); }}/> : null}
+  </View> : null;
   const period = { label: intervalLabel(interval), unit: intervalUnit(interval) };
   function choosePlan(id: PlanId) {
     setStartError(null);
@@ -236,6 +258,10 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   // With large text or a very short window the price cards scroll, so the button stays on screen.
   // Only the store's own price is ever shown. With nothing to buy there are no prices and no button.
   const canBuy = billingAvailable();
+  // Someone sent here by a full plan came to pay: a store that was slow or offline is asked again.
+  const [asking, setAsking] = useState(false);
+  useEffect(() => { if (!billingAvailable()) void retryStore(); }, []);
+  const askStore = useCallback(async () => { setAsking(true); await retryStore(); setAsking(false); }, []);
   const shownPrice = (option: Interval): string | null => storeOffer({ plan: selected, interval: option })?.price ?? null;
   const pinPrices = !largeText && usableHeight >= 560;
   const choices = !canBuy ? null : <View style={[styles.prices, largeText && styles.pricesStacked]}>{offeredIntervals(selected).map(option => {
@@ -313,8 +339,10 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
         </> : canBuy ? <><PressableScale accessibilityRole="button" accessibilityLabel={cta} accessibilityState={{ disabled: !offer }} disabled={!offer} onPress={() => { setStartError(null); setNotice(null); if (offerTrial) { setStep({ name: "timeline", now: Date.now() }); } else setSheet("selection"); }} style={() => [styles.cta, !offer && styles.ctaOff]}><Text variant="bodyStrong" color="onSolid">{cta}</Text></PressableScale>
         <View style={styles.badge}><Feather name="check-circle" size={13} color={colors.textPrimary}/><Text variant="caption" style={styles.badgeText}>{badge}</Text></View></> : null}
         <Text variant="caption" color="textSecondary" style={[styles.center, styles.fine]}>{terms}</Text>
+        {!canBuy && canRetryStore() ? <Button label={words.common.tryAgain} variant="secondary" fullWidth loading={asking} onPress={() => void askStore()}/> : null}
         {context === "onboarding" || data?.plan === "free" ? <Pressable accessibilityRole="button" accessibilityLabel={words.free.continue} onPress={() => void closePlans()} style={styles.free}><Text variant="caption" color="textMuted">{words.free.continue}</Text></Pressable> : null}
         {pinPrices ? links : null}
+        {sheet === null ? heldNote : null}
         {notice ? <Text variant="caption" color={notice.bad ? "danger" : "textPrimary"} accessibilityRole="alert" style={styles.center}>{notice.text}</Text> : null}
       </View>
       {/* At the page's right edge, halfway down, so it never covers the pictures. */}
@@ -324,16 +352,16 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
     <DynamicSheet visible={sheet !== null} onClose={() => setSheet(null)} expandable={sheet === "current"} contentStyle={styles.sheetContent}>
         {sheet === "current" ? <>
           <Text variant="heading" accessibilityRole="header">{w.currentTitle}</Text><Text color="textSecondary">{active?.name ? w.spaceLine(active.name) : w.thisSpace}</Text>
-          {data ? <><Text variant="title">{planLabel(data.plan)}{data.onTrial && !data.granted ? w.trialSuffix : ""}</Text>{data.onTrial && data.trialEndsAt ? <Text variant="caption">{w.trialEnds(formatFullDateTime(data.trialEndsAt))}</Text> : null}{heldElsewhere ? <Text variant="caption" color="attention" testID="held-elsewhere">{w.heldElsewhere(PLANS.find(p => p.id === heldElsewhere.plan)!.name, intervalLabel(heldElsewhere.interval))}</Text> : null}<Text variant="caption" color="textSecondary">{w.recordsStay}</Text>{data.granted ? <Text variant="caption">{w.granted({ earned: data.granted.earned, plan: planLabel(data.granted.plan), until: data.granted.endsAt ? formatFullDateTime(data.granted.endsAt) : null, paidSeparate: data.storedPlan !== "free" })}</Text> : null}{error ? <Text color="attention">{w.refreshFailed}</Text> : null}</> : error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : <ActivityIndicator accessibilityLabel={w.loadingPlan} color={colors.brandAmber}/>}
+          {data ? <><Text variant="title">{planLabel(data.plan)}{data.onTrial && !data.granted ? w.trialSuffix : ""}</Text>{data.onTrial && data.trialEndsAt ? <Text variant="caption">{w.trialEnds(formatFullDateTime(data.trialEndsAt))}</Text> : null}{heldNote}<Text variant="caption" color="textSecondary">{w.recordsStay}</Text>{data.granted ? <Text variant="caption">{w.granted({ earned: data.granted.earned, plan: planLabel(data.granted.plan), until: data.granted.endsAt ? formatFullDateTime(data.granted.endsAt) : null, paidSeparate: data.storedPlan !== "free" })}</Text> : null}{error ? <Text color="attention">{w.refreshFailed}</Text> : null}</> : error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : <ActivityIndicator accessibilityLabel={w.loadingPlan} color={colors.brandAmber}/>}
           {data ? <CurrentPlanDetails stored={data.plan} credits={data.credits}/> : null}
           <Button label={refreshing ? w.refreshing : !data && error ? words.common.tryAgain : w.refresh} variant="secondary" loading={refreshing} onPress={refresh}/>
-          <Button label={w.manage} variant="ghost" onPress={() => void manage()}/>
+          {canManage ? <Button label={w.manage} variant="ghost" onPress={() => void manage()}/> : null}
         </> : sheet === "billing" ? <>
           <Text variant="heading" accessibilityRole="header">{words.billingTitle}</Text>
           <Text variant="title">{w.oneLedgerPlan(plan.name)}</Text>
           {canBuy ? <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{shownPrice(interval) ? w.perSlash(shownPrice(interval)!, period.unit) : w.notAvailable}</Text></View> : null}
           {disclosure ? disclosure.details.map(line => <Text key={line} variant="caption" color="textSecondary">{line}</Text>) : <Text variant="caption" color="textSecondary">{canBuy ? w.notInStore : words.billingNoStore}</Text>}
-          {canBuy ? <Button label={w.manage} variant="secondary" onPress={() => void manage()}/> : null}
+          {canBuy && canManage ? <Button label={w.manage} variant="secondary" onPress={() => void manage()}/> : null}
         </> : sheet === "space" ? <>
           <Text variant="heading" accessibilityRole="header">{w.space.choose}</Text><Text color="textSecondary">{spaceNote}</Text>
           {fitting.map(s => <Button key={s.id} label={s.name} variant="secondary" fullWidth onPress={() => { setActive(s.id); setSheet(null); }}/>)}
@@ -392,6 +420,7 @@ const useStyles = makeStyles(c => StyleSheet.create({
   cta: { minHeight: 52, borderRadius: 28, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, backgroundColor: c.heroStart },
   ctaOff: { opacity: 0.4 },
   center: { textAlign: "center" },
+  held: { gap: 6 },
   links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 2 },
   link: { minHeight: 44, minWidth: 44, paddingHorizontal: 3, alignItems: "center", justifyContent: "center" },
   sheetContent: { paddingHorizontal: 24, gap: 16 }, summary: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 12 },

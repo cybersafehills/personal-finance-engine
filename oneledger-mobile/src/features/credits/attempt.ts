@@ -1,4 +1,5 @@
 import { failureForStatus, type BearerResponse } from "@/api/bearer";
+import { isPlanRefusal } from "@/features/plan/limit-message";
 import { getMessages, type Messages } from "@/i18n";
 
 // One paid request = one client token (the server's idempotency key). The rule:
@@ -10,7 +11,7 @@ import { getMessages, type Messages } from "@/i18n";
 
 export type AttemptResult<T> =
   | { ok: true; value: T }
-  | { ok: false; message: string; /** true only when no answer arrived: retry with the same token. */ noResponse: boolean };
+  | { ok: false; message: string; /** true only when no answer arrived: retry with the same token. */ noResponse: boolean; /** The plan or its credits are why. */ plan?: true };
 
 /** The no-answer sentence, in the person's language. */
 export const noResponseMessage = (): string => getMessages().paid.attempt.noResponse;
@@ -47,10 +48,10 @@ export function settleAttempt<T>(
       : r.status === 200 || r.status >= 500
         ? w.generic
         : failureForStatus(r.status, what, r.body).message;
-    return { ok: false, message, noResponse: false };
+    return { ok: false, message, noResponse: false, ...(isPlanRefusal(message) ? { plan: true as const } : {}) };
   }
   const parsed = parse(r.body);
-  return parsed.ok ? parsed : { ok: false, message: parsed.message, noResponse: false };
+  return parsed.ok ? parsed : { ok: false, message: parsed.message, noResponse: false, ...(isPlanRefusal(parsed.message) ? { plan: true as const } : {}) };
 }
 
 /** The token for the next attempt after `result`. */

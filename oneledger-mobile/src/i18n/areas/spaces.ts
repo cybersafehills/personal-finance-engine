@@ -232,7 +232,18 @@ const en = {
       opens: "Opens this wallet",
       disclaimer: "OneLedger tracks these balances. It doesn’t hold your money.",
     },
-    bank: { yourBank: "Your bank", notListed: "Not listed? Type its name instead." },
+    bank: {
+      yourBank: "Your bank", notListed: "Not listed? Type its name instead.",
+      number: "Account number (optional)",
+      numberField: "Account number",
+      numberPlaceholder: "As your bank writes it",
+      numberHelp: "Only you can see the full number. It lets you pick this account when you send money, and helps match your bank's messages.",
+      numberInvalid: "Check the account number. Use the digits as your bank writes them.",
+      numberNotYours: "Only the person who added this account can save its number.",
+      addNumber: "Add account number",
+      changeNumber: "Change account number",
+      saveNumber: "Save number",
+    },
     errors: {
       notConnected: "The app isn't connected yet.",
       defaultFailed: "Couldn't change the default. Check your access and two-step verification, then try again.",
@@ -243,6 +254,7 @@ const en = {
       saveFailed: "Couldn't save your balance. Check your connection and try again.",
     },
     screen: {
+      add: "Add wallet",
       title: "Wallets",
       subtitle: "Choose a wallet to view its balance and activity",
       refreshFailed: "Couldn’t refresh. Showing the last fetched balances.",
@@ -674,7 +686,18 @@ const fr: typeof en = {
       opens: "Ouvre ce portefeuille",
       disclaimer: "OneLedger suit ces soldes. Il ne détient pas votre argent.",
     },
-    bank: { yourBank: "Votre banque", notListed: "Elle n’est pas dans la liste\u00a0? Saisissez son nom." },
+    bank: {
+      yourBank: "Votre banque", notListed: "Elle n’est pas dans la liste\u00a0? Saisissez son nom.",
+      number: "Numéro de compte (facultatif)",
+      numberField: "Numéro de compte",
+      numberPlaceholder: "Comme l’écrit votre banque",
+      numberHelp: "Vous seul pouvez voir le numéro complet. Il vous permet de choisir ce compte quand vous envoyez de l’argent et aide à reconnaître les messages de votre banque.",
+      numberInvalid: "Vérifiez le numéro de compte. Saisissez les chiffres comme votre banque les écrit.",
+      numberNotYours: "Seule la personne qui a ajouté ce compte peut enregistrer son numéro.",
+      addNumber: "Ajouter le numéro de compte",
+      changeNumber: "Modifier le numéro de compte",
+      saveNumber: "Enregistrer le numéro",
+    },
     errors: {
       notConnected: "L’application n’est pas encore connectée.",
       defaultFailed:
@@ -687,6 +710,7 @@ const fr: typeof en = {
       saveFailed: "Impossible d’enregistrer votre solde. Vérifiez votre connexion et réessayez.",
     },
     screen: {
+      add: "Ajouter un portefeuille",
       title: "Portefeuilles",
       subtitle: "Choisissez un portefeuille pour voir son solde et son activité",
       refreshFailed: "Impossible d’actualiser. Affichage des derniers soldes récupérés.",

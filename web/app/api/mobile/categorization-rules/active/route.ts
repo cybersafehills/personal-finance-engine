@@ -4,6 +4,7 @@ import { parseSetActive, toMobileRule } from "../../../../../lib/mobile-rules";
 import { getMobileRules } from "../../../../../lib/categorization/mobile-queries";
 import { requireSpaceAccess } from "../../../../../lib/mobile-spaces-server";
 import { MobileApiError, mobilePost, mobilePostOptions } from "../../../../../lib/mobile-request";
+import { planLimitMessageFor } from "../../../../../shared/plan-limits";
 import { supabaseSession } from "../../../../../lib/supabase-session-server";
 
 // POST /api/mobile/categorization-rules/active - pause or resume one rule.
@@ -33,6 +34,9 @@ export function POST(request: NextRequest) {
       .eq("id", ruleId)
       .eq("workspace_id", workspaceId)
       .select("id");
+    // Resuming counts against the plan, so a full plan refuses it. The app adds its own plans button.
+    const full = planLimitMessageFor(error, { plansVisible: false });
+    if (full) throw new MobileApiError(409, "plan_limit_reached", full);
     if (error) throw new Error(`rule update failed: ${error.message}`);
     if (!data || data.length === 0) {
       throw new MobileApiError(404, "not_found", "That rule wasn't found in this Space.");

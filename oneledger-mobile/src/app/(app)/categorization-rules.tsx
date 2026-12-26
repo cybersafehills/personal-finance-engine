@@ -4,6 +4,7 @@ import { View } from "react-native";
 
 import { fetchRules, setRuleActive } from "@/api/mobile-api";
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
+import { ActionProblem, type Problem } from "@/features/plan/ActionProblem";
 import type { Rule } from "@/features/rules/types";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
@@ -20,7 +21,7 @@ export default function CategorizationRules() {
   const load = useCallback(() => fetchRules(), []);
   const { data, loading, refresh } = useQuery(load);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<(Problem & { ruleId: string }) | null>(null);
   // A ref, not state, so a double tap cannot start two writes before a render.
   const inFlight = useRef(false);
 
@@ -28,10 +29,10 @@ export default function CategorizationRules() {
     if (inFlight.current || !active) return;
     inFlight.current = true;
     setBusyId(rule.id);
-    setError(null);
+    setProblem(null);
     try {
       const result = await setRuleActive(active.id, rule.id, !rule.active);
-      if (!result.ok) setError(result.message);
+      if (!result.ok) setProblem({ ruleId: rule.id, message: result.message, plan: result.plan });
       refresh(); // the server is the truth either way
     } finally {
       inFlight.current = false;
@@ -42,14 +43,6 @@ export default function CategorizationRules() {
   return (
     <Screen>
       <ScreenHeader title={t.title} subtitle={t.subtitle} />
-
-      {error ? (
-        <Card>
-          <Text variant="label" color="attention" accessibilityRole="alert">
-            {error}
-          </Text>
-        </Card>
-      ) : null}
 
       {loading && !data ? (
         <Text variant="label" color="textMuted">
@@ -88,6 +81,7 @@ export default function CategorizationRules() {
             <Text variant="caption" color="textMuted">
               {[rule.originLabel, rule.scopeLabel, rule.matchedLabel].flatMap((label) => (label ? [t.server(label)] : [])).join(" · ")}
             </Text>
+            <ActionProblem problem={problem?.ruleId === rule.id ? problem : null} />
             <Button
               label={rule.active ? t.pause : t.resume}
               variant="secondary"

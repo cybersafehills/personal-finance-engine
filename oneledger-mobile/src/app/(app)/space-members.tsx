@@ -4,6 +4,7 @@ import { Pressable, Share, View } from "react-native";
 
 import { inviteMember, removeMember, revokeInvite, setMemberRole } from "@/api/mobile-api";
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { ActionProblem, type Problem } from "@/features/plan/ActionProblem";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import {
   canEditRow,
@@ -66,7 +67,8 @@ async function loadAll(workspaceId: string) {
 function SpaceMembersFor({ space: sp }: { space: Space }) {
   const load = useCallback(() => loadAll(sp.id), [sp.id]);
   const { data, loading, error, refresh } = useQuery(load);
-  const [message, setMessage] = useState<string | null>(null);
+  // Which row was pressed, so its answer shows there and not at the top of the page.
+  const [problem, setProblem] = useState<(Problem & { rowId: string }) | null>(null);
   const [busy, setBusy] = useState(false);
   const { bearer, spaces: { members: t } } = useMessages().spaces;
 
@@ -74,12 +76,12 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
   const myRole = data?.members.find((m) => m.isSelf)?.role ?? sp.role;
 
   const act = useCallback(
-    async (run: () => Promise<{ ok: boolean; message?: string }>) => {
+    async (rowId: string, run: () => Promise<{ ok: boolean; message?: string; plan?: boolean }>) => {
       setBusy(true);
-      setMessage(null);
+      setProblem(null);
       const result = await run();
       setBusy(false);
-      if (!result.ok) setMessage(result.message ? bearer(result.message) : t.actFailed);
+      if (!result.ok) setProblem({ rowId, message: result.message ? bearer(result.message) : t.actFailed, plan: result.plan });
       refresh();
       return result.ok;
     },
@@ -91,12 +93,6 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
       <ScreenHeader guideId="spaces-page" title={sp.name} subtitle={t.subtitle(kindLabel(sp.kind))} />
 
       {sp.kind === "household" ? <HowHouseholdsWork /> : null}
-
-      {message ? (
-        <Text variant="label" color="attention" accessibilityRole="alert">
-          {message}
-        </Text>
-      ) : null}
 
       {loading && !data ? (
         <Text variant="label" color="textMuted">
@@ -116,8 +112,9 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
               label={memberLabel(member, data.names)}
               editable={canEditRow(myRole, member)}
               busy={busy}
-              onRole={(role) => act(() => setMemberRole(sp.id, member.membershipId, role))}
-              onRemove={() => act(() => removeMember(sp.id, member.membershipId))}
+              problem={problem?.rowId === member.membershipId ? problem : null}
+              onRole={(role) => act(member.membershipId, () => setMemberRole(sp.id, member.membershipId, role))}
+              onRemove={() => act(member.membershipId, () => removeMember(sp.id, member.membershipId))}
             />
           ))}
 
@@ -131,7 +128,8 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
                       key={invite.id}
                       invite={invite}
                       busy={busy}
-                      onCancel={() => act(() => revokeInvite(sp.id, invite.id))}
+                      problem={problem?.rowId === invite.id ? problem : null}
+                      onCancel={() => act(invite.id, () => revokeInvite(sp.id, invite.id))}
                     />
                   ))}
                 </View>
@@ -226,6 +224,7 @@ function MemberRow({
   label,
   editable,
   busy,
+  problem,
   onRole,
   onRemove,
 }: {
@@ -233,6 +232,7 @@ function MemberRow({
   label: string;
   editable: boolean;
   busy: boolean;
+  problem: Problem | null;
   onRole(role: MemberRole): Promise<boolean>;
   onRemove(): Promise<boolean>;
 }) {
@@ -305,6 +305,7 @@ function MemberRow({
               </View>
             </View>
           )}
+          <ActionProblem problem={problem} />
         </>
       ) : null}
     </Card>
@@ -314,10 +315,12 @@ function MemberRow({
 function InviteRow({
   invite,
   busy,
+  problem,
   onCancel,
 }: {
   invite: PendingInvite;
   busy: boolean;
+  problem: Problem | null;
   onCancel(): Promise<boolean>;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -345,6 +348,7 @@ function InviteRow({
           <Button label={t.keep} variant="ghost" onPress={() => setConfirming(false)} />
         </View>
       )}
+      <ActionProblem problem={problem} />
     </Card>
   );
 }
@@ -362,6 +366,7 @@ function InviteForm({
   const [role, setRole] = useState<InviteRole>("member");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refused, setRefused] = useState<Problem | null>(null);
   // The link exists only in this state: never stored, gone when dismissed.
   const [sent, setSent] = useState<{ email: string; emailSent: boolean; link: string | null } | null>(null);
   const { bearer, spaces: { members: t } } = useMessages().spaces;
@@ -373,10 +378,11 @@ function InviteForm({
     }
     setSending(true);
     setError(null);
+    setRefused(null);
     const result = await inviteMember(workspaceId, email.trim(), role);
     setSending(false);
     if (!result.ok) {
-      setError(bearer(result.message));
+      setRefused({ message: bearer(result.message), plan: result.plan });
       return;
     }
     setSent({ email: email.trim(), emailSent: result.emailSent, link: result.link });
@@ -393,6 +399,7 @@ function InviteForm({
         onChangeText={(t) => {
           setEmail(t);
           if (error) setError(null);
+          if (refused) setRefused(null);
         }}
         placeholder={t.emailPlaceholder}
         keyboardType="email-address"
@@ -402,6 +409,7 @@ function InviteForm({
         editable={!sending}
       />
       <RoleChips<InviteRole> options={INVITE_ROLE_OPTIONS} value={role} onPick={setRole} disabled={sending} />
+      <ActionProblem problem={refused} />
       <Button label={t.sendInvite} fullWidth loading={sending} onPress={submit} />
 
       {sent ? (

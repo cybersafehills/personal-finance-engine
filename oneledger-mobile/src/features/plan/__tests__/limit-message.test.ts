@@ -1,4 +1,7 @@
-import { isPlanLimitOutcome, planLimitOutcome, planLimitText } from "../limit-message";
+import { isPlanLimitOutcome, isPlanRefusal, planLimitOutcome, planLimitText, planRefusalText } from "../limit-message";
+import { resetLocaleForTests, setLocale } from "@/i18n/store";
+
+afterEach(() => resetLocaleForTests());
 
 const dbError = { message: "plan_limit_reached:wallets", hint: "limit=1;plan=free", code: "23514" };
 
@@ -19,13 +22,18 @@ describe("plan-limit outcome", () => {
 describe("plan-limit wording in the app", () => {
   const error = planLimitOutcome(dbError)!.error;
 
-  it("states the allowance and links to read-only plans even when checkout is unavailable", () => {
-    const text = planLimitText(error);
-    expect(text).toBe("Your plan includes up to 1 wallet. Everything you already have stays available. See Plan & billing to compare plans.");
-    expect(text).toMatch(/plan & billing/i);
+  it("leaves the way to the plans to the See plans button", () => {
+    expect(planLimitText(error)).toBe("Your plan includes up to 1 wallet. Everything you already have stays available.");
   });
 
-  it("always adds the plans pointer", () => {
-    expect(planLimitText(error)).toMatch(/Plan & billing/);
+  it("says the server's own sentence in French, and leaves any other as it came", () => {
+    setLocale("fr", { persist: false });
+    expect(planRefusalText("Your plan includes up to 1 wallet. Everything you already have stays available.")).toBe("Votre formule permet jusqu'à 1 portefeuille. Tout ce que vous avez déjà reste disponible.");
+    expect(planRefusalText("Something else.")).toBe("Something else.");
+  });
+
+  it("knows a finished refusal about the plan from any other failure", () => {
+    for (const text of ["Upgrade to schedule reports. Free includes on-demand reports.", "Your plan’s report email recipient limit is reached.", "AI Insights are included with Personal Plus only.", "You don't have enough credits for this statement."]) expect(isPlanRefusal(text)).toBe(true);
+    for (const text of ["Could not verify your plan. Try again.", "Enter a valid email address to receive reports.", null, 4]) expect(isPlanRefusal(text)).toBe(false);
   });
 });

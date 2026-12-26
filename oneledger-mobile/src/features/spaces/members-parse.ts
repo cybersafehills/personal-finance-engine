@@ -2,12 +2,15 @@
 // fixed, user-facing `message` for every refusal (never database text), so a
 // 4xx message can be shown as is; anything else gets a generic line.
 
+import { planRefusalText } from "@/features/plan/limit-message";
 import { getMessages } from "@/i18n/messages";
 
 export type WriteFailure = {
   ok: false;
   reason: "unavailable" | "unauthorized" | "mfa_required" | "error";
   message: string;
+  /** Set when the Space's plan is full: the plans page helps. */
+  plan?: true;
 };
 
 export type WriteResult<T extends object = object> = ({ ok: true } & T) | WriteFailure;
@@ -26,7 +29,7 @@ export function parseWriteFailure(status: number, body: unknown): WriteFailure {
     return { ok: false, reason: "mfa_required", message: words.mfa };
   }
   if (status >= 400 && status < 500 && typeof b.message === "string" && b.message) {
-    return { ok: false, reason: "error", message: b.message };
+    return { ok: false, reason: "error", ...(b.error === "plan_limit_reached" ? { message: planRefusalText(b.message), plan: true as const } : { message: b.message }) };
   }
   return { ok: false, reason: "error", message: words.generic };
 }

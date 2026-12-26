@@ -11,6 +11,7 @@ import { space } from "@/theme/tokens";
 
 import { addWallet } from "./actions";
 import { balanceCheckCode } from "./balance-prompt";
+import { cleanBankNumber } from "./bank-number-format";
 import { BankPicker } from "./BankPicker";
 import { parseBalanceInput } from "./display";
 import { recordBalance } from "./record";
@@ -41,7 +42,9 @@ export function WalletSetup({ existing, said, free, finish = false, finishing = 
   /** Left out where plans can't be shown. */
   onSeePlans?(): void;
 }) {
-  const w = useMessages().balance;
+  const all = useMessages();
+  const w = all.balance;
+  const words = all.spaces.wallets.bank;
   // Read once: the list grows while saving, and the page must not move under the person.
   const [before] = useState(existing);
   const [picked, setPicked] = useState<SetupKind[]>(() => {
@@ -51,6 +54,8 @@ export function WalletSetup({ existing, said, free, finish = false, finishing = 
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [bankName, setBankName] = useState("");
+  const [bankNumber, setBankNumber] = useState("");
+  const [numberError, setNumberError] = useState<string | null>(null);
   const [made, setMade] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState<Record<string, true>>({});
   const [refused, setRefused] = useState<string | null>(null);
@@ -95,9 +100,11 @@ export function WalletSetup({ existing, said, free, finish = false, finishing = 
       if (text && typed[row.key] === null) wrong[row.key] = decimals === 0 ? w.wholeNumber : amountRefusal(text, row.currency, w.amountCents);
     }
     setErrors(wrong);
+    const badNumber = picked.includes("bank") && !made.bank && !!bankNumber.trim() && !cleanBankNumber(bankNumber);
+    setNumberError(badNumber ? words.numberInvalid : null);
     setRefused(null);
     setProblem(null);
-    if (Object.keys(wrong).length) return;
+    if (badNumber || Object.keys(wrong).length) return;
     working.current = true;
     setBusy(true);
     let complete = true;
@@ -105,7 +112,7 @@ export function WalletSetup({ existing, said, free, finish = false, finishing = 
       for (const row of rows) {
         let id = row.id;
         if (!id && row.kind) {
-          const result = await addWallet({ name: row.name, provider: row.kind, currency: row.currency });
+          const result = await addWallet({ name: row.name, provider: row.kind, currency: row.currency, ...(row.kind === "bank" && bankNumber.trim() ? { number: bankNumber } : {}) });
           if (!result.ok || !("id" in result) || !result.id) {
             complete = false;
             const message = ("message" in result && result.message) || w.addFailed;
@@ -157,6 +164,7 @@ export function WalletSetup({ existing, said, free, finish = false, finishing = 
               <>
                 <BankPicker name={bankName} onPick={setBankName} />
                 <TextField label={w.bankName} value={bankName} onChangeText={setBankName} maxLength={120} placeholder={w.kinds.bank} />
+                <TextField label={words.number} value={bankNumber} onChangeText={(text) => { setBankNumber(text); setNumberError(null); }} keyboardType="numbers-and-punctuation" autoCapitalize="none" autoCorrect={false} autoComplete="off" maxLength={64} placeholder={words.numberPlaceholder} help={words.numberHelp} error={numberError ?? undefined} />
               </>
             ) : null}
             <TextField
