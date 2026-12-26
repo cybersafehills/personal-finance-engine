@@ -17,23 +17,23 @@ import { APPLE_SHORTCUTS as c, MIN_TOUCH_TARGET, radii, space } from "@/theme/to
 import { CAPTURE_SHORTCUT_NAME } from "./shortcuts";
 
 // Apple's Shortcuts app acted out, so people recognise the real screen and know
-// where to tap. Redrawn from iOS 27.2 ("add", "list", "check", "editor") and iOS 26.5 ("make",
-// an automation made by hand) in English and French, at the same positions; Apple's words live in `iphone.apple`. Only what matters is drawn.
+// where to tap. Redrawn from iOS 27.2 ("add", "addPlain", "list", "check", "editor") and iOS 26.5
+// ("add26", and "make", an automation made by hand) in English and French, at the same positions; Apple's words live in `iphone.apple`. Only what matters is drawn.
 // It is a picture: the caption above it is the real text, and nothing in it
 // can be tapped.
 
-type Walk = "add" | "list" | "check" | "editor" | "make";
+type Walk = "add" | "addPlain" | "add26" | "list" | "check" | "editor" | "make";
 type AppleWords = Messages["connect"]["iphone"]["apple"];
 type Scene =
   | { page: "list" | "about" | "editor"; open?: boolean; on?: boolean }
-  | { page: "found" } | { page: "setUp"; on?: boolean }
+  | { page: "found"; asks?: boolean; locked?: boolean } | { page: "library"; ios26?: boolean } | { page: "setUp"; on?: boolean }
   | { page: "none" } | { page: "kinds" } | { page: "pick" } | { page: "made" }
   | { page: "when"; asking?: boolean; rwf?: boolean; now?: boolean };
-type Step = { scene: Scene; touch?: (w: AppleWords) => { x: number; y: number }; /** How far the tapped spot moves when the screen answers; the finger goes with it. */ shift?: number; look?: { top: number; height: number } };
+type Step = { scene: Scene; touch?: (w: AppleWords) => { x: number; y: number }; /** How far the tapped spot moves when the screen answers; the finger goes with it. */ shift?: number; look?: { top: number; height: number; left?: number; right?: number } };
 
 /** An iPhone's width in points. Every position below is measured on it. */
 const WIDTH = 360;
-const HEIGHT: Record<Walk, number> = { add: 440, list: 336, check: 336, editor: 530, make: 530 };
+const HEIGHT: Record<Walk, number> = { add: 490, addPlain: 490, add26: 490, list: 336, check: 336, editor: 530, make: 530 };
 const SCALE = 0.72;
 
 /** Message is below the fold of the picture, so that page is drawn scrolled by this much. */
@@ -42,13 +42,24 @@ const KINDS_UP = 150;
 const askTop = (w: AppleWords) => 164 - 9 * (w.make.ask.length - 2);
 
 /** Walks where a tap changes the whole page: read first, then the tap, then words and page change together. */
-const PAGED: Walk[] = ["add", "make"];
+const PAGED: Walk[] = ["add", "addPlain", "add26", "make"];
+/** Around the new shortcut in the list. */
+const ADDED = { top: 195, height: 114, left: 7, right: 188 };
 
 const STEPS: Record<Walk, Step[]> = {
   add: [
-    { scene: { page: "found" }, touch: () => ({ x: 180, y: 388 }) },
+    { scene: { page: "found", asks: true, locked: true }, touch: () => ({ x: 180, y: 451 }) },
     { scene: { page: "setUp" }, touch: () => ({ x: 312, y: 253 }) },
-    { scene: { page: "setUp", on: true }, touch: () => ({ x: 180, y: 345 }) },
+    { scene: { page: "setUp", on: true }, touch: () => ({ x: 180, y: 398 }) },
+    { scene: { page: "library" }, look: ADDED },
+  ],
+  addPlain: [
+    { scene: { page: "found", locked: true }, touch: () => ({ x: 180, y: 451 }) },
+    { scene: { page: "library" }, look: ADDED },
+  ],
+  add26: [
+    { scene: { page: "found" }, touch: () => ({ x: 180, y: 451 }) },
+    { scene: { page: "library", ios26: true }, look: ADDED },
   ],
   check: [
     { scene: { page: "list", on: true }, look: { top: 200, height: 107 } },
@@ -112,7 +123,7 @@ export function ShortcutsWalkthrough({ walk }: { walk: Walk }) {
   const [index, setIndex] = useState(0);
   const [pressed, setPressed] = useState(false);
   const steps = STEPS[walk];
-  const captions = { add: words.addAndTurnOn, list: words.flipSwitch, check: words.checkSwitch, editor: words.findSwitch, make: words.makeAutomation }[walk];
+  const captions = { add: words.addAndTurnOn, addPlain: words.addOnly, add26: words.addOnly, list: words.flipSwitch, check: words.checkSwitch, editor: words.findSwitch, make: words.makeAutomation }[walk];
   const last = index === steps.length - 1;
   const paged = PAGED.includes(walk);
   // Never starts by itself with Reduce Motion, or while VoiceOver is reading.
@@ -191,7 +202,7 @@ function T({ x, y, size = 17, bold, color = c.ink, style, children }: { x: numbe
   return <RNText allowFontScaling={false} numberOfLines={1} style={[{ position: "absolute", left: x, top: y - size * 0.65, fontSize: size, lineHeight: size * 1.3, fontWeight: bold ? "600" : "400", color }, style]}>{children}</RNText>;
 }
 
-function Circle({ x, y = 56, icon }: { x: number; y?: number; icon: "chevron-left" | "align-center" | "aperture" | "plus" }) {
+function Circle({ x, y = 56, icon }: { x: number; y?: number; icon: "chevron-left" | "align-center" | "aperture" | "plus" | "x" | "share" }) {
   return <View style={[art.circle, { left: x, top: y }]}><Feather name={icon} size={21} color={c.ink} /></View>;
 }
 
@@ -206,8 +217,18 @@ function Bubble({ x, y, color }: { x: number; y: number; color: string }) {
 function ShortcutIcon({ x, y, size }: { x: number; y: number; size: number }) {
   return (
     <View style={{ position: "absolute", left: x, top: y - size / 2, width: size, height: size, borderRadius: size * 0.24, backgroundColor: c.icon, alignItems: "center", justifyContent: "center" }}>
-      <Feather name="layers" size={size * 0.68} color={c.card} />
+      <ShortcutsMark size={size * 0.74} color={c.card} />
     </View>
+  );
+}
+
+/** The two stacked tiles Apple draws on every shortcut. */
+export function ShortcutsMark({ size, color, style }: { size: number; color: string; style?: ViewStyle }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
+      <Path d="M10.500 1.600a3.200 3.200 0 0 1 3 0l7.300 3.900c1.700.9 1.700 3.300 0 4.200l-7.300 3.900a3.200 3.200 0 0 1-3 0L3.200 9.700c-1.700-.9-1.700-3.300 0-4.200Z" fill={color} />
+      <Path d="M2.500 12.900 10 16.900a4.200 4.200 0 0 0 4 0l7.500-4c1 1.400.7 3.400-.9 4.300l-7.100 3.800a3.200 3.200 0 0 1-3 0l-7.100-3.800c-1.600-.9-1.900-2.900-.9-4.300Z" fill={color} />
+    </Svg>
   );
 }
 
@@ -227,7 +248,8 @@ const Box = ({ y, h, style }: { y: number; h: number; style?: ViewStyle }) => <V
 function Screen({ scene, w, moving }: { scene: Scene; w: AppleWords; moving: boolean }) {
   if (scene.page === "list") return <List w={w} on={!!scene.on} moving={moving} />;
   if (scene.page === "about") return <About w={w} />;
-  if (scene.page === "found") return <Found w={w} />;
+  if (scene.page === "found") return <Found w={w} {...scene} />;
+  if (scene.page === "library") return <Library w={w} ios26={scene.ios26} />;
   if (scene.page === "setUp") return <SetUp w={w} on={!!scene.on} moving={moving} />;
   if (scene.page === "none") return <None w={w} />;
   if (scene.page === "kinds") return <Kinds w={w} />;
@@ -237,17 +259,49 @@ function Screen({ scene, w, moving }: { scene: Scene; w: AppleWords; moving: boo
   return <Editor w={w} open={!!scene.open} on={!!scene.on} moving={moving} />;
 }
 
-// Adding 3.3.0. On a phone the buttons sit lower: the empty space above them is cut short.
+// Adding it, as the iCloud link shows it (a file opened by hand looks different).
+// On a phone the buttons sit lower: the empty space above them is cut short.
+// 3.3.0's own link is not published: its first page is the 3.2.2 one, with the
+// button Apple showed for the 3.3.0 file.
 
-function Found({ w }: { w: AppleWords }) {
+function Found({ w, asks, locked }: { w: AppleWords; asks?: boolean; locked?: boolean }) {
+  const watch = locked ? 357 : 393;
   return (
     <>
-      <Sheet />
-      <View style={[art.edit, { top: 79, left: 14, right: "auto" }]}><RNText allowFontScaling={false} style={art.editText}>{w.add.cancel}</RNText></View>
-      <View style={[art.edit, { top: 79 }]}><RNText allowFontScaling={false} style={art.editText}>{w.add.report}</RNText></View>
-      <Middle y={143} size={24} bold>{CAPTURE_SHORTCUT_NAME}</Middle>
-      <Tile x={104} y={204} color={c.addTile} ink={c.card} icon="layers" lines={["OneLedger", "Capture"]} />
-      <Wide y={388}>{w.add.setUp}</Wide>
+      <Sheet color={c.card} />
+      <Circle x={14} y={70} icon="x" />
+      <Circle x={306} y={70} icon="share" />
+      <Middle y={134} size={24} bold>{CAPTURE_SHORTCUT_NAME}</Middle>
+      {/* The date it was shared, which changes with every release. */}
+      <View style={[art.blank, { top: 166, left: 105, right: 105 }]} />
+      <Tile x={104} y={201} color={c.addTile} ink={c.card} icon="shortcut" badge="more-horizontal" lines={["OneLedger", "Capture"]} />
+      <T x={22} y={watch - 35} size={15} bold color={c.grey}>{w.add.about}</T>
+      <View style={[art.fact, { top: watch - 12.5, backgroundColor: c.ink }]}><Feather name="watch" size={16} color={c.card} /></View>
+      <T x={58} y={watch} size={15}>{w.add.watch}</T>
+      {locked ? (
+        <>
+          <View style={[art.fact, { top: 380.5, backgroundColor: c.blue }]}><Feather name="lock" size={14} color={c.card} /></View>
+          <T x={58} y={393} size={15}>{w.add.locked}</T>
+        </>
+      ) : null}
+      <Wide y={451} plus={!asks}>{asks ? w.add.setUp : w.add.add}</Wide>
+    </>
+  );
+}
+
+/** Where Shortcuts lands once it is added. */
+function Library({ w, ios26 }: { w: AppleWords; ios26?: boolean }) {
+  return (
+    <>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: c.card }]} />
+      <Circle x={14} icon="chevron-left" />
+      <View style={[art.edit, ios26 && { right: 64 }]}><RNText allowFontScaling={false} style={art.editText}>{ios26 ? w.edit : w.add.select}</RNText></View>
+      {ios26 ? <Circle x={306} icon="plus" /> : null}
+      <T x={15} y={126} size={30} bold>{w.add.all}</T>
+      <View style={[art.field, { left: 14, right: 14, top: 151, height: 39, backgroundColor: c.panel }]} />
+      <Feather name="search" size={17} color={c.ink} style={{ position: "absolute", left: 26, top: 162 }} />
+      <T x={50} y={170} size={16} color={c.grey}>{w.add.search}</T>
+      <Tile x={14} y={202} color={c.addTile} ink={c.card} icon="shortcut" badge={ios26 ? "more-horizontal" : "play"} lines={["OneLedger", "Capture"]} />
     </>
   );
 }
@@ -265,13 +319,13 @@ function SetUp({ w, on, moving }: { w: AppleWords; on: boolean; moving: boolean 
       <T x={22} y={253} size={15}>{w.automation}</T>
       <Switch x={284} y={253} on={on} moving={moving} />
       <Line y={272} x={0} w={WIDTH} />
-      <Wide y={345}>{w.add.add}</Wide>
-      <Middle y={398} size={15} color={c.blue}>{w.add.skip}</Middle>
+      <Wide y={398} plus>{w.add.add}</Wide>
+      <Middle y={451} size={15} color={c.blue}>{w.add.skip}</Middle>
     </>
   );
 }
 
-const Wide = ({ y, children }: { y: number; children: string }) => <View style={[art.wide, { top: y - 22.5 }]}><RNText allowFontScaling={false} style={art.createText}>{children}</RNText></View>;
+const Wide = ({ y, plus, children }: { y: number; plus?: boolean; children: string }) => <View style={[art.wide, { top: y - 22.5 }]}>{plus ? <View style={art.plus}><Feather name="plus" size={12} color={c.blue} /></View> : null}<RNText allowFontScaling={false} style={art.createText}>{children}</RNText></View>;
 
 function List({ w, on, moving }: { w: AppleWords; on: boolean; moving: boolean }) {
   return (
@@ -386,8 +440,8 @@ function None({ w }: { w: AppleWords }) {
   );
 }
 
-const KIND_ICONS = [{ icon: "log-out", color: c.blue }, { icon: "mail", color: c.mail }, null, { icon: "send", color: c.orange }] as const;
-const KIND_Y = [462, 548, 604, 691];
+const KIND_ICONS = [{ icon: "clock", color: c.orange }, { icon: "bell", color: c.orange }, { icon: "moon", color: c.sleep }, { icon: "log-in", color: c.blue }, { icon: "log-out", color: c.blue }, { icon: "mail", color: c.mail }, null, { icon: "send", color: c.orange }] as const;
+const KIND_Y = [209, 264, 320, 407, 462, 548, 604, 691];
 
 function Kinds({ w }: { w: AppleWords }) {
   return (
@@ -396,13 +450,6 @@ function Kinds({ w }: { w: AppleWords }) {
       <Box y={379} h={110} style={art.group} />
       <Box y={521} h={110} style={art.group} />
       <Box y={663} h={110} style={art.group} />
-      {[209, 264, 320, 407].map((y) => (
-        <View key={y}>
-          <View style={[art.blank, { top: y - 13, left: 69, width: 92 }]} />
-          <View style={[art.blank, { top: y + 6, left: 69, width: 142, height: 7 }]} />
-          <Chevron y={y} />
-        </View>
-      ))}
       {w.make.kinds.map(([name, example], i) => {
         const y = KIND_Y[i];
         const kind = KIND_ICONS[i];
@@ -471,15 +518,16 @@ function Pick({ w }: { w: AppleWords }) {
       <ShortcutIcon x={19} y={378} size={21} />
       <T x={48} y={378} size={17}>{w.make.mine}</T>
       <Tile x={14} y={399} color={c.folder} ink={c.card} icon="folder" lines={w.make.folder} />
-      <Tile x={174} y={399} color={c.tile} ink={c.card} icon="layers" lines={["OneLedger", "Capture"]} />
+      <Tile x={174} y={399} color={c.tile} ink={c.card} icon="shortcut" lines={["OneLedger", "Capture"]} />
     </>
   );
 }
 
-function Tile({ x, y, color, ink, icon, lines }: { x: number; y: number; color: string; ink: string; icon: "plus" | "folder" | "layers"; lines: string[] }) {
+function Tile({ x, y, color, ink, icon, badge, lines }: { x: number; y: number; color: string; ink: string; icon: "plus" | "folder" | "shortcut"; badge?: "more-horizontal" | "play"; lines: string[] }) {
   return (
     <View style={[art.tile, { left: x, top: y, backgroundColor: color }]}>
-      <Feather name={icon} size={26} color={ink} style={{ position: "absolute", left: 15, top: 13 }} />
+      {icon === "shortcut" ? <ShortcutsMark size={26} color={ink} style={art.tileIcon} /> : <Feather name={icon} size={26} color={ink} style={art.tileIcon} />}
+      {badge ? <View style={art.badge}><Feather name={badge} size={badge === "play" ? 13 : 18} color={ink} /></View> : null}
       <T x={15} y={59} size={15} color={ink}>{lines[0]}</T>
       <T x={15} y={78} size={15} color={ink}>{lines[1]}</T>
     </View>
@@ -506,7 +554,7 @@ function Made({ w }: { w: AppleWords }) {
 }
 
 /** A page Apple slides up over the last one. */
-const Sheet = () => <><View style={art.behind} /><View style={art.sheet} /></>;
+const Sheet = ({ color = c.page }: { color?: string }) => <><View style={art.behind} /><View style={[art.sheet, { backgroundColor: color }]} /></>;
 
 function Pill({ x, y, faint, children }: { x: number; y: number; faint?: boolean; children: string }) {
   return (
@@ -529,17 +577,21 @@ const art = StyleSheet.create({
   thumb: { width: 34, height: 22, borderRadius: 11, backgroundColor: c.card },
   group: { left: 18, right: 18, borderRadius: 24 },
   create: { position: "absolute", top: 472, alignSelf: "center", height: 45, paddingHorizontal: 18, borderRadius: 23, backgroundColor: c.blue, justifyContent: "center" },
-  wide: { position: "absolute", left: 20, right: 20, height: 45, borderRadius: 23, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" },
+  wide: { position: "absolute", left: 20, right: 20, height: 45, borderRadius: 23, backgroundColor: c.blue, flexDirection: "row", gap: 9, alignItems: "center", justifyContent: "center" },
+  plus: { width: 16, height: 16, borderRadius: 8, backgroundColor: c.card, alignItems: "center", justifyContent: "center" },
+  fact: { position: "absolute", left: 22, width: 25, height: 25, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   createText: { fontSize: 15, fontWeight: "600", color: c.card },
   next: { position: "absolute", top: 71, right: 15, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: c.off, justifyContent: "center" },
   nextText: { fontSize: 15, fontWeight: "600", color: c.card },
   behind: { ...StyleSheet.absoluteFill, backgroundColor: c.off },
-  sheet: { position: "absolute", left: 0, right: 0, top: 55, bottom: 0, borderTopLeftRadius: 36, borderTopRightRadius: 36, backgroundColor: c.page },
+  sheet: { position: "absolute", left: 0, right: 0, top: 55, bottom: 0, borderTopLeftRadius: 36, borderTopRightRadius: 36 },
   shade: { ...StyleSheet.absoluteFill, backgroundColor: c.shade },
   ask: { position: "absolute", left: 37, right: 37, borderRadius: 34, backgroundColor: c.panel },
   field: { position: "absolute", height: 43, borderRadius: 22, backgroundColor: c.field },
   keyboard: { position: "absolute", left: 0, right: 0, top: 483, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.dash },
   tile: { position: "absolute", width: 151, height: 100, borderRadius: 26 },
+  tileIcon: { position: "absolute", left: 15, top: 13 },
+  badge: { position: "absolute", right: 14, top: 13, width: 26, height: 26, borderRadius: 13, backgroundColor: c.badge, alignItems: "center", justifyContent: "center" },
   hand: { position: "absolute", width: 33, height: 33, transformOrigin: "13px 4px", transform: [{ scale: 1.3 }] },
   ring: { position: "absolute", width: 48, height: 48, borderRadius: 24, borderWidth: 3, borderColor: c.frame, backgroundColor: c.press },
 });

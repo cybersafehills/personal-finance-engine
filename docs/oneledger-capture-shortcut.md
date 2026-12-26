@@ -147,8 +147,17 @@ step-by-step with screenshots and a confirmation check.
    Older releases keep the written steps, which were not checked.
 
    Two copies break the backup link: Shortcuts says "The file doesn't exist".
-   Choosing **Replace** when adding it again left both copies on the simulator,
-   so an older copy has to be deleted by hand first.
+   Choosing **Replace** when adding it again leaves both copies (checked on the
+   iOS 27.2 and 26.5 simulators, 26 Dec 2026), so an older copy has to be
+   deleted by hand first. The first step says so.
+
+   Step 1 is acted out as well. The page an **iCloud link** opens is not the one
+   a `.shortcut` file opens: white, with a cross and a share button, "Appears on
+   Apple Watch" and, on iOS 27, "Can Run When Locked". Copy the link's page.
+   Afterwards Shortcuts lands on **All Shortcuts**. 3.3.0 has no link yet, so its
+   first page is the link's page with the **Set Up Shortcut** button that its file
+   showed; check it once the link exists. iOS 25 and older were never looked at
+   and get no picture.
 
 ## One-switch release (3.2.2: published)
 
@@ -248,7 +257,7 @@ in French).
 
 **App steps.** Already written, in English and French, and switched off.
 `EXPO_PUBLIC_SHORTCUT_3_3=true` (`shortcutAsksAndSendsSender`) turns on:
-the acted-out Add screen with its switch, a last step that says to leave a green
+the switch on the acted-out Add screen, a last step that says to leave a green
 switch alone, and a notice that the sender is sent, which is asked again of
 people who agreed before. iOS 26 and older keep the hand-made steps. Set it in
 the **same change** as the new iCloud link, after checking on a phone that the
