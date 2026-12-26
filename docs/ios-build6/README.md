@@ -11,6 +11,7 @@ Contents since Build 5 (`ios-1.0.0-5`): pull requests 550, 551, 552, 554, 555, 5
 - **557** (a message whose reading was interrupted is read again) is server code, live since 2026-12-26. Nothing to test on the phone.
 - **From 558 (pre-launch fixes), to test on a real iPhone:** the Privacy Policy and Terms of Use links on the sign-up screen, in English and French, on a small screen; both open. Asking for an AI assessment more than 5 times in an hour gives a clear message and takes no credits.
 - **From 560 (Classic and Minimal kept apart), to test on a real iPhone:** change the style both ways while Pay is open; the top bar must be all of one style and Back must work. Swipe back from Pay. Open `oneledger://pay` twice in Classic: Classic's own Pay each time, with Home behind it. None of this has been tried on an iPhone.
+- **iPhone tracking setup pictures (commit `4237956c`), to test on a real iPhone:** on iOS 27 and on iOS 26, in English and French, the acted-out Add page matches what Shortcuts shows after Add the shortcut, and ends on All Shortcuts. They were drawn from simulators (iOS 27.2 and 26.5). iOS 25 and older show no picture.
 - **Independence line, to test on a real iPhone:** Government services says, under its title, that OneLedger is an independent app and is not affiliated with the Government of Rwanda or Irembo; readable in English and French, on a small screen and with large text.
 - **Every test is NOT RUN for Build 6.**
 - **On hold:** no known fix is outstanding, but no tag, build or upload until the owner says all fixes are in.
