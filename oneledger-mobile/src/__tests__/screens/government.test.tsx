@@ -30,6 +30,11 @@ beforeEach(() => {
   mockAccounts.mockReset().mockResolvedValue([{ id: "a", name: "MTN MoMo", provider: "mtn_momo_rw" }]);
 });
 
+it("says OneLedger is not part of the government", async () => {
+  await show();
+  expect(screen.getByText(/not affiliated with the Government of Rwanda or Irembo/)).toBeTruthy();
+});
+
 it("opens the dialer with the bill's own code, then goes Home", async () => {
   await show();
   expect(button("Open the dialer")).toBeDisabled();

@@ -79,6 +79,7 @@ export default function Government() {
   return (
     <Screen>
       <ScreenHeader title={m.title} subtitle={m.subtitle} />
+      <Text variant="label" color="textSecondary">{m.independent}</Text>
 
       <Card style={{ gap: space[3] }}>
         <Text variant="heading" accessibilityRole="header">{m.billTitle}</Text>
