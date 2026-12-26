@@ -9,6 +9,7 @@ import { SenderPhotosScope } from "../../../components/transfer-photos/SenderPho
 import { WalletCard } from "../../../components/wallets/WalletCard";
 import { formatZonedDateTime } from "../../../lib/format";
 import { getWalletMonth } from "../../../lib/home/home-insights";
+import { balanceCodeFor, loadAppSettings } from "../../../lib/app-content";
 import { isOneLedger3FlagEnabled } from "../../../lib/oneledger3-flags";
 import { getActiveWorkspaceId, getTransactions } from "../../../lib/queries";
 import { supabaseSession } from "../../../lib/supabase-session-server";
@@ -44,11 +45,12 @@ export default async function WalletPage({ params }: PageProps<"/wallets/[id]">)
     );
   }
 
-  const [{ data: profile }, entered, month, activity] = await Promise.all([
+  const [{ data: profile }, entered, month, activity, content] = await Promise.all([
     supabase.from("profiles").select("timezone").eq("id", user.id).maybeSingle(),
     loadEnteredBalances(supabase, workspaceId),
     getWalletMonth(wallet.id, wallet.currency),
     getTransactions({ accountId: wallet.id, limit: RECENT }),
+    loadAppSettings(supabase),
   ]);
   const profileTz = typeof profile?.timezone === "string" ? profile.timezone : "";
   const tz = isValidReportTimezone(profileTz) ? profileTz : "Africa/Kigali";
@@ -72,6 +74,7 @@ export default async function WalletPage({ params }: PageProps<"/wallets/[id]">)
 
       <WalletCard
         w={wallet}
+        checkCode={balanceCodeFor(content, wallet.provider)}
         tz={tz}
         entered={entered.filter((o) => o.accountId === wallet.id)}
         insightsEnabled={month !== null}

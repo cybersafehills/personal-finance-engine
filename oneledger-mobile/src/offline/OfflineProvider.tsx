@@ -10,6 +10,7 @@ import {
 } from "react";
 import { AppState } from "react-native";
 
+import { refreshAppContent } from "@/features/app-content/refresh";
 import { useSession } from "@/features/auth/SessionProvider";
 import { syncServiceDirectory } from "@/features/ussd/queries";
 import { useLocale } from "@/i18n";
@@ -81,8 +82,11 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
           const complete = (await getCursor(handle.db, TX_STREAM)).complete;
           if (opened.current !== handle) return;
           if (userId && complete) setOfflineRuntime({ db: handle.db, userId, bootstrapped: true });
-          // Launch, foreground and reconnect also bring the USSD codes up to date.
-          if (ignoreBackoff && report.stoppedFor !== "offline" && report.stoppedFor !== "auth") void syncServiceDirectory();
+          // Launch, foreground and reconnect also bring the USSD codes and the published app content up to date.
+          if (ignoreBackoff && report.stoppedFor !== "offline" && report.stoppedFor !== "auth") {
+            void syncServiceDirectory();
+            void refreshAppContent();
+          }
         } catch {
           if (opened.current === handle && !quiet) setSyncFailed(true);
         } finally {

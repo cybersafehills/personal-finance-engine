@@ -81,6 +81,11 @@ export function formatDayMonth(instantIso: string): string {
   return `${dayNumber(d.getUTCDate())} ${monthLong(d.getUTCMonth())}`;
 }
 
+/** "20 August 2026" */
+export function formatFullDate(instantIso: string): string {
+  return `${formatDayMonth(instantIso)} ${shifted(instantIso).getUTCFullYear()}`;
+}
+
 /** "Today" / "Yesterday" / "August 18" (with the year when it isn't this year). */
 export function dateGroupLabel(instantIso: string, nowIso: string): string {
   const key = kigaliDateKey(instantIso);

@@ -79,3 +79,9 @@ test("USSD codes is a link only for roles holding view_ussd_codes", () => {
   assert.equal(withIt.find((i) => i.label === "USSD codes")?.href, "/platform/ussd");
   assert.equal(flat(owner).find((i) => i.label === "USSD codes"), undefined);
 });
+
+test("App content is a link only for roles holding view_app_content", () => {
+  const withIt = flat({ role: "support_agent", permissions: ["view_app_content"] });
+  assert.equal(withIt.find((i) => i.label === "App content")?.href, "/platform/app-content");
+  assert.equal(flat({ role: "support_agent", permissions: [] }).find((i) => i.label === "App content")?.href, undefined);
+});

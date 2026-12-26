@@ -1,11 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import Government from "@/app/(app)/government";
+import { BUNDLED } from "@/features/app-content/bundled";
+import { resetAppContentForTests } from "@/features/app-content/content";
 import { NavigationChromeContext } from "@/components/shell/NavigationChromeContext";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 const mockOpen = jest.fn();
 const mockAccounts = jest.fn();
+const mockRpc = jest.fn();
+jest.mock("@/api/supabase", () => ({ supabase: { rpc: () => mockRpc() } }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("expo-linking", () => ({ openURL: (url: string) => mockOpen(url) }));
 jest.mock("@/features/pay/payment-accounts", () => ({ loadPayableAccounts: () => mockAccounts() }));
@@ -19,6 +23,8 @@ const button = (name: string) => screen.getByRole("button", { name });
 const dialled = () => decodeURIComponent(mockOpen.mock.calls[0][0]);
 
 beforeEach(() => {
+  resetAppContentForTests();
+  mockRpc.mockReset().mockRejectedValue(new TypeError("Network request failed"));
   resetRouterMock();
   mockOpen.mockReset().mockResolvedValue(true);
   mockAccounts.mockReset().mockResolvedValue([{ id: "a", name: "MTN MoMo", provider: "mtn_momo_rw" }]);
@@ -68,4 +74,15 @@ it("finds a service and opens its menu or official site", async () => {
   expect(mockOpen).toHaveBeenLastCalledWith(expect.stringContaining("https://new.irembo.gov.rw/"));
   await fireEvent.changeText(screen.getByLabelText("Find a service"), "zzz");
   expect(screen.getByText("No service found")).toBeTruthy();
+});
+
+it("shows what was published in the console as soon as it arrives", async () => {
+  const service = { ...BUNDLED.services[0], name: { en: "Drone permit", fr: "Permis de drone" }, fee: 12000, group: "sky", checked_on: "2027-02-03" };
+  mockRpc.mockResolvedValue({ data: { stamp: "s2", settings: { ...BUNDLED.settings, groups: [{ id: "sky", en: "Sky", fr: "Ciel" }], bill_starts: ["99"] }, services: [service] }, error: null });
+  await show();
+  await fireEvent.press(await screen.findByRole("button", { name: "Drone permit, 12,000 RWF" }));
+  expect(screen.getByText("Sky")).toBeTruthy();
+  expect(screen.getByText(/Checked on 3 February 2027/)).toBeTruthy();
+  expect(screen.getByText(/starts with 99\./)).toBeTruthy();
+  expect(screen.queryByText("Traffic fines")).toBeNull();
 });

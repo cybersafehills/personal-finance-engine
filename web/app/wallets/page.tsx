@@ -7,6 +7,7 @@ import { AddWalletForm } from "../../components/wallets/AddWalletForm";
 import { WalletCard } from "../../components/wallets/WalletCard";
 import { SwitchSpaceButton } from "../../components/SwitchSpaceButton";
 import { formatMoney } from "../../lib/insights/insights-facts";
+import { type AppSettings, balanceCodeFor, loadAppSettings } from "../../lib/app-content";
 import { isOneLedger3FlagEnabled } from "../../lib/oneledger3-flags";
 import { getActiveWorkspaceId } from "../../lib/queries";
 import { supabaseSession } from "../../lib/supabase-session-server";
@@ -55,15 +56,17 @@ export default async function WalletsPage({
 
   let wallets: WalletRow[];
   let entered: EnteredBalance[];
+  let content: AppSettings;
   const insightsEnabled = isOneLedger3FlagEnabled(
     process.env,
     "INSIGHTS_CENTER",
     workspaceId,
   );
   try {
-    [wallets, entered] = await Promise.all([
+    [wallets, entered, content] = await Promise.all([
       loadWallets(supabase, workspaceId),
       loadEnteredBalances(supabase, workspaceId),
+      loadAppSettings(supabase),
     ]);
   } catch (e) {
     console.error(
@@ -211,6 +214,7 @@ export default async function WalletsPage({
               <WalletCard
                 key={w.id}
                 w={w}
+                checkCode={balanceCodeFor(content, w.provider)}
                 tz={tz}
                 entered={enteredByAccount.get(w.id) ?? []}
                 insightsEnabled={insightsEnabled}

@@ -40,6 +40,16 @@ Deno.test("eKash rule: stored rows win over the fallback", () => {
   assertEquals(r.sourceLabel, "Operator notice");
 });
 
+Deno.test("eKash rule: the limit published in the console wins over the stored row", () => {
+  const row = { max_txn_minor: 10_000_000, currency: "RWF", effective_from: null, effective_to: null, source_label: "Operator notice" };
+  const changed = resolveEkashRule([row], [], NOW, 5_000_000);
+  assertEquals(changed.capacityMinor, 5_000_000n);
+  assertEquals(changed.sourceLabel, "Limit published by OneLedger");
+  // The same figure keeps the row's own source.
+  assertEquals(resolveEkashRule([row], [], NOW, 10_000_000).sourceLabel, "Operator notice");
+  assertEquals(resolveEkashRule([row], [], NOW, null).capacityMinor, 10_000_000n);
+});
+
 Deno.test("eKash rule: an expired row is ignored", () => {
   const r = resolveEkashRule(
     [{ max_txn_minor: 5, currency: "RWF", effective_from: null, effective_to: "2026-06-01T00:00:00Z", source_label: null }],
