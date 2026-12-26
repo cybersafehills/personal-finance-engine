@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { supabaseSession } from "../../supabase-session-server";
+import { loadAppSettings } from "../../app-content";
 import { loadNetworkFees, loadProviderTariffs } from "../../fees/fee-data";
 import { guessProvider, normalizeRwandaMsisdn, providerNetworkForAccount } from "../phone";
 import {
@@ -20,7 +21,7 @@ import { EKASH_SLUG, feeForAmount, resolveEkashRule, tariffToBands } from "./rul
 // amount, never taken from the client.
 //
 //  - eKash: an offer exists ONLY when the amount EXCEEDS the network's
-//    per-transaction capacity (RWF 10,000,000). At or below it, nothing.
+//    per-transaction capacity, published in the console. At or below it, nothing.
 //  - Fee-saving (MTN to MTN person transfer): only when the user opted in AND a
 //    VERIFIED provider tariff exists. No tariff, no offer.
 
@@ -104,8 +105,11 @@ export async function getSplitOffer(args: {
   if (input.networkSlug === EKASH_SLUG) {
     if (!args.paymentNetworksEnabled) return null;
     if (input.paymentType !== "pay_person" && input.paymentType !== "pay_merchant") return null;
-    const net = await loadNetworkFees(supabase, EKASH_SLUG);
-    const rule = resolveEkashRule(net?.limits ?? [], net?.fees ?? [], now);
+    const [net, content] = await Promise.all([
+      loadNetworkFees(supabase, EKASH_SLUG),
+      loadAppSettings(supabase),
+    ]);
+    const rule = resolveEkashRule(net?.limits ?? [], net?.fees ?? [], now, content.ekashLimit);
     const plan = planCapacitySplit({
       totalMinor: total,
       capacityMinor: rule.capacityMinor,

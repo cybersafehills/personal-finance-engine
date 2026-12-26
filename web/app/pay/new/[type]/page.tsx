@@ -14,6 +14,8 @@ import { payAgainTarget } from "../../../../lib/home/quick-contacts";
 import { formatLocalMsisdn, providerNetworkForAccount } from "../../../../lib/pay/phone";
 import { recentPayees, savedPayee, templatePrefill, type Payee } from "../../../../lib/pay/payees";
 import { EKASH_CODE_SLUG } from "../../../../lib/pay/ekash";
+import { loadAppSettings } from "../../../../lib/app-content";
+import { supabaseSession } from "../../../../lib/supabase-session-server";
 import { getServiceCodeBySlug } from "../../../../lib/ussd/queries";
 import {
   isAssistedPayEnabled,
@@ -37,12 +39,15 @@ const PAYMENT_TYPES = [
 ] as const;
 type PaymentType = (typeof PAYMENT_TYPES)[number];
 
-/** The eKash code as the directory publishes it, or null if it isn't current. */
-async function publishedEkashCode(): Promise<{ template: string; caution: string | null } | null> {
+/**
+ * eKash's entry in the USSD directory, or null if it isn't current. Pausing it there
+ * turns eKash off here; the code itself comes from App content, as on the phone.
+ */
+async function currentEkashEntry(): Promise<{ caution: string | null } | null> {
   const code = await getServiceCodeBySlug(EKASH_CODE_SLUG);
   if (!code || code.state !== "published") return null;
   if (code.effective_to && Date.parse(code.effective_to) <= Date.now()) return null;
-  return { template: code.ussd_template, caution: code.caution_text };
+  return { caution: code.caution_text };
 }
 
 export default async function NewPaymentPage({
@@ -91,10 +96,14 @@ export default async function NewPaymentPage({
 
   // People, banks and merchants share one receiver box.
   if (paymentType === "pay_person" || paymentType === "pay_merchant") {
-    const [past, ekash] = await Promise.all([
+    const [past, entry, content] = await Promise.all([
       getTransactions({ limit: 60, direction: "out" }),
-      publishedEkashCode(),
+      currentEkashEntry(),
+      loadAppSettings(await supabaseSession()),
     ]);
+    const ekash = entry && content.ekashCode
+      ? { template: content.ekashCode, caution: entry.caution }
+      : null;
     const saved = trustedRecipients
       .map(savedPayee)
       .filter((p): p is Payee => p !== null);
@@ -145,6 +154,9 @@ export default async function NewPaymentPage({
         canSavePayee={isTrustedRecipientsEnabled(workspaceId)}
         splitsEnabled={isPaySplitsEnabled(workspaceId)}
         ekash={ekash}
+        ekashLimit={content.ekashLimit}
+        airtelMenu={content.airtelMenu}
+        quickAmounts={content.amounts}
       />
     );
   }
