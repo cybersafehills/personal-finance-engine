@@ -1,6 +1,8 @@
 # OneLedger Shortcut releases
 
-**3.2.2 is published** (Apple installer: https://www.icloud.com/shortcuts/334ab9adfc084982a294bc37a1d161aa; verified 2 Dec 2026: approved, 51 actions, the automation survived sharing) (it also reports every real message with a notification): it adds the Messages automation inside the shortcut (see docs/oneledger-capture-shortcut.md, "One-switch release"). The source in `source/v3` is 3.2.2.
+**3.2.2 is published** (Apple installer: https://www.icloud.com/shortcuts/334ab9adfc084982a294bc37a1d161aa; verified 2 Dec 2026: approved, 51 actions, the automation survived sharing) (it also reports every real message with a notification): it adds the Messages automation inside the shortcut (see docs/oneledger-capture-shortcut.md, "One-switch release"). 
+
+**The source in `source/v3` is 3.3.0, not published and not yet tried on an iPhone.** It also sends the name of the message's sender (see docs/oneledger-capture-shortcut.md, "Sender release").
 
 The published release is **3.1.0**, one installed shortcut named **OneLedger Capture**.
 Apple installer: https://www.icloud.com/shortcuts/d8ea3c4ec279424c9d08fe3512d350c9

@@ -2,9 +2,8 @@
 // the decision itself stays pure and testable.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { ownEnding, type WalletClues } from "./fields.ts";
+import { ownEnding, readByFields, type WalletClues } from "./fields.ts";
 import type { MessageOwner } from "./identity.ts";
-import { readFinancialMessage } from "./read.ts";
 import {
   chooseWallet,
   type WalletCandidate,
@@ -118,8 +117,13 @@ async function addHistory(
     }
     let balance = row.balance_after_rwf;
     if (balance === null && answered) {
-      const reading = readFinancialMessage(answered, row.occurred_at);
-      balance = reading.ok ? reading.parsed.balance_after_rwf : null;
+      // The person said it is this bank wallet's: no need to find out again.
+      const reading = readByFields(
+        answered,
+        { provider: "bank_sms", institution: null },
+        row.occurred_at,
+      );
+      balance = reading.ok ? reading.transaction.balance_after_rwf : null;
     }
     if (balance !== null) {
       held = Number(balance) + since;

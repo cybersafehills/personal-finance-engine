@@ -28,6 +28,11 @@ import {
   identifyOwner,
   type MessageOwner,
 } from "../_shared/message-reader/identity.ts";
+import {
+  ownerOfSender,
+  type SenderKey,
+  senderKey,
+} from "../_shared/message-reader/sender.ts";
 import { cluesOf, type WalletClues } from "../_shared/message-reader/fields.ts";
 import type { WalletChoice } from "../_shared/message-reader/wallet.ts";
 import type { ReadResult } from "../_shared/message-reader/read.ts";
@@ -296,6 +301,8 @@ export type CaptureDeps = {
     receivedAt: string;
     providerKey: string;
     clientVersion: string;
+    /** The provider the sender's name belongs to. Never the name itself. */
+    senderProvider: SenderKey | null;
   }) => Promise<CaptureRecordResult>;
   /** The person's wallet for an Airtel or bank message (message-reader/wallet.ts). */
   chooseWallet: (
@@ -356,12 +363,22 @@ export async function handleCapture(
 
   await deps.touchCredential(route.deviceCredentialId);
 
+  // Matched once and dropped: it can be a friend's name or number.
+  const senderProvider = senderKey(envelope.value.metadata.sender);
+  const sender = ownerOfSender(senderProvider);
+  const signed = sender ? identifyOwner(message, sender) : null;
+
   // Nobody signed it, but it reports the person's own finished payment with the
   // provider's reference: kept, so they can be asked. Everything else unknown
   // is still turned away.
-  const provider = detectProvider(message) ??
-    (questionFor(message, UNSIGNED, envelope.value.received_at)
-      ? { providerKey: "unsigned_sms" }
+  const provider = detectProvider(message, sender) ??
+    // The same when the sender says who it is: asked for that provider's wallet.
+    (questionFor(
+        message,
+        { ok: false, reason: "unknown_provider", owner: signed },
+        envelope.value.received_at,
+      )
+      ? { providerKey: signed?.provider ?? "unsigned_sms" }
       : null);
   if (!provider && movesNoMoney(message)) {
     // A one-time code or an offer that mentions RWF. Leaving it out is right,
@@ -392,7 +409,7 @@ export async function handleCapture(
   // Otherwise it is turned away unstored, never put in another provider's wallet.
   const owner = provider.providerKey === "airtel_money" ||
       provider.providerKey === "bank_sms"
-    ? identifyOwner(message)
+    ? identifyOwner(message, sender)
     : null;
   if (owner) {
     const choice = await deps.chooseWallet(
@@ -428,6 +445,7 @@ export async function handleCapture(
     receivedAt: envelope.value.received_at,
     providerKey: provider.providerKey,
     clientVersion: envelope.value.client_version,
+    senderProvider,
   });
 
   if (recorded.outcome === "duplicate") {

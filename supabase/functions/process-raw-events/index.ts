@@ -11,6 +11,7 @@
 // This function does NOT touch ingest-momo. `momo_messages` is reused as the
 // raw-SMS store for the capture channel (source='iphone_capture_v2').
 
+import { ownerOfSender } from "../_shared/message-reader/sender.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { evaluatePolicies } from "../ingest-momo/policy-engine.ts";
 import {
@@ -404,6 +405,7 @@ async function processRow(
       rawMessage,
       deviceReceivedAt,
       providerKey: row.provider_key ?? "mtn_momo",
+      sender: ownerOfSender(rawPayload.sender_provider),
     },
     route,
     { momoMessageId, rawFinancialEventId: row.id },

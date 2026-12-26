@@ -92,6 +92,34 @@ class ExplicitConnectionTest(unittest.TestCase):
         check=next(a for a in actions if a['WFWorkflowActionParameters']['UUID']==uid('test-confirmed'))
         self.assertEqual('test',check['WFWorkflowActionParameters']['WFDictionaryKey'])
 
+class SenderTest(unittest.TestCase):
+    def setUp(self):
+        self.actions = unified()['WFWorkflowActions']
+        self.at = {a['WFWorkflowActionParameters']['UUID']: i for i, a in enumerate(self.actions)}
+
+    def body(self, name):
+        parameters = self.actions[self.at[uid(name)]]['WFWorkflowActionParameters']
+        return {f['WFKey']['Value']['string']: f for f in parameters['WFJSONValues']['Value']['WFDictionaryFieldValueItems']}
+
+    def test_sender_is_read_from_the_message_itself(self):
+        value = self.actions[self.at[uid('message-sender')]]['WFWorkflowActionParameters']['WFTextActionText']['Value']['attachmentsByRange']['{0, 1}']
+        self.assertEqual('ExtensionInput', value['Type'])
+        self.assertEqual({'Type': 'WFPropertyVariableAggrandizement', 'PropertyName': 'Sender'}, value['Aggrandizements'][0])
+
+    def test_sender_goes_inside_metadata_which_older_servers_accept(self):
+        body = self.body('capture-request')
+        self.assertEqual({'op', 'message', 'client_version', 'metadata'}, set(body))
+        self.assertEqual(1, body['metadata']['WFItemType'])
+        inner = body['metadata']['WFValue']['Value']['Value']['WFDictionaryFieldValueItems']
+        self.assertEqual(['sender'], [f['WFKey']['Value']['string'] for f in inner])
+        self.assertIn(uid('message-sender'), str(inner))
+
+    def test_sender_is_read_only_for_a_financial_message_and_sent_nowhere_else(self):
+        self.assertLess(self.at[uid('has-message-if')], self.at[uid('message-sender')])
+        self.assertLess(self.at[uid('message-sender')], self.at[uid('capture-request')])
+        others = [a for a in self.actions if a['WFWorkflowActionParameters']['UUID'] not in (uid('message-sender'), uid('capture-request'))]
+        self.assertNotIn(uid('message-sender'), str(others))
+
 class BuiltInAutomationTest(unittest.TestCase):
     def test_ships_one_message_contains_rwf_trigger(self):
         triggers = unified()['WFWorkflowTriggers']

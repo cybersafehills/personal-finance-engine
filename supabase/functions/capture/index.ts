@@ -289,6 +289,9 @@ Deno.serve(withBodyDrained(async (req: Request) => {
                 raw_message: args.message,
                 client_version: args.clientVersion,
                 device_received_at: args.receivedAt,
+                ...(args.senderProvider
+                  ? { sender_provider: args.senderProvider }
+                  : {}),
               },
               ingestion_connection_id: args.route.legacyIngestionConnectionId,
               financial_source_id: args.route.financialSourceId,

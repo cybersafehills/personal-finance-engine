@@ -553,3 +553,58 @@ Deno.test("handleCapture: a bank payment in words never seen before is taken, wi
     assertEquals(res.body.status, "queued");
   }
 });
+
+// ---- the sender the phone names (Shortcut 3.3.0)
+
+const capture = (message: string, sender: unknown, deps: CaptureDeps) =>
+  handleCapture(
+    SECRET,
+    {
+      op: "capture",
+      message,
+      client_version: "3.3.0",
+      metadata: { sender },
+    },
+    deps,
+    NOW,
+  );
+const NAMELESS =
+  "You have received RWF 9,000 from TEST SENDER. Balance RWF 12,000. Ref AB1234567";
+
+Deno.test("handleCapture: the sender names the bank the text does not", async () => {
+  const owners: unknown[] = [];
+  const { deps, inserts } = captureDeps({
+    chooseWallet: (_route, owner) => {
+      owners.push(owner);
+      return Promise.resolve({ ok: true, walletId: "eq", rerouted: true });
+    },
+  });
+  const res = await capture(NAMELESS, "EQUITYBANK", deps);
+  assertEquals(res.status, 202);
+  assertEquals(owners, [{ provider: "bank_sms", institution: "equity" }]);
+  assertEquals(inserts[0].providerKey, "bank_sms");
+  assertEquals(inserts[0].senderProvider, "equity");
+});
+
+Deno.test("handleCapture: a person's name or number is never kept", async () => {
+  for (const sender of ["Jean Test", "+250788000000", "", null, 7, {}]) {
+    const { deps, inserts } = captureDeps();
+    const res = await capture(MTN_SMS, sender, deps);
+    assertEquals(res.status, 202);
+    assertEquals(inserts[0].senderProvider, null);
+    if (typeof sender === "string" && sender) {
+      assert(!JSON.stringify(inserts).includes(sender));
+    }
+  }
+});
+
+Deno.test("handleCapture: a sender does not make a promotion a payment", async () => {
+  const { deps, inserts } = captureDeps();
+  const res = await capture(
+    "Get a loan of up to RWF 500,000 today. Apply now!",
+    "EQUITYBANK",
+    deps,
+  );
+  assertEquals(res.body.status, "ignored");
+  assertEquals(inserts.length, 0);
+});

@@ -199,6 +199,28 @@ Still to do, in order:
    shortcut with no automation. Restart Metro with `--clear` after editing env.
    The web wizard still describes building the automation by hand; update it too.
 
+### Sender release (3.3.0: built, not published)
+
+Many bank messages never name their bank; only the top of the thread does
+("EQUITYBANK"). 3.3.0 reads the message's **Sender** and sends it as
+`metadata.sender`. It sits inside `metadata` because the deployed server refuses
+unknown top-level fields but accepts anything there, so 3.3.0 also works with a
+server that does not know about it yet, and 3.2.2 keeps working with one that does.
+
+- "Sender" is a property of Apple's message item (`WFMessageContentItem`). On
+  macOS 27, Apple's own parser reads the built step and gives the name as text;
+  with no sender, or input that is not a message, it gives empty text.
+- The server matches the name against the providers it knows (`sender.ts`) and
+  keeps only the result (`sender_provider: "equity"`). The name itself, which can
+  be a friend's, is not stored. It does leave the phone: the privacy text must
+  say so before this is published.
+- **Not proven on an iPhone:** that a message handed over by the automation
+  carries its sender, and how a bank's name arrives.
+
+Order: deploy the server, try 3.3.0 on an iPhone by AirDrop with a real bank
+message, check that `sender_provider` is filled in, then publish and change the links.
+People who already have 3.2.2 must delete it before adding 3.3.0.
+
 Triggers in a shortcut file need iOS 27 as far as we know. Older versions are
 untested; the "I don't see it" button keeps the manual steps available.
 

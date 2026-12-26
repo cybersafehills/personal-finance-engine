@@ -236,7 +236,15 @@ function unnamedBank(message: string): MessageOwner | null {
 export const FIRST_PERSON =
   /(?:^|\s)(?:I(?:['’](?:m|ve|ll|d))?|[Mm]y|[Ww]e must|[Tt]hey)\s+[A-Za-z]/;
 
-export function identifyOwner(rawMessage: string): MessageOwner | null {
+/**
+ * `sender` is the provider the phone names as the sender, when it is one we
+ * know (sender.ts). It settles what the text leaves open. A text that opens as
+ * somebody else contradicts it, and then nobody is certain.
+ */
+export function identifyOwner(
+  rawMessage: string,
+  sender: MessageOwner | null = null,
+): MessageOwner | null {
   const message = withoutSenderNote(rawMessage.replace(/\s+/g, " ").trim());
   // Written by a person about their own money, whatever it names.
   if (
@@ -256,6 +264,11 @@ export function identifyOwner(rawMessage: string): MessageOwner | null {
     if (headedBy(message, brand)) {
       first.push({ provider: "bank_sms", institution: key });
     }
+  }
+  if (sender) {
+    const agrees = (o: MessageOwner) =>
+      o.provider === sender.provider && o.institution === sender.institution;
+    return first.length === 0 || first.some(agrees) ? sender : null;
   }
   if (first.length > 0) return first.length === 1 ? first[0] : null;
 

@@ -55,6 +55,8 @@ export type PipelineInput = {
   deviceReceivedAt: string | null;
   /** Detected provider: `mtn_momo`, `airtel_money` or `bank_sms`. */
   providerKey: string;
+  /** The provider the phone named as the sender, when it is one we know. */
+  sender?: MessageOwner | null;
 };
 
 export type PipelineRefs = {
@@ -229,7 +231,12 @@ export async function normalizeInboundMessage(
   // --- parse ---------------------------------------------------------------
   // The exact MTN patterns first, then the adaptive reader (message-reader/).
   const reading: ReadResult = READABLE_PROVIDERS.has(input.providerKey)
-    ? readFinancialMessage(input.rawMessage, input.deviceReceivedAt)
+    ? readFinancialMessage(
+      input.rawMessage,
+      input.deviceReceivedAt,
+      undefined,
+      input.sender ?? null,
+    )
     : { ok: false, reason: "unknown_provider", owner: null };
 
   // Asked only once the message is marked needs_review: that is what

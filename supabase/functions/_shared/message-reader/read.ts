@@ -55,18 +55,25 @@ function saysOtherwise(rawMessage: string): boolean {
 
 /**
  * `mtnExact` lets ingest-momo pass the MTN adapter's result in place of the
- * exact parser's.
+ * exact parser's. `sender` is the provider the phone names as the sender
+ * (sender.ts), or null.
  */
 export function readFinancialMessage(
   rawMessage: string,
   receivedAt: string | null,
   mtnExact: (message: string) => ParsedTransaction | null = parseMomoMessage,
+  sender: MessageOwner | null = null,
 ): ReadResult {
-  const owner = identifyOwner(rawMessage);
+  const owner = identifyOwner(rawMessage, sender);
 
   // Exact MTN wordings first, unchanged - unless another provider is clearly
-  // the one speaking.
-  if (!owner || owner.provider === "mtn_momo") {
+  // the one speaking. Banks use some of the same sentences ("You have received
+  // 5,000 RWF from"), so not when the sender is another provider either.
+  if (
+    owner
+      ? owner.provider === "mtn_momo"
+      : !sender || sender.provider === "mtn_momo"
+  ) {
     const exact = mtnExact(rawMessage);
     // The exact patterns look at one sentence. If the rest of the message says
     // it failed or was returned, it is not a finished payment.

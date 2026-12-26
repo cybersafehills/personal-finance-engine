@@ -1,6 +1,6 @@
-// Provider detection for the universal capture endpoint. Given only the raw
-// message text (the capture endpoint has no trusted sender), decide which
-// provider adapter should own it. Pure, deterministic, no I/O - the full
+// Provider detection for the universal capture endpoint. Given the raw message
+// text, and the sender's provider when the phone sends one we know, decide which
+// provider adapter should own it. The Kotlin port has the text only. Pure, deterministic, no I/O - the full
 // provider-specific parse happens later in the normalizing processor.
 //
 // Adding a provider = append one matcher. The matcher's `detect` should be
@@ -23,6 +23,7 @@
 
 import {
   identifyOwner,
+  type MessageOwner,
   reportsMoneyMoving,
 } from "./message-reader/identity.ts";
 
@@ -35,7 +36,8 @@ export type DetectedProvider = {
 };
 
 export type ProviderMatcher = DetectedProvider & {
-  detect(message: string): boolean;
+  /** `sender`: the provider the phone names as the sender (sender.ts), if known. */
+  detect(message: string, sender: MessageOwner | null): boolean;
 };
 
 // MTN Rwanda Mobile Money SMS. Markers seen across every real fixture in
@@ -58,10 +60,18 @@ const MTN_VERBS = [
   /transaction with amount\s+[\d,]+\s+RWF/i,
 ];
 
-function looksLikeMtnMomo(message: string): boolean {
+function looksLikeMtnMomo(
+  message: string,
+  sender: MessageOwner | null,
+): boolean {
   if (!/\bRWF\b/i.test(message)) return false;
-  const owner = identifyOwner(message);
+  const owner = identifyOwner(message, sender);
   if (owner && owner.provider !== "mtn_momo") return false;
+  if (sender) {
+    // Another provider sent it, or its text contradicts who sent it.
+    if (sender.provider !== "mtn_momo") return false;
+    if (owner && reportsMoneyMoving(message)) return true;
+  }
   return MTN_MARKERS.some((r) => r.test(message)) ||
     MTN_VERBS.some((r) => r.test(message));
 }
@@ -85,8 +95,13 @@ function looksLikeUtilityReceipt(message: string): boolean {
 // Airtel Money and banks: only when the message itself speaks as that provider
 // (message-reader/identity.ts) and reports money moving. They come before MTN,
 // whose verbs ("you have received 5,000 RWF") every provider uses.
-const speaksFor = (provider: string) => (message: string): boolean =>
-  identifyOwner(message)?.provider === provider && reportsMoneyMoving(message);
+const speaksFor = (provider: string) =>
+(
+  message: string,
+  sender: MessageOwner | null,
+): boolean =>
+  identifyOwner(message, sender)?.provider === provider &&
+  reportsMoneyMoving(message);
 
 export const PROVIDER_MATCHERS: ProviderMatcher[] = [
   {
@@ -116,11 +131,14 @@ export const PROVIDER_MATCHERS: ProviderMatcher[] = [
 ];
 
 /** First matcher whose `detect` accepts the message, or `null` (unknown provider). */
-export function detectProvider(message: string): DetectedProvider | null {
+export function detectProvider(
+  message: string,
+  sender: MessageOwner | null = null,
+): DetectedProvider | null {
   const trimmed = typeof message === "string" ? message.trim() : "";
   if (!trimmed) return null;
   for (const m of PROVIDER_MATCHERS) {
-    if (m.detect(trimmed)) {
+    if (m.detect(trimmed, sender)) {
       return {
         providerKey: m.providerKey,
         connectorKey: m.connectorKey,
