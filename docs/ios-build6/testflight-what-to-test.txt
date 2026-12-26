@@ -15,7 +15,7 @@ Please try
 2. With Personal Plus: turn on AI Insights in Settings > Report schedule and tap Allow. Close the app, open it again. Is it still on?
 3. In Minimal, leave the app for more than 5 minutes and come back. Does it stay in Minimal?
 4. Make a small payment you already need to make. Is it recorded once, and does the card close?
-5. Open Government services, in English and in French. Is everything readable?
+5. Open Government services, Pay, eKash and Save on, in English and in French. Is everything readable?
 
 Paying an Irembo bill is new. Check the bill and the amount on your phone's screen before you enter your PIN.
 
