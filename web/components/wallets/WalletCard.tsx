@@ -31,7 +31,10 @@ export function WalletCard({
   insightsEnabled,
   onOwnPage = false,
   recordOpen = false,
+  checkCode,
 }: {
+  /** The published code that shows this wallet's balance; null when there is none. */
+  checkCode: string | null;
   /** Open "I checked my balance" straight away (no balance yet, or arriving from Home's button). */
   recordOpen?: boolean;
   w: WalletRow;
@@ -108,7 +111,7 @@ export function WalletCard({
         accountId={w.id}
         walletName={w.name}
         defaultOpen={recordOpen}
-        checkCode={w.provider === "mtn_momo" ? "*182*6*1#" : null}
+        checkCode={checkCode}
         currency={w.currency}
         wholeUnitsOnly={!isSupportedCurrency(w.currency) ||
           minorUnitsPerMajor(w.currency) === 1}

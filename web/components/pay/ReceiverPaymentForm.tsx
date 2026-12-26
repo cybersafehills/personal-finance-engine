@@ -12,12 +12,11 @@ import type { SplitOffer } from "../../lib/pay/splits/offer";
 import { fill, formatRwf } from "../../lib/pay/splits/format";
 import { messages } from "../../lib/ussd/messages";
 import { providerNetworkForAccount } from "../../lib/pay/phone";
-import { detectDialerCapability } from "../../lib/ussd/capability";
+import { buildTelHref, detectDialerCapability } from "../../lib/ussd/capability";
 import { mayDialNow } from "../../lib/pay/dial-gate";
 import { createKeyTracker } from "../../lib/pay/key";
 import { buildEkashCode } from "../../lib/pay/ekash";
 import {
-  EKASH_LIMIT_RWF,
   missingDigitsNote,
   readReceiver,
   type Receiver,
@@ -40,7 +39,6 @@ const t = messages().pay.assisted;
 const ts = messages().pay.splits;
 
 const MAX_RWF = 999_999_999;
-const QUICK_AMOUNTS = [500, 1000, 2000, 5000, 10000];
 
 const field =
   "w-full rounded-control border border-border-subtle bg-surface px-3 py-2.5 text-sm text-text-primary outline-none focus:border-accent";
@@ -85,6 +83,9 @@ export function ReceiverPaymentForm({
   canSavePayee,
   splitsEnabled,
   ekash,
+  ekashLimit,
+  airtelMenu: airtelMenuCode,
+  quickAmounts,
 }: {
   /** The route's own kind: only names the page until the receiver says otherwise. */
   startAs: "pay_person" | "pay_merchant";
@@ -98,8 +99,14 @@ export function ReceiverPaymentForm({
   fromLink: boolean;
   canSavePayee: boolean;
   splitsEnabled: boolean;
-  /** The published eKash directory code; null when there isn't one. */
+  /** The published eKash code; null when there isn't one. */
   ekash: { template: string; caution: string | null } | null;
+  /** The most eKash sends at a time, whole RWF; null when it couldn't be read. */
+  ekashLimit: number | null;
+  /** The published Airtel Money menu code. */
+  airtelMenu: string | null;
+  /** The published suggested amounts, whole RWF. */
+  quickAmounts: number[];
 }) {
   const router = useRouter();
   // One request id per payment asked for: it changes with the receiver, account or amount.
@@ -152,7 +159,8 @@ export function ReceiverPaymentForm({
     ? "pay_merchant"
     : "pay_person";
   const amountRwf = parseRwf(amount);
-  const overLimit = overEkash && (amountRwf ?? 0) > EKASH_LIMIT_RWF;
+  const limitText = ekashLimit === null ? null : formatRwf(String(ekashLimit));
+  const overLimit = overEkash && ekashLimit !== null && (amountRwf ?? 0) > ekashLimit;
   const ekashReceiver = receiver.kind === "ekash_wallet"
     ? receiver.local
     : receiver.kind === "ekash_account"
@@ -254,16 +262,20 @@ export function ReceiverPaymentForm({
   function showEkash() {
     if (!isEkash(receiver) || !ekashReceiver) return;
     if (overLimit) {
-      setError(`eKash sends up to ${formatRwf(String(EKASH_LIMIT_RWF))} RWF at a time. Enter a smaller amount.`);
+      setError(`eKash sends up to ${limitText} RWF at a time. Enter a smaller amount.`);
       return;
     }
     const rwf = checkedAmount();
     if (rwf === null) return;
     let next: EkashPanel;
     if (receiver.via === "airtel") {
+      if (!airtelMenuCode) {
+        setError("The Airtel Money code isn't available right now. Open your provider's menu yourself.");
+        return;
+      }
       next = {
-        display: "*500#",
-        telHref: "tel:*500%23",
+        display: airtelMenuCode,
+        telHref: buildTelHref(airtelMenuCode),
         steps: `In the Airtel Money menu, choose the bank or eKash option, then enter ${ekashReceiver} and ${formatRwf(String(rwf))} RWF.`,
       };
     } else {
@@ -602,8 +614,8 @@ export function ReceiverPaymentForm({
             className={field}
           />
         </label>
-        <div role="group" aria-label="Quick amounts" className="-mt-2 flex flex-wrap gap-2">
-          {QUICK_AMOUNTS.map((value) => (
+        <div role="group" aria-label="Quick amounts" className="-mt-2 flex flex-wrap gap-2 empty:hidden">
+          {quickAmounts.map((value) => (
             <button
               key={value}
               type="button"
@@ -619,7 +631,7 @@ export function ReceiverPaymentForm({
         </div>
         {overLimit && (
           <p className="text-sm text-attention" role="alert">
-            eKash sends up to {formatRwf(String(EKASH_LIMIT_RWF))} RWF at a time. Enter a smaller amount.
+            eKash sends up to {limitText} RWF at a time. Enter a smaller amount.
           </p>
         )}
 
@@ -633,9 +645,9 @@ export function ReceiverPaymentForm({
             />
             <span>
               <span className="font-medium text-text-primary">{ts.ekashChoice}</span>
-              <span className="block text-xs">
-                {fill(ts.ekashHint, { capacity: formatRwf(String(EKASH_LIMIT_RWF)) })}
-              </span>
+              {limitText && (
+                <span className="block text-xs">{fill(ts.ekashHint, { capacity: limitText })}</span>
+              )}
             </span>
           </label>
         )}

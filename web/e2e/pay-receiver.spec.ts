@@ -101,6 +101,19 @@ test("eKash stops at 10,000,000 RWF", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Your eKash code" })).toHaveCount(0);
 });
 
+// These come from App content in the platform console, not from the website.
+test("the suggested amounts and balance codes are the published ones", async ({ page }) => {
+  await open(page);
+  await page.getByRole("group", { name: "Quick amounts" }).getByRole("button", { name: "1,500", exact: true }).click();
+  await expect(amount(page)).toHaveValue("1500");
+  await page.goto("/wallets");
+  const wallet = (name: string) => page.locator("section[aria-labelledby^='wallet-']").filter({ has: page.getByRole("heading", { name }) });
+  await expect(wallet(MTN).getByText("*182*6*1#")).toBeVisible();
+  // No Airtel balance code is published, so none is shown.
+  await expect(wallet(AIRTEL)).toBeVisible();
+  await expect(wallet(AIRTEL).getByText(/Not sure\? Dial/)).toHaveCount(0);
+});
+
 test("an unclear number is asked about before anything is prepared", async ({ page }) => {
   const before = await drafts();
   await open(page);

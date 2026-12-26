@@ -13,9 +13,9 @@ export const EKASH_SLUG = "ekash";
 /**
  * The eKash rule, as confirmed by the product owner (2026-11-23): amounts up to
  * RWF 10,000,000 go as ONE transfer for RWF 20; only an amount ABOVE that is
- * ever suggested as a split. This is the fallback when the network's own
- * `route_limits` / `route_fees` rows are missing; when they exist they win, so
- * correcting the data corrects the behaviour without a deploy.
+ * ever suggested as a split. This is the last resort: the limit staff publish in
+ * the platform console comes first, then the network's own `route_limits` /
+ * `route_fees` rows, so correcting the data needs no deploy.
  */
 export const EKASH_FALLBACK = {
   capacityMinor: 10_000_000n,
@@ -57,12 +57,14 @@ function toBig(v: number | string | null | undefined): bigint | null {
 
 /**
  * Capacity and per-part fee for eKash, from the network's stored rows when
- * present (in effect, RWF), else the owner-confirmed fallback.
+ * present (in effect, RWF), else the owner-confirmed fallback. `publishedLimit` is
+ * the limit from App content; it wins, so the form and the parts always agree.
  */
 export function resolveEkashRule(
   limits: readonly LimitLike[],
   fees: readonly FeeLike[],
   now: Date,
+  publishedLimit: number | null = null,
 ): EkashRule {
   const caps = limits
     .filter((l) => l.currency === "RWF" && inEffect(l, now) === "yes")
@@ -79,6 +81,13 @@ export function resolveEkashRule(
     })
     .find((x): x is bigint => x !== null);
 
+  if (publishedLimit !== null && published?.cap !== BigInt(publishedLimit)) {
+    return {
+      capacityMinor: BigInt(publishedLimit),
+      feePerPartMinor: fee ?? EKASH_FALLBACK.feePerPartMinor,
+      sourceLabel: "Limit published by OneLedger",
+    };
+  }
   return {
     capacityMinor: published?.cap ?? EKASH_FALLBACK.capacityMinor,
     feePerPartMinor: fee ?? EKASH_FALLBACK.feePerPartMinor,
