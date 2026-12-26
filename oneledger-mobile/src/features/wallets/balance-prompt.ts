@@ -1,3 +1,4 @@
+import { getAppContent } from "@/features/app-content/content";
 import { getMessages } from "@/i18n/messages";
 
 import type { Wallet } from "./types";
@@ -39,10 +40,10 @@ export function pickBalanceTarget(wallets: Wallet[], accountId?: string | null):
 }
 
 /**
- * The code that shows the balance on the phone, where we know it. Only MTN
- * MoMo Rwanda's is listed: a wrong code here would send someone to the wrong
- * menu, so others get no button.
+ * The code that shows the balance on the phone, where we know it. The codes are set
+ * in the platform console; a network without one gets no button.
  */
 export function balanceCheckCode(provider: string | null | undefined): string | null {
-  return provider === "mtn_momo" ? "*182*6*1#" : null;
+  const { balance_mtn, balance_airtel } = getAppContent().settings;
+  return (provider === "mtn_momo" ? balance_mtn : provider === "airtel_money" ? balance_airtel : "") || null;
 }
