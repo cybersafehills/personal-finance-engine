@@ -30,7 +30,7 @@ describe("Save On settings", () => {
     expect(screen.getByText(/OneLedger never moves your money/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Where it works" }));
     expect(screen.getByText(/Between two MTN numbers/)).toBeTruthy();
-    expect(screen.getByText(/above RWF 10,000,000 has to go in parts/)).toBeTruthy();
+    expect(screen.getByText(/above 10,000,000 RWF has to go in parts/)).toBeTruthy();
     expect(screen.getByLabelText("Fees: 1,500 RWF as one transfer, 500 RWF as 2 parts. You keep 1,000 RWF.")).toBeTruthy();
   });
 

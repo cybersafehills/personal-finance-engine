@@ -8,6 +8,7 @@ import { FoldFigure } from "@/components/brand/FoldFigure";
 import type { FoldPose } from "@/components/brand/fold";
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
+import { useAppContent } from "@/features/app-content/content";
 import { FeeCompare } from "@/features/save-on/FeeCompare";
 import { rwf } from "@/features/save-on/format";
 import { hasSavingsActivity } from "@/features/save-on/savings";
@@ -16,6 +17,7 @@ import type { SaveOnLevels, SaveOnPrefs, SaveOnThreshold } from "@/features/save
 import { useQuery } from "@/hooks/useQuery";
 import { getMessages, useMessages } from "@/i18n/messages";
 import { bearerText } from "@/features/bills/server-words";
+import { formatRwf } from "@/lib/money";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
@@ -38,6 +40,7 @@ function describe(value: SaveOnThreshold, levels: SaveOnLevels): { name: string;
 // amounts do not depend on that choice.
 export default function SaveOn() {
   const m = useMessages();
+  const { settings } = useAppContent();
   const S = m.planning.saveOn.settings;
   const styles = useStyles();
   const { colors } = useTheme();
@@ -196,7 +199,7 @@ export default function SaveOn() {
       </Disclosure>
 
       <Disclosure key={`kinds.${newHere}`} title={S.kindsTitle} startOpen={false}>
-        {S.kinds.map((kind) => (
+        {S.kinds(formatRwf(settings.ekash_limit)).map((kind) => (
           <View key={kind.title} style={styles.kind}>
             <View style={styles.levelHead}>
               <Text variant="bodyStrong">{kind.title}</Text>
