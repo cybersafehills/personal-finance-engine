@@ -5,6 +5,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition, ZoomIn } from "react-nativ
 
 import { fetchWallets } from "@/api/mobile-api";
 import { Text } from "@/components/ds";
+import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import type { Wallet } from "@/features/wallets/types";
 import { useQuery } from "@/hooks/useQuery";
@@ -27,7 +28,14 @@ const SETTLE = LinearTransition.duration(260);
  * moment to show by how much, then settles. Nothing is drawn while the balance is unknown or
  * balances aren't available, and a hidden balance stays hidden.
  */
-export function BalanceIsland({ accountId = null, testID = "balance-island", fallback = null, stacked = false }: { accountId?: string | null; testID?: string; /** Home's crowded top row: "Balance" small, over the figure. */ stacked?: boolean; /** Drawn instead while there is no balance to show (e.g. the page title). */ fallback?: ReactNode }) {
+export function BalanceIsland(props: IslandProps) {
+  // Minimal's alone: wherever it is placed, it never draws over Classic.
+  return useMinimalMode() ? <Island {...props} /> : <>{props.fallback}</>;
+}
+
+type IslandProps = { accountId?: string | null; testID?: string; /** Home's crowded top row: "Balance" small, over the figure. */ stacked?: boolean; /** Drawn instead while there is no balance to show (e.g. the page title). */ fallback?: ReactNode };
+
+function Island({ accountId = null, testID = "balance-island", fallback = null, stacked = false }: IslandProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const words = useMessages().pay.island;

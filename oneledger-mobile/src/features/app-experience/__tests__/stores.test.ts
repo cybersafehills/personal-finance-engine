@@ -77,6 +77,19 @@ describe("experience store", () => {
     expect(await saveAccountExperience("a", "classic")).toBe(false);
     expect(getExperienceSnapshot()).toMatchObject({ account: "express", error: expect.stringContaining("Couldn't save") });
   });
+  it("a slow read never undoes a choice made while it was on its way", async () => {
+    mockStore.set(accountKey("a"), "classic");
+    let answer: (v: unknown) => void = () => {};
+    mockSingle.mockReturnValue(new Promise((r) => { answer = r; }));
+    const loading = loadExperience("a");
+    await new Promise((r) => setTimeout(r, 0));
+    mockRpc.mockResolvedValue({ error: null });
+    await saveAccountExperience("a", "express");
+    answer({ data: { app_experience: "classic" }, error: null });
+    await loading;
+    expect(getExperienceSnapshot().account).toBe("express");
+    expect(mockStore.get(accountKey("a"))).toBe("express");
+  });
   it("a device override is stored on this phone only, and clearing it follows the account", async () => {
     mockSingle.mockResolvedValue({ data: { app_experience: "express" }, error: null });
     await loadExperience("a");

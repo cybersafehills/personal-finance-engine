@@ -60,9 +60,11 @@ export function setPayConfigScope(next: string): number {
 export function rememberPayConfig(result: PayConfigResult, requestedGeneration: number): PayConfigResult {
   if (requestedGeneration !== generation) return { ok: false, reason: "unauthorized", message: "" };
   if (result.ok) { const { ok: _ok, ...config } = result; setPayConfigCache(result); keepShown(config); return result; }
-  // "Not available here" is an answer. No connection, a server error or a sign-in that has to
-  // be renewed is not: the app keeps looking the way it did.
-  if (result.reason === "unavailable") keepShown(null);
+  // Only a real answer changes how the app looks: "Pay is off here" and "Minimal is off" both
+  // come as one. No connection, a server error, a sign-in to renew or a page that wasn't found
+  // (the whole service off, or being updated) is not: one bad reply used to turn Minimal into
+  // Classic. "Not available" counts only where the server has never answered before.
+  if (result.reason === "unavailable" && !shown) keepShown(null);
   if (result.reason !== "error") { setPayConfigCache(null); return result; }
   const prior = getPayConfigCache();
   return prior ? { ok: true, ...prior } as PayConfigResult : result;

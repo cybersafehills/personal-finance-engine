@@ -41,6 +41,9 @@ const EMPTY: ExperienceSnapshot = { userId: null, account: null, device: "accoun
 
 let snapshot: ExperienceSnapshot = EMPTY;
 const listeners = new Set<() => void>();
+// Counts the choices made in the app. Something read before a choice is older than it, so it
+// is dropped: a slow read used to be able to switch the app back to the style just left.
+let choices = 0;
 const set = (next: Partial<ExperienceSnapshot>) => {
   snapshot = { ...snapshot, ...next };
   listeners.forEach((l) => l());
@@ -57,10 +60,12 @@ export async function loadExperience(userId: string | null): Promise<void> {
     return;
   }
   if (snapshot.userId !== userId) set({ ...EMPTY, userId });
+  const before = choices;
   try {
     const [account, device] = await Promise.all([deviceStore.get(accountKey(userId)), deviceStore.get(deviceKey(userId))]);
     if (snapshot.userId !== userId) return;
-    set({ account: parseAppExperience(account), device: parseDeviceSetting(device), loaded: true });
+    if (choices !== before) set({ loaded: true });
+    else set({ account: parseAppExperience(account), device: parseDeviceSetting(device), loaded: true });
   } catch {
     if (snapshot.userId === userId) set({ loaded: true });
   }
@@ -70,9 +75,10 @@ export async function loadExperience(userId: string | null): Promise<void> {
 /** The server's value wins over the cache (another device may have changed it). Offline: keep the cache. */
 export async function refreshAccountExperience(userId: string): Promise<void> {
   if (!supabase) return;
+  const before = choices;
   try {
     const { data, error } = await supabase.from("profiles").select("app_experience").eq("id", userId).single();
-    if (error || !data || snapshot.userId !== userId) return;
+    if (error || !data || snapshot.userId !== userId || snapshot.saving || choices !== before) return;
     const account = parseAppExperience((data as { app_experience?: unknown }).app_experience);
     if (account === snapshot.account) {
       if (!snapshot.confirmed) set({ confirmed: true });
@@ -88,6 +94,7 @@ export async function refreshAccountExperience(userId: string): Promise<void> {
 /** Save the account-wide choice. Optimistic, rolled back with a message if the server refuses. */
 export async function saveAccountExperience(userId: string, next: AppExperience): Promise<boolean> {
   const previous = snapshot.account;
+  choices++;
   set({ account: next, saving: true, error: null });
   try {
     if (!supabase) throw new Error("not connected");
@@ -109,6 +116,7 @@ export async function saveAccountExperience(userId: string, next: AppExperience)
 /** Set or clear ("account") this phone's override. Kept on this phone only. */
 export async function saveDeviceExperience(userId: string, next: DeviceExperienceSetting): Promise<boolean> {
   const previous = snapshot.device;
+  choices++;
   set({ device: next, error: null });
   try {
     await (next === "account" ? deviceStore.remove(deviceKey(userId)) : deviceStore.set(deviceKey(userId), next));

@@ -18,8 +18,8 @@ export const NATIVE_ACTIONS = {
   transactions: "/(tabs)/transactions",
   services: "/ussd",
   airtime: "/ussd?category=airtime_data",
-  // App Experience: open Pay (Express's start screen) or the dashboard explicitly,
-  // whatever the saved experience. "?open=home" only marks the request as explicit.
+  // App Experience: open Pay (the saved style's own: Express's start screen, or Classic's
+  // Pay page) or the dashboard explicitly. "?open=home" only marks the request as explicit.
   express: "/pay",
   dashboard: "/?open=home",
   utilities: "/ussd?category=utilities",
