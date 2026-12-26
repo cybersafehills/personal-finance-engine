@@ -17,6 +17,7 @@ import {
   type SharedSource,
   type ShareMode,
 } from "@/features/sharing/sharing";
+import { ActionProblem, type Problem } from "@/features/plan/ActionProblem";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { MenuGroup, MenuRow } from "@/features/settings/MenuUI";
 import { PROVIDER_LABEL } from "@/features/wallets/display";
@@ -34,7 +35,8 @@ export default function AccountSharing() {
   const flags = useMoreFlags();
   const load = useCallback(() => loadSharedSources(), []);
   const { data, error, refresh } = useQuery(load);
-  const [message, setMessage] = useState<string | null>(null);
+  // Shown in the card that was pressed: the top of a long page is out of sight.
+  const [problem, setProblem] = useState<{ sourceId: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const working = useRef(false);
 
@@ -43,17 +45,17 @@ export default function AccountSharing() {
   const canWiden = flags?.spaces === true;
 
   /** One change at a time. The list is read again even after a failure, which may be partial. */
-  async function change(run: () => Promise<Result>): Promise<boolean> {
+  async function change(sourceId: string, run: () => Promise<Result>): Promise<boolean> {
     if (working.current) return false;
     working.current = true;
     setBusy(true);
-    setMessage(null);
+    setProblem(null);
     try {
       const result = await run();
-      if (!result.ok) setMessage(result.message);
+      if (!result.ok) setProblem({ sourceId, message: result.message });
       return result.ok;
     } catch {
-      setMessage(t.saveFailed);
+      setProblem({ sourceId, message: t.saveFailed });
       return false;
     } finally {
       refresh();
@@ -62,10 +64,10 @@ export default function AccountSharing() {
     }
   }
 
-  const confirm = (title: string, body: string, action: string, destructive: boolean, run: () => Promise<Result>) =>
+  const confirm = (sourceId: string, title: string, body: string, action: string, destructive: boolean, run: () => Promise<Result>) =>
     Alert.alert(title, body, [
       { text: t.cancel, style: "cancel" },
-      { text: action, style: destructive ? "destructive" : "default", onPress: () => void change(run) },
+      { text: action, style: destructive ? "destructive" : "default", onPress: () => void change(sourceId, run) },
     ]);
 
   return (
@@ -75,7 +77,6 @@ export default function AccountSharing() {
         <Text variant="display" accessibilityRole="header">{t.title}</Text>
         <Text color="textMuted">{t.intro}</Text>
       </View>
-      {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
       {data && error ? <Text variant="label" color="attention">{t.refreshFailed}</Text> : null}
       {flags && !canWiden ? <Text variant="label" color="attention">{t.noNewSharing}</Text> : null}
 
@@ -91,14 +92,15 @@ export default function AccountSharing() {
             <SourceCard
               key={source.id}
               source={source}
+              problem={problem?.sourceId === source.id ? problem : null}
               households={households}
               canWiden={canWiden}
               busy={busy}
-              onShare={(householdId, mode, isDefault) => change(() => shareSource(source.id, householdId, mode, isDefault))}
-              onPause={(link) => void change(() => pauseSharing(source.id, link.workspaceId))}
-              onResume={(link) => confirm(t.resumeTitle, t.resumeBody(nameOf(link), link.mode === "share_account", source.name), t.resume, false, () => resumeSharing(source.id, link.workspaceId))}
-              onStop={(link) => confirm(t.stopTitle, t.stopBody(nameOf(link), source.name), t.stop, true, () => stopSharing(source.id, link.workspaceId))}
-              onPrivate={() => confirm(t.privateTitle(source.name), t.privateBody, t.makePrivate, true, () => makePrivate(source))}
+              onShare={(householdId, mode, isDefault) => change(source.id, () => shareSource(source.id, householdId, mode, isDefault))}
+              onPause={(link) => void change(source.id, () => pauseSharing(source.id, link.workspaceId))}
+              onResume={(link) => confirm(source.id, t.resumeTitle, t.resumeBody(nameOf(link), link.mode === "share_account", source.name), t.resume, false, () => resumeSharing(source.id, link.workspaceId))}
+              onStop={(link) => confirm(source.id, t.stopTitle, t.stopBody(nameOf(link), source.name), t.stop, true, () => stopSharing(source.id, link.workspaceId))}
+              onPrivate={() => confirm(source.id, t.privateTitle(source.name), t.privateBody, t.makePrivate, true, () => makePrivate(source))}
             />
           ))}
           {households.length === 0 ? (
@@ -114,8 +116,8 @@ export default function AccountSharing() {
 
 const nameOf = (link: ShareLink) => link.workspaceName ?? getMessages().account.sharing.aHousehold;
 
-function SourceCard({ source, households, canWiden, busy, onShare, onPause, onResume, onStop, onPrivate }: {
-  source: SharedSource; households: Household[]; canWiden: boolean; busy: boolean;
+function SourceCard({ source, problem, households, canWiden, busy, onShare, onPause, onResume, onStop, onPrivate }: {
+  source: SharedSource; problem: Problem | null; households: Household[]; canWiden: boolean; busy: boolean;
   onShare(householdId: string, mode: ShareMode, isDefault: boolean): Promise<boolean>;
   onPause(link: ShareLink): void; onResume(link: ShareLink): void; onStop(link: ShareLink): void; onPrivate(): void;
 }) {
@@ -171,6 +173,7 @@ function SourceCard({ source, households, canWiden, busy, onShare, onPause, onRe
         <Button label={t.shareWithHousehold} accessibilityLabel={t.shareA11y(source.name)} variant="secondary" fullWidth disabled={busy} onPress={() => setAdding(true)} />
       ) : null}
 
+      <ActionProblem problem={problem} />
       {!isPrivate ? <Button label={t.makePrivate} accessibilityLabel={t.privateA11y(source.name)} variant="ghost" fullWidth disabled={busy} onPress={onPrivate} /> : null}
     </Card>
   );

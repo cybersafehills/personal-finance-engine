@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import PlanAndBilling from "@/app/(app)/plan-billing";
 import { resetRouterMock, router } from "@/test/router-mock";
+import { billingChanged } from "@/features/plan/billing";
 import { connectFakeStore } from "@/test/fake-store";
 import { lightColors } from "@/theme/colors";
 import { contrastRatio } from "@/theme/contrast";
@@ -38,6 +39,19 @@ beforeEach(() => {
 });
 
 describe("Native plan paywall", () => {
+  it("asks a slow store again, and sells once it answers", async () => {
+    let answers = false;
+    const refresh = jest.fn(async () => { if (answers) { store.ready.mockReturnValue(true); billingChanged(); } });
+    store.ready.mockReturnValue(false);
+    Object.assign(store, { refresh });
+    await render(<PlanAndBilling />);
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("button", { name: "Continue with Personal" })).toBeNull();
+    answers = true;
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Continue with Personal" })).toBeEnabled();
+  });
+
   it("shows the store's prices and says what is bought before anything is charged", async () => {
     await renderPlus();
     await waitFor(() => expect(mockLoad).toHaveBeenCalledWith("s1"));
@@ -231,13 +245,21 @@ it("says nothing and changes nothing when Apple's sheet is cancelled", async () 
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
-it("always offers Restore Purchases and a way to cancel", async () => {
+it("always offers Restore Purchases, and a way to cancel to someone who pays", async () => {
+  mockLoad.mockResolvedValue({ plan: "personal_plus", storedPlan: "personal_plus", granted: null, trialEndsAt: null, onTrial: false });
   await render(<PlanAndBilling />);
   await fireEvent.press(screen.getByRole("button", { name: "Restore purchases" }));
   expect(await screen.findByText("We found no active subscription for this Apple Account.")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
-  await fireEvent.press(screen.getByRole("button", { name: "Manage or cancel subscription" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Manage or cancel subscription" }));
   expect(store.manage).toHaveBeenCalled();
+});
+
+it("doesn't send a Space that pays for nothing to Apple's page, where an old subscription restarts for someone else", async () => {
+  await render(<PlanAndBilling />);
+  await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
+  await screen.findByText("Refresh current plan");
+  expect(screen.queryByRole("button", { name: "Manage or cancel subscription" })).toBeNull();
 });
 
 it("shows no price and no working button for a product the App Store did not return", async () => {
@@ -281,8 +303,23 @@ describe("a subscription Apple shows that this Space doesn't have", () => {
   it("is explained beside the Space's plan", async () => {
     connectFakeStore({ held: { plan: "vip", interval: "monthly" } });
     await openCurrent();
-    expect(await screen.findByText(/has Personal Plus \(Monthly\), but it isn't linked to this Space/)).toBeTruthy();
+    expect(await screen.findByText(/pays for Personal Plus \(Monthly\), but not for this Space\. .*sign in to that account.*cancel it, wait until it ends/)).toBeTruthy();
     expect(screen.getByText("Free")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Manage or cancel subscription" })).toBeTruthy();
+  });
+  it("is said on the plans page itself, without opening Your plan", async () => {
+    connectFakeStore({ held: { plan: "vip", interval: "monthly" } });
+    await render(<PlanAndBilling />);
+    expect(await screen.findByTestId("held-elsewhere")).toBeTruthy();
+  });
+  it("appears when they come back from Apple's page with a subscription for someone else", async () => {
+    mockLoad.mockResolvedValue({ plan: "personal_plus", storedPlan: "personal_plus", granted: null, trialEndsAt: null, onTrial: false });
+    const fake = connectFakeStore();
+    await openCurrent();
+    expect(screen.queryByTestId("held-elsewhere")).toBeNull();
+    fake.held.mockResolvedValue({ plan: "vip", interval: "monthly" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Manage or cancel subscription" }));
+    expect(await screen.findByTestId("held-elsewhere")).toBeTruthy();
   });
   it("says nothing when the Space has that plan, or the phone holds none", async () => {
     connectFakeStore({ held: { plan: "vip", interval: "monthly" } });

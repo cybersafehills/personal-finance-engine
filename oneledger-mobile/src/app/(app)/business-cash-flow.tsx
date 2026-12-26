@@ -1,3 +1,4 @@
+import { SeePlans } from "@/features/plan/ActionProblem";
 import { getMessages, useMessages } from "@/i18n/messages";
 import { useCallback } from "react";
 import { View } from "react-native";
@@ -44,7 +45,7 @@ export default function BusinessCashFlow() {
       {!result ? (
         error ? <EmptyState title={error} action={<Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />} /> : <SkeletonRows count={5} label={msg.common.loading} />
       ) : !result.ok ? (
-        <EmptyState title={result.message} action={result.reason === "unavailable" ? undefined   : <Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />} />
+        <EmptyState title={result.message} action={result.plan ? <SeePlans /> : result.reason === "unavailable" ? undefined : <Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />} />
       ) : result.currencies.length === 0 ? (
         <EmptyState title={t.noActivity} description={t.noActivityDetail} />
       ) : (

@@ -1,4 +1,5 @@
 import { getMessages, lookup, useMessages } from "@/i18n/messages";
+import { ActionProblem, type Problem } from "@/features/plan/ActionProblem";
 import { CreditNotice } from "@/features/plan/CreditNotice";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
@@ -22,7 +23,7 @@ export default function Reports() {
   const load = useCallback(() => fetchReports(), []);
   const { data, loading, refresh } = useQuery(load);
   const [generating, setGenerating] = useState(false);
-  const [generationMessage, setGenerationMessage] = useState<string | null>(null);
+  const [generationMessage, setGenerationMessage] = useState<Problem | null>(null);
   async function generate() {
     setGenerating(true);
     setGenerationMessage(null);
@@ -33,8 +34,8 @@ export default function Reports() {
       if ((result?.status === "generated" || result?.status === "already_exists") && result.reportRunId) {
         refresh();
         router.push({ pathname: "/report/[id]", params: { id: result.reportRunId } });
-      } else setGenerationMessage(result?.status === "credits_exhausted" ? getMessages().paid.allowances.reportUsed : getMessages().activity.reports.generationFailed);
-    } catch { setGenerationMessage(getMessages().activity.reports.generateError); }
+      } else setGenerationMessage(result?.status === "credits_exhausted" ? { message: getMessages().paid.allowances.reportUsed, plan: true } : { message: getMessages().activity.reports.generationFailed });
+    } catch { setGenerationMessage({ message: getMessages().activity.reports.generateError }); }
     finally { setGenerating(false); }
   }
 
@@ -45,7 +46,7 @@ export default function Reports() {
       <CreditNotice kind="reports" />
       <GuideAnchor id="page-reports"><DocumentHero title={t.heroTitle} detail={t.heroDetail} action={data?.ok&&data.reports.length ? t.openLatest : t.manageDaily} onPress={()=>data?.ok&&data.reports.length?router.push({pathname:"/report/[id]",params:{id:data.reports[0].id}}):router.push("/report-settings")} /></GuideAnchor>
       <Button label={t.generate} loading={generating} disabled={generating} onPress={generate} />
-      {generationMessage && <Text color="attention" accessibilityLiveRegion="polite">{generationMessage}</Text>}
+      <ActionProblem problem={generationMessage} />
       {/* Save On: fees saved by sending in parts, as its own section. Absent when Save On is off. */}
       <SaveOnSavingsCard />
       <Text variant="bodyStrong">{t.recent}</Text>

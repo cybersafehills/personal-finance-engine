@@ -11,12 +11,13 @@ import { useNavigationChrome } from "@/components/shell/NavigationChromeContext"
 
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, startSaveOn } from "@/api/mobile-api";
 import { openedWithValues } from "@/features/pay/opened-with";
+import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { ReceiverField } from "@/features/pay/ReceiverField";
 import { Keypad } from "@/features/pay/Keypad";
 import { BlinkingCursor } from "@/features/pay/BlinkingCursor";
 import { PaymentClearButton } from "@/features/pay/PaymentClearButton";
 import { QuickRow } from "@/features/pay/QuickRow";
-import { loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
+import { loadOwnBankContacts, loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
 import Feather from "@expo/vector-icons/Feather";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ServiceTiles } from "@/features/pay/ServiceTiles";
@@ -165,6 +166,9 @@ export default function PayNew() {
   // People paid before, rebuilt here from the user's own data.
   const loadQuick = useCallback(() => loadQuickContacts().catch(() => [] as QuickContact[]), []);
   const { data: quick } = useQuery(loadQuick);
+  // Their own bank accounts, whose saved number fills in.
+  const loadBanks = useCallback(() => loadOwnBankContacts().catch(() => [] as QuickContact[]), []);
+  const { data: ownBanks } = useQuery(loadBanks);
   // Dial codes saved on this phone ride in the same row, first.
   const [codes, setCodes] = useState<SavedCode[]>([]);
   useEffect(() => { let on = true; void loadSavedCodes().then((c) => { if (on) setCodes(c); }); return () => { on = false; }; }, []);
@@ -235,7 +239,7 @@ export default function PayNew() {
       return;
     }
     setRecipientText(c.number);
-    setReceiverChoice(c.kind === "pay_merchant" ? { text: c.number, choice: "merchant" } : null);
+    setReceiverChoice(c.ownBank ? { text: c.number, choice: "account" } : c.kind === "pay_merchant" ? { text: c.number, choice: "merchant" } : null);
     setName(c.name === c.number ? "" : c.name);
     setSaveContact(false);
     setMessage(null);
@@ -689,7 +693,7 @@ export default function PayNew() {
   }
 
   const codeTiles: QuickContact[] = codes.map((c) => ({ key: `code:${c.id}`, kind: "pay_person", name: c.name, number: c.code, trusted: false, isCode: true }));
-  const rowContacts = [...codeTiles, ...(quick ?? [])];
+  const rowContacts = [...codeTiles, ...(ownBanks ?? []), ...(quick ?? [])];
   const pickedCode = codes.find((c) => `code:${c.id}` === picked) ?? null;
   const chosenContact = rowContacts.find((c) => c.key === picked) ?? null;
   // Typing in the number box means a new payee, so the picked tile no longer applies.
@@ -794,7 +798,7 @@ export default function PayNew() {
                   <ScrollView style={[styles.whoList, { maxHeight: WHO_ROWS * WHO_ROW }]} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={matches.length > WHO_ROWS} testID="who-recent">
                   {matches.map((c) => (
                     <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={m.minimal.payName(c.name)} onPress={() => choose(c)} style={styles.whoRow}>
-                      <View style={styles.avatar}><Text variant="label">{initialsOf(c.name)}</Text></View>
+                      {c.ownBank ? <WalletLogo provider="bank" name={c.name} size={40} /> : <View style={styles.avatar}><Text variant="label">{initialsOf(c.name)}</Text></View>}
                       <View style={{ flex: 1 }}>
                         <Text variant="bodyStrong" numberOfLines={1}>{c.name}</Text>
                         {c.name !== c.number ? <Text variant="caption" color="textMuted" numberOfLines={1}>{c.kind === "pay_merchant" ? m.minimal.merchantNumber(c.number) : c.number}</Text> : null}

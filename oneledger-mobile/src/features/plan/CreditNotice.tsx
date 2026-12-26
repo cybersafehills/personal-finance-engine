@@ -5,6 +5,7 @@ import { useQuery } from "@/hooks/useQuery";
 import { getLocale, INTL_TAG, useMessages } from "@/i18n";
 import type { CreditKind } from "../../../../web/shared/pricing-policy";
 import { limitState } from "../../../../web/shared/plan-gate";
+import { ActionProblem } from "./ActionProblem";
 import { creditsLeft } from "./credit-balance";
 import { loadCredits } from "./queries";
 
@@ -19,6 +20,6 @@ export function CreditNotice({kind}: {kind: CreditKind}) {
   if (!data || left === null || !((data.credits?.[kind]?.limit ?? 0) > 0)) return null;
   const allowance = data.credits[kind];
   // Used up on this plan's allowance: say so and when it refreshes, rather than a bare 0.
-  if (limitState(allowance.used, allowance.limit).state === "exhausted" && left <= 0) return <Text variant="caption" color="attention">{w.exhausted(refreshes)}</Text>;
+  if (limitState(allowance.used, allowance.limit).state === "exhausted" && left <= 0) return <ActionProblem problem={{ message: w.exhausted(refreshes), plan: true }} />;
   return <Text variant="caption" color="textMuted">{w.notice(left, refreshes)}</Text>;
 }
