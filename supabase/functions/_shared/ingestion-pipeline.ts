@@ -25,7 +25,8 @@ import {
 } from "./message-reader/triage.ts";
 import {
   ADAPTIVE_READER_VERSION,
-  ownAccountDigits,
+  cluesOf,
+  type WalletClues,
 } from "./message-reader/fields.ts";
 import type { MessageOwner } from "./message-reader/identity.ts";
 import type { WalletChoice } from "./message-reader/wallet.ts";
@@ -35,6 +36,12 @@ import {
   deriveDedupeState,
   fingerprintArgs,
 } from "../ingest-momo/raw-event.ts";
+
+import {
+  type Recorded,
+  type SameMovement,
+  sameMovement,
+} from "./same-movement.ts";
 
 export const PIPELINE_PARSER_VERSION = "momo-parser-v1.1";
 
@@ -54,6 +61,8 @@ export type PipelineInput = {
   deviceReceivedAt: string | null;
   /** Detected provider: `mtn_momo`, `airtel_money` or `bank_sms`. */
   providerKey: string;
+  /** The provider the phone named as the sender, when it is one we know. */
+  sender?: MessageOwner | null;
 };
 
 export type PipelineRefs = {
@@ -123,7 +132,7 @@ export type PipelineDeps = {
   chooseWallet: (
     boundAccountId: string,
     owner: MessageOwner,
-    accountDigits: string | null,
+    clues: WalletClues,
   ) => Promise<WalletChoice>;
   /** Live re-check of the routed account (never trust a stale route). */
   findActiveAccount: (accountId: string) => Promise<ActiveAccount | null>;
@@ -132,6 +141,13 @@ export type PipelineDeps = {
     externalId: string,
     workspaceId: string,
   ) => Promise<{ id: string } | null>;
+  /** Bank transactions of the same wallet, amount and way, around that day (same-movement.ts). */
+  findRecordedNear?: (near: {
+    walletId: string;
+    amountRwf: number;
+    direction: "in" | "out";
+    occurredAt: string;
+  }) => Promise<Recorded[]>;
   classify: (input: {
     workspaceId: string;
     direction: ParsedTransaction["direction"];
@@ -228,7 +244,12 @@ export async function normalizeInboundMessage(
   // --- parse ---------------------------------------------------------------
   // The exact MTN patterns first, then the adaptive reader (message-reader/).
   const reading: ReadResult = READABLE_PROVIDERS.has(input.providerKey)
-    ? readFinancialMessage(input.rawMessage, input.deviceReceivedAt)
+    ? readFinancialMessage(
+      input.rawMessage,
+      input.deviceReceivedAt,
+      undefined,
+      input.sender ?? null,
+    )
     : { ok: false, reason: "unknown_provider", owner: null };
 
   // Asked only once the message is marked needs_review: that is what
@@ -276,7 +297,7 @@ export async function normalizeInboundMessage(
     choice = await deps.chooseWallet(
       route.accountId,
       owner,
-      ownAccountDigits(input.rawMessage),
+      cluesOf(input.rawMessage, parsed),
     );
   } catch {
     return { status: "db_error" };
@@ -286,7 +307,11 @@ export async function normalizeInboundMessage(
     await deps.markMomoMessage(refs.momoMessageId, "needs_review");
     // Several wallets fit: the person can say which. None fits: we stay silent,
     // or every message of an unconnected provider would raise a question.
-    if (code === "SEVERAL_MATCHING_WALLETS") await ask(whichWallet(reading));
+    // Unless nobody signed it and money left: it was kept to be asked about.
+    if (
+      code === "SEVERAL_MATCHING_WALLETS" ||
+      (owner.unsigned && parsed.direction === "out")
+    ) await ask(whichWallet(reading));
     await bestEffort(
       "finalize_rejected",
       () =>
@@ -309,13 +334,32 @@ export async function normalizeInboundMessage(
   }
 
   // --- exact MTN transaction-id dedupe ----------------------------------
-  if (parsed.external_transaction_id) {
-    let existing: { id: string } | null;
+  let twin: SameMovement | null = null;
+  {
+    let existing: { id: string } | null = null;
     try {
-      existing = await deps.findTransactionByExternalId(
-        parsed.external_transaction_id,
-        route.workspaceId,
-      );
+      if (parsed.external_transaction_id) {
+        existing = await deps.findTransactionByExternalId(
+          parsed.external_transaction_id,
+          route.workspaceId,
+        );
+      }
+      // --- the same payment, told by another of the bank's systems ------
+      if (
+        !existing && source === "bank_sms" && parsed.status === "success" &&
+        parsed.direction !== "neutral" && deps.findRecordedNear
+      ) {
+        twin = sameMovement(
+          parsed,
+          await deps.findRecordedNear({
+            walletId: choice.walletId,
+            amountRwf: parsed.amount_rwf,
+            direction: parsed.direction,
+            occurredAt: parsed.occurred_at,
+          }),
+        );
+        if (twin?.certain) existing = { id: twin.id };
+      }
     } catch {
       return { status: "db_error" };
     }
@@ -421,6 +465,11 @@ export async function normalizeInboundMessage(
       dedupeState = deriveDedupeState(count > 0 ? count : 0);
     }
   });
+  // Shown to the person as a possible repeat, beside the one it may repeat.
+  if (twin && !twin.certain && twin.fingerprint) {
+    dedupeFingerprint = twin.fingerprint;
+    dedupeState = "possible_duplicate";
+  }
 
   // --- ledger insert ------------------------------------------------
   const row: TransactionInsertRow = {

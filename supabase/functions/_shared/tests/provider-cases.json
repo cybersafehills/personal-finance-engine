@@ -168,6 +168,70 @@
     {
       "message": "RWF 5,000 sent to TEST PERSON. Reference: 26001TEST9",
       "provider": null
+    },
+    {
+      "message": "5000.00 RWF has been successfully sent to Test PERSON 0*****1234 . Ref. XE11A111B1E11 on 16/12/2026 at 12:21 CAT. Balance: RWF 641.92 Charges RWF 20.00, SMS alert charge RWF 4.00",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "You have received 5000.00 RWF from TEST&PARTNERS LTD 4********2222 to your Equity account 4********1111. Ref. XFE11CAEDF111 on 22 Dec 2026 at 07:21 CAT",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "ATM withdrawal RWF 40,000 on 21-Dec-2026 14:02. Trace 00418822. Available RWF 12,400",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "You have received RWF 50,000 from TEST PERSON 07*****123. Ref AB12345678 on 19/12/2026 at 10:00",
+      "provider": null
+    },
+    {
+      "message": "RWF 50,000 received. Fee 0. Balance RWF 50,000. Ref 88120044",
+      "provider": null
+    },
+    {
+      "message": "RWF 82,000 credited to a/c ...5947. Sender TEST PERSON, Cogebanque a/c XXXX1806. Bal. RWF 90,310",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Kuri konti yawe ***6095 hashyizweho 22,000 RWF na TEST PERSON. Asigaye kuri konti ni 24,080 RWF.",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "TRANSFER - MTN mobile money Credited account: 250780111222 Debited account: 100000007341 Amount: RWF 18,500 Transaction Charge: RWF 150 Event #: FTCM26341QWRT Status: COMPLETED Date: 12/7/26, 4:26 PM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Bill payment - MTN Airtime Credited A/C: 250780111222 Debited A/C: 100000007341 Amount: RWF 1500.0 Transaction Charge: RWF 0 Event #: FTCM26343GHJK Status: COMPLETED Date: 12/9/26, 6:10 PM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "BK Pay Beneficiary: ISOKO RYACU Credited account: 11000071 Debited account: 100000007341 Amount:RWF 8200 Transaction Charge:RWF 0 Event #:FTCM26341HJKL Status: COMPLETED Available Balance: RWF 61,450 Date: Mon Dec 07 14:00:36 CAT 2026 Channel:MOBILE For enquiry call BK: 250780000000 / 0000",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Bill payment - Cash Power Credited A/C: 04200000123 Debited A/C: 100000007341 Amount: RWF 6000.0 Transaction Charge: RWF 0 Event #: FTCM26343ASDF Status: COMPLETED Date: 12/9/26, 5:55 PM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Bank of Kigali Alert Notification - Account Debited A/c No.: ********7341 Txn Des: School fees Txn Amt: RWF21,000.00DR Txn Date: 9 DEC 2026 Tx Ref:FTCM26343LMNB A/c Balance: RWF9,120.00 For enquiry call BK:  250780000000",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Dear KEZA DIVINE, your account ********7341 has been credited RWF50,000. Ref: FT26344MNBV on 10-12-2026 09:30:00. Txn Description: December pay. Txn Charge: RWF0. Notification Charge: RWF0. Available Balance: RWF56,790. For inquiries call BK: 250780000000.",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Your one time password is 482913 for transfer of RWF 18,500. Do not share it with anyone. For enquiry call BK: 250780000000",
+      "provider": null
+    },
+    {
+      "message": "KEZA,RWF5 400 Purchase approved with **7788 at Isoko on 11:47 05.12.26.Avail Bal RWF212 340.Queries?Call +250780000000.",
+      "provider": null
+    },
+    {
+      "message": "TRANSFER - Umurava Bank Rwanda Credited account: 3000000001 Debited account: 100000007341 Amount: USD 275 Transaction Charge: USD 4 Event #: FTCM26341QWRD Status: COMPLETED Date: 12/7/26, 11:20 AM Channel:MOBILE Available Balance: USD 908.10 For enquiry call BK: 250780000000 / 0000",
+      "provider": null
     }
   ]
 }

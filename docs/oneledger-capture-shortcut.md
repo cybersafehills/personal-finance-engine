@@ -158,7 +158,7 @@ RWF) and the 3.2.2 changes. The mobile app uses it by default (see
 `oneledger-mobile/src/lib/config.ts`); the web wizard still points at the
 older 3.1.0 link and its hand-made steps. Older iPhones (before iOS 27) get the
 hand-made steps in the app too. The automation arrives **switched off** and
-Apple offers no way to preset that (the on/off state is kept in the phone's
+Apple offers no way to preset that (see "Sender release"; the on/off state is kept in the phone's
 own database, not in the shortcut file, and Dial It's also arrives off).
 
 **iPhone result (30 Nov 2026, 3.2.0 by AirDrop):** the trigger arrived as
@@ -198,6 +198,72 @@ Still to do, in order:
    change the default): the flag with the old link would send people to a
    shortcut with no automation. Restart Metro with `--clear` after editing env.
    The web wizard still describes building the automation by hand; update it too.
+
+### Sender release (3.3.0: built, not published)
+
+Many bank messages never name their bank; only the top of the thread does
+("EQUITYBANK"). 3.3.0 reads the message's **Sender** and sends it as
+`metadata.sender`. It sits inside `metadata` because the deployed server refuses
+unknown top-level fields but accepts anything there, so 3.3.0 also works with a
+server that does not know about it yet, and 3.2.2 keeps working with one that does.
+
+- "Sender" is a property of Apple's message item (`WFMessageContentItem`). On
+  macOS 27, Apple's own parser reads the built step and gives the name as text;
+  with no sender, or input that is not a message, it gives empty text.
+- The server matches the name against the providers it knows (`sender.ts`) and
+  keeps only the result (`sender_provider`: a key such as `equity`, `empty` when
+  the phone sent none, `not_known` when the name is not one we know). The name itself, which can
+  be a friend's, is not stored. It does leave the phone: the privacy text must
+  say so before this is published.
+- **Not proven on an iPhone:** that a message handed over by the automation
+  carries its sender, and how a bank's name arrives.
+
+#### Turning tracking on while adding it
+
+Tested by adding signed files on the iOS 27.2 and 26.5 simulators, 26 Dec 2026:
+
+| In the file | iOS 27.2 | iOS 26.5 |
+| --- | --- | --- |
+| Nothing (3.2.2) | Automation arrives off | Automation is dropped |
+| `__enabled__` = true in the automation | Kept but ignored: off | Automation is dropped |
+| Setup question on the switch, preset to on | Shown on, **really off** | Not tried |
+| Setup question on the switch, no preset (3.3.0) | One tap on the Add screen: on | Question ignored, all 52 steps added, no automation |
+
+So it cannot arrive switched on. 3.3.0 puts the switch on the Add screen, under
+"Turn on this switch to record your transactions automatically". **Skip Setup**,
+or leaving it alone, adds the shortcut with tracking off, so the app's third
+step stays needed as a check. Never add `DefaultValue`: it shows a switch that
+is on while nothing is recorded. The text is English only. Not checked: whether
+the question survives **Copy iCloud Link**, and a real iPhone.
+
+On iOS 26 and older the automation is still made by hand.
+
+**"Configure Sender".** In the editor, **Add Filter** sits just above the
+Automation switch. Tapping it adds an empty "Sender is Sender" row; the switch
+can still look green while iOS says the row must be filled in to enable the
+automation. To fix it: tap the minus, then **Delete**.
+
+Left alone on the Add screen, the automation arrives off (checked on iOS 27.2,
+in French).
+
+**App steps.** Already written, in English and French, and switched off.
+`EXPO_PUBLIC_SHORTCUT_3_3=true` (`shortcutAsksAndSendsSender`) turns on:
+the acted-out Add screen with its switch, a last step that says to leave a green
+switch alone, and a notice that the sender is sent, which is asked again of
+people who agreed before. iOS 26 and older keep the hand-made steps. Set it in
+the **same change** as the new iCloud link, after checking on a phone that the
+switch still shows when adding from that link. With the old link it would
+describe a screen people do not get.
+
+The privacy policy already covers both versions ("newer versions of the
+Shortcut"). It goes live with the next website release, which must come before
+the link. On `origin/main` the capture code never reads or stores the sender; what is
+deployed was not checked, so deploy the server first all the same.
+At publishing, also update the App Review notes and the web wizard's steps.
+
+Order: deploy the server, try 3.3.0 on an iPhone by AirDrop with a real bank
+message, check that `sender_provider` is filled in, then publish and change the links.
+People who already have 3.2.2 must delete it before adding 3.3.0.
 
 Triggers in a shortcut file need iOS 27 as far as we know. Older versions are
 untested; the "I don't see it" button keeps the manual steps available.
