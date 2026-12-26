@@ -33,7 +33,7 @@ not used for tracking.
 | Customer Support | F | Support requests | Support and waitlist | Yes | Keep |
 | User ID | F | Account id | Account | Yes | Keep |
 | Device ID | F | Alert token; pairing credential | Devices | Yes | Keep |
-| Purchase History | F | Subscription records | App Store subscriptions | Yes | Keep |
+| Purchase History | F, A (A from Build 6) | Subscription records; that a trial or subscription started and its plan, if the person agrees | App Store subscriptions; Usage sharing | **F only** | **Add A with Build 6** |
 | Product Interaction | F, A | Setup and plan screens seen, if the person agrees | Use of the service; Usage sharing | **F only** | **Add A** |
 | Other Data Types | F, P | Optional gender, for the avatar and stickers | Gender (optional) | **No** | **Add** |
 

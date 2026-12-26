@@ -280,7 +280,8 @@ function AddStep({ onNext }: { onNext: () => void }) {
   const words = useMessages().connect.iphone;
   const [opened, setOpened] = useState(false);
   const [failed, setFailed] = useState(false);
-  const asks = asksWhileAdding();
+  // What Apple shows differs by iOS and by release; older iPhones were never checked, so they get no picture.
+  const walk = asksWhileAdding() ? "add" : canShowHandMade(Platform.Version) ? "add26" : builtInAutomationSupported(Platform.Version) ? "addPlain" : null;
   const url = config.combinedShortcutUrl;
 
   async function add() {
@@ -313,10 +314,10 @@ function AddStep({ onNext }: { onNext: () => void }) {
   return (
     <StepFrame step="add" footer={footer}>
       <Text color="textSecondary">
-        {hasBuiltInAutomation() ? words.deleteOld : ""}
-        {marked(asks ? words.addSteps : words.tapAdd)}
+        {hasBuiltInAutomation() || walk === "add26" ? marked(words.deleteOld) : ""}
+        {marked(walk ? words.addSteps : words.tapAdd)}
       </Text>
-      {asks ? <ShortcutsWalkthrough walk="add" /> : <ShortcutTile />}
+      {walk ? <ShortcutsWalkthrough walk={walk} /> : <ShortcutTile />}
       {failed ? <Problem>{words.openFailed}</Problem> : null}
     </StepFrame>
   );

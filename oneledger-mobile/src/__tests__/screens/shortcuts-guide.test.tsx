@@ -181,11 +181,13 @@ describe("once Shortcut 3.3.0 is the published link", () => {
     expect(await screen.findByText("Set Up Shortcut")).toBeTruthy();
     expect(screen.getByText(/Delete any older OneLedger Capture/)).toBeTruthy();
     await tick(3_900);
-    expect(screen.getByText("Step 2 of 3", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("Step 2 of 4", { includeHiddenElements: true })).toBeTruthy();
     expect(inPicture("switch-off")).toBe(1);
     await tick(3_900);
     expect(inPicture("switch-on")).toBe(1);
     expect(screen.getByText("Add Shortcut")).toBeTruthy();
+    await tick(3_900);
+    expect(screen.getByText("All Shortcuts", { includeHiddenElements: true })).toBeTruthy();
     await press("Add the shortcut");
     expect(Linking.openURL).toHaveBeenLastCalledWith(mockSettings.url);
   });
@@ -213,6 +215,7 @@ describe("once Shortcut 3.3.0 is the published link", () => {
     await render(<AutomaticTracking />);
     expect(await screen.findByRole("button", { name: "Add the shortcut" })).toBeTruthy();
     expect(screen.queryByText("Set Up Shortcut")).toBeNull();
+    expect(screen.getByText("Add Shortcut")).toBeTruthy();
     await screen.unmount();
     await toTurnOn();
     expect(screen.getAllByText("New Automation", { includeHiddenElements: true })).toHaveLength(2);
@@ -228,6 +231,26 @@ describe("step 1: add the shortcut", () => {
     await press("I’ve added the shortcut");
     expect(await screen.findByText("Check your shortcut")).toBeTruthy();
     expect(mockStartPairing).not.toHaveBeenCalled();
+  });
+
+  it.each([["27.0", 1], ["26.5", 0]])("acts out Apple's Add page as iOS %s shows it", async (version, lockedRow) => {
+    mockSettings.bundled = true;
+    iosVersion.mockReturnValue(version);
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("Add Shortcut")).toBeTruthy();
+    // Shortcuts offers Replace, but it leaves both copies.
+    expect(screen.getByText("Replace")).toBeTruthy();
+    expect(screen.queryAllByText("Can Run When Locked", { includeHiddenElements: true })).toHaveLength(lockedRow);
+    await press("Next step");
+    expect(screen.getByText("All Shortcuts", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryAllByText("Select", { includeHiddenElements: true })).toHaveLength(lockedRow);
+  });
+
+  it("shows no picture on older iPhones, whose page was never checked", async () => {
+    iosVersion.mockReturnValue("18.6");
+    await render(<AutomaticTracking />);
+    expect(await screen.findByRole("button", { name: "Add the shortcut" })).toBeTruthy();
+    expect(inPicture("shortcuts-picture")).toBe(0);
   });
 
   it("makes an older copy be replaced once the shortcut ships its automation", async () => {
@@ -475,7 +498,7 @@ describe("step 3: turn it on", () => {
     const said = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
     await toTurnOn();
     await press("Next step");
-    expect(said).toHaveBeenLastCalledWith("Scroll to Message and tap it.");
+    expect(said).toHaveBeenLastCalledWith("Find Message and tap it. Scroll down if you don’t see it.");
     for (let i = 0; i < 3; i++) await press("Next step");
     expect(screen.getByText("Step 5 of 8", { includeHiddenElements: true })).toBeTruthy();
     expect(inPicture("run-confirm")).toBe(1);

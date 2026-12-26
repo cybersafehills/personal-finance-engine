@@ -105,6 +105,7 @@ const en = {
   government: {
     title: "Government services",
     subtitle: "Pay an Irembo bill, or find the service you need.",
+    independent: "OneLedger is an independent app. It is not affiliated with the Government of Rwanda or Irembo.",
     billTitle: "Pay an Irembo bill",
     billLabel: "Bill number",
     billHelp: (starts: string) => `Irembo gives you this number when you apply. It starts with ${starts}.`,
@@ -876,6 +877,7 @@ const fr: typeof en = {
   government: {
     title: "Services publics",
     subtitle: "Payez une facture Irembo ou trouvez le service qu’il vous faut.",
+    independent: "OneLedger est une application indépendante. Elle n’est affiliée ni au gouvernement du Rwanda ni à Irembo.",
     billTitle: "Payer une facture Irembo",
     billLabel: "Numéro de facture",
     billHelp: (starts: string) => `Irembo vous donne ce numéro quand vous faites une demande. Il commence par ${starts}.`,

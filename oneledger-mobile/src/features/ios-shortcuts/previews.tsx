@@ -7,6 +7,7 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
 import { CAPTURE_SHORTCUT_NAME } from "./shortcuts";
+import { ShortcutsMark } from "./ShortcutsWalkthrough";
 
 // Pictures of what the person is about to see in Apple's screens, so each
 // step can be recognised without reading much. Nothing here is tappable.
@@ -16,7 +17,7 @@ export function ShortcutTile() {
   const { colors } = useTheme();
   return (
     <View style={styles.tile}>
-      <Feather name="layers" size={24} color={colors.onSolid} />
+      <ShortcutsMark size={24} color={colors.onSolid} />
       <Text variant="bodyStrong" color="onSolid">{CAPTURE_SHORTCUT_NAME}</Text>
     </View>
   );

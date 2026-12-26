@@ -30,7 +30,7 @@
 | Support, marketing, privacy addresses | All open | KEEP |
 | Categories | Finance, then Productivity | Owner confirms |
 | Age | 16+ | KEEP |
-| Ten pictures | Old design. The first is a cartoon poster, not the app in use | RECAPTURE nine, REMOVE the poster |
+| Ten pictures | Nine retaken and uploaded 25 December, video removed. The owner kept the mascot poster first: a drawn poster, not the app in use | DONE, with a 2.3.3 risk on the poster |
 | Video | Old design | REMOVE |
 | Subscription pictures | None | CREATE six |
 | Subscriptions | Eight. Six to sell, two weekly ones not sold | Submit six only |
@@ -53,13 +53,13 @@ Open or waiting: P0 0, P1 7 (one is fixed in source and waits for Build 5), P2 1
 
 | ID | Severity | Finding | Evidence | How to see it | Effect on people | Apple | What closes it | Status | New build |
 |---|---|---|---|---|---|---|---|---|---|
-| B4-02 | P1 | Reviewer cannot sign in | ASC, 25 Dec: both sign-in fields empty | Open version 1.0.0, Sign-In Information | None | 2.1(a) rejection | Create the reviewer account and enter it | Open | No |
+| B4-02 | P1 | Reviewer cannot sign in | ASC, 25 Dec: both sign-in fields empty | Open version 1.0.0, Sign-In Information | None | 2.1(a) rejection | Create the reviewer account and enter it | Closed 26 Dec: account live, both fields saved, MT-03 passed on the owner's report | No |
 | B4-03 | P1 | Expired Build 2 is attached | ASC, 25 Dec | Open version 1.0.0, Build | None | 2.1(a) rejection | Attach the final build | Open | Yes |
 | B4-04 | P1 | Subscriptions have no review pictures | ASC, 25 Dec: Prepare for Submission | Open any product | Nobody can buy | 2.1(b) | One picture each, from Build 5; attach six | Open | No |
 | B4-05 | P1 | No iPhone evidence | No filled test sheet | Not applicable | Unknown faults | 2.1(a) | Run the Build 5 tests | Open | Yes |
 | B4-06 | P1 | Old pictures and video | ASC, 25 Dec: old green design, "All-in-one MoMo & wallet companion" | Open App Previews and Screenshots | Wrong expectations | 2.3, 2.3.3 | New pictures; remove the video | Open | No |
 | B4-07 | P1 | App Privacy is short of three entries | App: 15 types. Apple: 13. Missing Other Data Types and Other User Content; Product Interaction lacks Analytics | Compare the page with the app's manifest | Wrong label | 5.1.1, 5.1.2 | Add the three and publish | Open | No |
-| B4-29 | P1 | AI Insights did not ask first | Source of Build 4 and of #545 | Build 4: Settings > Report schedule | Build 4 cannot turn it on; the server refuses | 5.1.2(i) | Build 5, then test N-08 | Fixed in source | Yes |
+| B4-29 | P1 | AI Insights did not ask first | Source of Build 4 and of #545 | Build 4: Settings > Report schedule | Build 4 cannot turn it on; the server refuses | 5.1.2(i) | Build 5, then test N-08 | Fixed; N-08 passed on Build 5, owner's report, 25 Dec | No |
 | B5-01 | P2 | A placeholder is in the live review notes, and the message text is out of date | ASC, 25 Dec: "[CONFIRM ON THE SUBMITTED BUILD: TEST N-08]". Airtel Money and banks are not mentioned | Read the notes | None | 2.1(a) | Rewrite after the tests | Open | No |
 | B5-02 | P2 | Three plans or four | The new assignment repeats the three-plan text of the Build 4 assignment. The owner chose four on 23 Dec, after that text; app, server and App Store have four | Compare | Wrong products sold | 2.1(b) | Keep four unless the owner says otherwise | Owner decision | Only if three |
 | B5-03 | P2 | New message reading has little live proof | 21 of 21 MTN messages read since #546. No Airtel, bank or unsure message yet | Not applicable | Payments missed or asked about | 2.3.1 | N-10 and N-12, or do not advertise it | Open | Maybe |
