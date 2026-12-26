@@ -140,6 +140,34 @@
     {
       "message": "My GTBank balance is RWF 71,060 after they debited RWF 44,200 for the school.",
       "provider": null
+    },
+    {
+      "message": "You have sent RWF 5,000 to TEST PERSON Successfully. Reference: FTCM26001TEST9",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "You have sent RWF 5,000 to TEST PERSON. Reference: FT26001TEST9",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Your account 1000****21 has been credited with RWF 9,000. Available balance RWF 12,000",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "BKeBANK: You have sent RWF 5,000 to TEST PERSON. Ref FTCM26001TEST9",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Your account 078****321 has been credited with RWF 9,000. Available balance RWF 12,000",
+      "provider": null
+    },
+    {
+      "message": "627000 is your one-time password to confirm a transfer of RWF 5,000. Do not share it.",
+      "provider": null
+    },
+    {
+      "message": "RWF 5,000 sent to TEST PERSON. Reference: 26001TEST9",
+      "provider": null
     }
   ]
 }

@@ -10,13 +10,14 @@ import {
 } from "./wallet.ts";
 
 const COLUMNS =
-  "id, workspace_id, name, provider, is_active, archived_at, financial_sources(owner_user_id, display_name, masked_identifier)";
+  "id, workspace_id, name, provider, currency, is_active, archived_at, financial_sources(owner_user_id, display_name, masked_identifier)";
 
 type Row = {
   id: string;
   workspace_id: string;
   name: string | null;
   provider: string | null;
+  currency: string;
   is_active: boolean;
   archived_at: string | null;
   financial_sources: unknown;
@@ -36,6 +37,7 @@ function toCandidate(row: Row): WalletCandidate {
     id: row.id,
     workspaceId: row.workspace_id,
     provider: row.provider,
+    currency: row.currency,
     isActive: row.is_active,
     archivedAt: row.archived_at,
     ownerUserId: source.owner_user_id ?? null,
@@ -64,9 +66,24 @@ export async function findWalletFor(
     .select(COLUMNS).eq("workspace_id", bound.workspaceId)
     .eq("is_active", true).is("archived_at", null);
   if (listError) throw new Error("wallet_lookup_failed");
+  const wallets = ((rows ?? []) as unknown as Row[]).map(toCandidate);
+
+  // Some ways of adding a wallet never recorded whose it is. In a Space with one
+  // person there is no doubt; with more, it stays unknown and is not used.
+  if ([bound, ...wallets].some((w) => w.ownerUserId === null)) {
+    const { data: members, error: memberError } = await client
+      .from("workspace_memberships").select("user_id")
+      .eq("workspace_id", bound.workspaceId).eq("status", "active").limit(2);
+    if (memberError) throw new Error("wallet_lookup_failed");
+    if (members?.length === 1) {
+      for (const w of [bound, ...wallets]) {
+        w.ownerUserId ??= members[0].user_id as string;
+      }
+    }
+  }
   return chooseWallet(
     bound,
-    ((rows ?? []) as unknown as Row[]).map(toCandidate),
+    wallets,
     owner,
     accountDigits,
   );

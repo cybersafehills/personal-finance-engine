@@ -16,7 +16,7 @@ export type MessageProvider = "mtn_momo" | "airtel_money" | "bank_sms";
 
 export type MessageOwner = {
   provider: MessageProvider;
-  /** The bank, for bank_sms (a key of BANKS). */
+  /** The bank, for bank_sms (a key of BANKS). Null: a bank, but it does not say which. */
   institution: string | null;
 };
 
@@ -26,7 +26,7 @@ export type MessageOwner = {
  * accepted only together with "Bank".
  */
 export const BANKS: ReadonlyArray<readonly [string, string]> = [
-  ["bank_of_kigali", "bank of kigali|bk"],
+  ["bank_of_kigali", "bank of kigali|bk ?e-?bank(?:ing)?|bk"],
   ["bank_of_africa", "bank of africa|boa(?: bank)?"],
   ["equity", "equity(?: bank)?|eazzy ?app|eazzy ?banking"],
   ["im_bank", "i ?& ?m(?: bank)?|i and m bank"],
@@ -149,6 +149,30 @@ function accountMovementAt(message: string, brand: string): boolean {
     new RegExp(`\\bat (?:${brand})\\s*[.,]`, "i").test(message);
 }
 
+/**
+ * Many bank messages never name the bank: only the sender's name on the phone
+ * does, and we do not receive that. Two things in the text still say "a bank":
+ * a core-banking reference (FT + year + day of the year + letters or digits),
+ * or a movement of an account shown by its own, partly hidden, number.
+ * Bank of Kigali's eBank writes its references as FTCM...
+ */
+const BK_REFERENCE = /\bFTCM\d{5}[A-Z0-9]{4,}\b/;
+const BANK_REFERENCE = /\bFT\d{5}[A-Z0-9]{4,}\b/;
+const PHONE_NUMBER = "(?:\\+?250|0)?7[2389]";
+const OWN_ACCOUNT_MOVED = new RegExp(
+  `\\b(?:your|votre) (?:account|a/?c|acct|compte)\\b[^.\\d*xX]{0,20}(?!${PHONE_NUMBER})\\d*[*xX]{2,}\\d{2,}\\b[^.]{0,30}\\b(?:debited|credited|d[ée]bit[ée]|cr[ée]dit[ée])`,
+  "i",
+);
+
+function unnamedBank(message: string): MessageOwner | null {
+  if (BK_REFERENCE.test(message)) {
+    return { provider: "bank_sms", institution: "bank_of_kigali" };
+  }
+  return BANK_REFERENCE.test(message) || OWN_ACCOUNT_MOVED.test(message)
+    ? { provider: "bank_sms", institution: null }
+    : null;
+}
+
 /** Case matters: "I sent", not the I of "I&M". */
 export const FIRST_PERSON =
   /(?:^|\s)(?:I(?:['’](?:m|ve|ll|d))?|[Mm]y|[Ww]e must|[Tt]hey)\s+[A-Za-z]/;
@@ -182,6 +206,7 @@ export function identifyOwner(rawMessage: string): MessageOwner | null {
     new RegExp(`(?<![a-z0-9])(?:${b})(?![a-z0-9])`, "i").test(message)
   );
   if (named.length > 1) return null;
+  if (named.length === 0) return unnamedBank(message);
 
   const second: MessageOwner[] = [];
   if (speaksAs(message, MTN) || paidWith(message, MTN)) second.push(mtn);

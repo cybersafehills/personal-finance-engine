@@ -293,7 +293,7 @@ Deno.test("handleCapture: unknown provider → 422, no evidence write, capture_r
     SECRET,
     {
       op: "capture",
-      message: "Your OneLedger code is 4821.",
+      message: "RWF 5,000 sent to TEST PERSON.",
       client_version: "1.0.0",
     },
     deps,
@@ -454,4 +454,79 @@ Deno.test("handleCapture: a payment with several matching wallets is kept, so th
   );
   assertEquals(res.status, 202);
   assertEquals(inserts.length, 1);
+});
+
+Deno.test("handleCapture: a code or an offer is left out without an error, and never stored", async () => {
+  for (
+    const message of [
+      "627000 is your one-time password to confirm a transfer of RWF 5,000. Do not share it.",
+      "627000 is your one-time password to complete your payment of RWF 5,000.",
+      "Your OTP is 627000. Use it to complete a deposit of RWF 5,000.",
+      "Get up to RWF 500,000 today with our new offer.",
+    ]
+  ) {
+    let recorded = false;
+    const { deps, events, touched } = captureDeps({
+      recordRawEvent: () => {
+        recorded = true;
+        return Promise.resolve({ outcome: "queued", eventId: "x" });
+      },
+    });
+    const res = await handleCapture(
+      SECRET,
+      { op: "capture", message, client_version: "1.0.0" },
+      deps,
+      NOW,
+    );
+    assertEquals(res.status, 200, message);
+    assertEquals(res.body, { ok: true, status: "ignored" });
+    assertEquals(recorded, false);
+    assertEquals(events.at(-1)?.reasonCode, "NOT_A_TRANSACTION");
+    assertEquals(touched, ["dc-7"]);
+  }
+});
+
+Deno.test("handleCapture: money that moved is never passed off as left out", async () => {
+  for (
+    const message of [
+      "RWF 5,000 sent to TEST PERSON. Never share your OTP.",
+      "RWF 5,000 sent to TEST PERSON. Questions? Call 4000.",
+      "RWF 5,000 paid to TEST SHOP. Your OTP is 627000.",
+    ]
+  ) {
+    const { deps } = captureDeps();
+    const res = await handleCapture(
+      SECRET,
+      { op: "capture", message, client_version: "1.0.0" },
+      deps,
+      NOW,
+    );
+    assertEquals(res.body.error, "UNKNOWN_PROVIDER", message);
+  }
+});
+
+Deno.test("handleCapture: a bank message that never names its bank goes to the bank wallet", async () => {
+  const asked: unknown[] = [];
+  const { deps } = captureDeps({
+    chooseWallet: (_route, owner, digits) => {
+      asked.push([owner, digits]);
+      return Promise.resolve({ ok: true, walletId: "bank", rerouted: true });
+    },
+  });
+  const res = await handleCapture(
+    SECRET,
+    {
+      op: "capture",
+      message:
+        "You have sent RWF 5,000 to TEST PERSON Successfully. Reference: FTCM26001TEST9",
+      client_version: "1.0.0",
+    },
+    deps,
+    NOW,
+  );
+  assertEquals(res.body.status, "queued");
+  assertEquals(asked, [[
+    { provider: "bank_sms", institution: "bank_of_kigali" },
+    null,
+  ]]);
 });

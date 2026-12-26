@@ -71,6 +71,8 @@ export type BearerFailure = {
   /** `unavailable`: the endpoint is off or the app isn't configured. */
   reason: "unavailable" | "unauthorized" | "mfa_required" | "error";
   message: string;
+  /** Set when the Space's plan is why: the plans page helps, trying again doesn't. */
+  plan?: true;
 };
 
 /**
@@ -84,10 +86,10 @@ export function failureForStatus(status: number, what: string, body?: unknown): 
   const name = t.name(what);
   const code = typeof body === "object" && body !== null ? (body as { error?: unknown }).error : null;
   if (status === 403 && code === "plan_feature_unavailable") {
-    return { reason: "unavailable", message: t.plan(name) };
+    return { reason: "unavailable", message: t.plan(name), plan: true };
   }
   if (status === 403 && code === "plan_custom_period_unavailable") {
-    return { reason: "unavailable", message: t.customPeriod };
+    return { reason: "unavailable", message: t.customPeriod, plan: true };
   }
   if (status === 404) {
     return { reason: "unavailable", message: t.notAvailable(name) };

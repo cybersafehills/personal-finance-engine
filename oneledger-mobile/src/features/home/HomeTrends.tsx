@@ -1,3 +1,4 @@
+import { SeePlans } from "@/features/plan/ActionProblem";
 import { getMessages, useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { useCallback,useState } from "react";
@@ -35,6 +36,7 @@ export function HomeTrends({currency,scope,nowIso,day}:{currency:SupportedCurren
  const action=<Pressable accessibilityRole="button" accessibilityLabel={t.chooseRange} onPress={()=>{setError(null);setOpen(true);}} style={{minHeight:44,paddingHorizontal:5,justifyContent:"center"}}><Text variant="caption" color="accent">{window.label} ⌄</Text></Pressable>;
  return <><HomeSection guideId="home-trends" title={t.trendsTitle} subtitle={t.trendsSubtitle(currency)} collapsible pinScope={scope} sectionId="trends" action={action} dense>
   {data?.result.ok?<TrendChart points={points} currency={currency} granularity={data.window.granularity}/>:<Text variant="caption" color="textMuted">{data&&!data.result.ok?data.result.message:query.error??t.loadingTrend}</Text>}
+  {data&&!data.result.ok&&data.result.plan?<SeePlans/>:null}
   <Text variant="caption" color="textMuted" style={{fontSize:12,lineHeight:16}}>{dayLabel(window.from)} – {dayLabel(new Date(Date.parse(window.to)-1).toISOString())}</Text>
   <GuideAnchor id="home-cash-flow"><Button label={t.seeCashFlow} variant="secondary" fullWidth onPress={()=>router.push({pathname:"/cash-flow",params:{currency}})}/></GuideAnchor>
  </HomeSection>

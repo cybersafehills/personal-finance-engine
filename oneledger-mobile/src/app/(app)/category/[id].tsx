@@ -10,6 +10,7 @@ import {
   normalizeCategoryName,
 } from "@/features/categories/options";
 import { getCategoryOptions } from "@/features/categories/queries";
+import { SeePlans } from "@/features/plan/ActionProblem";
 import { correctCategory, ReviewActionError } from "@/features/review/actions";
 import { displayName } from "@/features/transactions/display";
 import { getTransactionById } from "@/features/transactions/queries";
@@ -40,6 +41,7 @@ export default function CategoryPicker() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [ruleFailed, setRuleFailed] = useState(false);
+  const [planFull, setPlanFull] = useState<string | null>(null);
   const offline = useOffline().status.kind === "offline";
 
 
@@ -84,6 +86,7 @@ export default function CategoryPicker() {
       );
       if (result.ruleSaved === false) {
         setRuleFailed(true);
+        setPlanFull(result.planFull ?? null);
       } else {
         router.back();
       }
@@ -101,8 +104,8 @@ export default function CategoryPicker() {
           title={t.setTo(msg.activity.categoryName(selected ?? ""))}
           description={offline
             ? t.offlineRule
-            : t.ruleFailed}
-          action={<Button label={msg.common.done} onPress={() => router.back()} />}
+            : planFull ?? t.ruleFailed}
+          action={<>{planFull ? <SeePlans /> : null}<Button label={msg.common.done} variant={planFull ? "ghost" : "primary"} onPress={() => router.back()} /></>}
         />
       </Screen>
     );

@@ -55,6 +55,8 @@ export type AccountDataExport = {
   supportRequests: unknown[];
   supportMessages: unknown[];
   phoneNumbers: unknown[];
+  /** The numbers of the person's own bank accounts. */
+  bankAccountNumbers: unknown[];
 };
 
 // Explicit columns, never "*": the payment_requests table holds a token digest
@@ -94,6 +96,7 @@ export async function assembleAccountDataExport(): Promise<
     serviceRequests,
     supportExport,
     phoneNumbers,
+    bankAccountNumbers,
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase.from("onboarding_personalization").select("*").eq("user_id", user.id).maybeSingle(),
@@ -148,6 +151,8 @@ export async function assembleAccountDataExport(): Promise<
     supabase.rpc("support_export_my_data"),
     // Own rows only. Missing (not yet migrated) reads as empty.
     supabase.from("user_phone_numbers").select("msisdn, is_primary, verified_at, created_at"),
+    // Own rows only, as above.
+    supabase.from("wallet_account_numbers").select("account_id, account_number, updated_at"),
   ]);
   const support = (supportExport.data ?? {}) as { requests?: unknown[]; messages?: unknown[] };
 
@@ -202,5 +207,6 @@ export async function assembleAccountDataExport(): Promise<
     supportRequests: support.requests ?? [],
     supportMessages: support.messages ?? [],
     phoneNumbers: phoneNumbers.data ?? [],
+    bankAccountNumbers: bankAccountNumbers.data ?? [],
   };
 }

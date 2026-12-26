@@ -2,6 +2,7 @@ import { getTransactions, type TransactionRow } from "@/features/transactions/qu
 import { NO_FILTERS } from "@/features/transactions/filters";
 import { rowName } from "@/features/transactions/display";
 
+import { loadOwnBanks } from "@/features/wallets/bank-numbers";
 import { activeWorkspace } from "./payment-accounts";
 import type { PayKind } from "./new-form";
 import { getTrustedRecipients, type TrustedRecipient } from "./recipients";
@@ -21,6 +22,8 @@ export type QuickContact = {
   trusted: boolean;
   /** A saved dial code: tapping it fills the code to dial, not a payee. */
   isCode?: boolean;
+  /** One of the person's own bank accounts: its number is an account number, never a phone or a code. */
+  ownBank?: boolean;
 };
 
 type Past = Pick<TransactionRow, "transaction_type" | "counterparty_reference" | "counterparty_name">;
@@ -54,4 +57,10 @@ export async function loadQuickContacts(): Promise<QuickContact[]> {
     getTrustedRecipients().catch(() => []),
   ]);
   return mergeQuickContacts(past, saved);
+}
+
+/** The person's own bank accounts, first in the list of who to send to. Unreadable means none are offered. */
+export async function loadOwnBankContacts(): Promise<QuickContact[]> {
+  const { workspaceId } = await activeWorkspace();
+  return (await loadOwnBanks(workspaceId)).map((b) => ({ key: `bank:${b.accountId}`, kind: "pay_person", name: b.name, number: b.number, trusted: false, ownBank: true }));
 }

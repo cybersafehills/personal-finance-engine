@@ -1,3 +1,4 @@
+import { SeePlans } from "@/features/plan/ActionProblem";
 import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
@@ -108,7 +109,7 @@ export default function Insights() {
         <EmptyState
           title={result.message}
           action={
-            result.reason === "unavailable" ? undefined : (
+            result.plan ? <SeePlans /> : result.reason === "unavailable" ? undefined : (
               <Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />
             )
           }

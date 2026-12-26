@@ -1,5 +1,6 @@
 import { serverText } from "./server-text";
 import { localizeAmount } from "@/lib/money";
+import { SeePlans } from "@/features/plan/ActionProblem";
 import { useMessages } from "@/i18n/messages";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
@@ -32,6 +33,7 @@ export function ForecastPanel({ workspaceId, accountId }: { workspaceId: string;
           {query.error || (result && !result.ok) ? (
             <>
               <Text accessibilityLiveRegion="polite">{result && !result.ok ? result.message : t.loadFailed}</Text>
+              {result && !result.ok && result.plan ? <SeePlans /> : null}
               <Button label={t.retry} variant="ghost" onPress={query.refresh} />
             </>
           ) : !result ? (

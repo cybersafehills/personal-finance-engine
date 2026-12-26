@@ -1,3 +1,4 @@
+import { ActionProblem, SeePlans, type Problem } from "@/features/plan/ActionProblem";
 import * as Crypto from "expo-crypto";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
@@ -36,11 +37,13 @@ export function LenderSummaryFlow() {
   const [months, setMonths] = useState<LenderMonths>(6);
   const [token, setToken] = useState(newToken);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Problem | null>(null);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const running = useRef(false);
 
   const payable = quote.data?.ok === true && quote.data.payable;
+  // Not enough credits left: a bigger plan is a way on.
+  const short = quote.data?.ok === true && quote.data.quote?.enabled === true && quote.data.quote.funding === "insufficient";
   const quoteLine = quote.data ? (quote.data.ok ? quote.data.description : quote.data.message) : quote.error ?? p.common.checkingPrice;
 
   function choose(value: `${LenderMonths}`) {
@@ -62,7 +65,7 @@ export function LenderSummaryFlow() {
       const result = await createLenderSummary(months, token);
       setToken(tokenAfter(result, token, newToken));
       if (result.ok) setCreatedId(result.value.id);
-      else setError(result.message);
+      else setError(result);
     } finally {
       running.current = false;
       setBusy(false);
@@ -85,6 +88,7 @@ export function LenderSummaryFlow() {
         <SegmentedControl label={w.period} options={options} value={String(months) as `${LenderMonths}`} onChange={choose} disabled={busy} />
         <Text variant="caption" color="textMuted">{w.wholeMonths}</Text>
         <Text variant="label" testID="lender-summary-quote">{quoteLine}</Text>
+        {short && !error ? <SeePlans fullWidth /> : null}
         <Button
           label={busy ? w.creating : w.create}
           fullWidth
@@ -92,11 +96,7 @@ export function LenderSummaryFlow() {
           disabled={busy || !payable}
           onPress={confirm}
         />
-        {error ? (
-          <Text variant="label" color="attention" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
+        <ActionProblem problem={error} />
       </Card>
 
       {createdId ? (
