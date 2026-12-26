@@ -1,0 +1,23 @@
+OneLedger 1.0.0 (6)
+
+Please update over your current version. Don't delete the app first.
+
+New since Build 5
+- AI Insights saves as soon as you tap Allow. No need to tap Save schedule
+- Plan & billing explains when an Apple plan belongs to another Space
+- Minimal no longer flashes Classic when you open the app
+- Calmer syncing: it no longer runs each time you change page
+- The "Money sent" card closes by itself after 30 seconds
+- Government services: find a service or pay an Irembo bill
+
+Please try
+1. Open the app after updating. Are your entries, balances and plan the same?
+2. With Personal Plus: turn on AI Insights in Settings > Report schedule and tap Allow. Close the app, open it again. Is it still on?
+3. In Minimal, leave the app for more than 5 minutes and come back. Does it stay in Minimal?
+4. Make a small payment you already need to make. Is it recorded once, and does the card close?
+5. Open Government services, in English and in French. Is everything readable?
+
+Paying an Irembo bill is new. Check the bill and the amount on your phone's screen before you enter your PIN.
+
+Purchases here are tests and cost nothing.
+Tell us your iPhone model, your iOS version and what you tapped. Please hide names and amounts in screenshots.
