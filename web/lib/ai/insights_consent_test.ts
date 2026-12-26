@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import {
   AI_INSIGHTS_CONSENT_KEY,
   aiInsightsAllowedFor,
+  aiInsightsIncluded,
   aiInsightsSave,
   allowAiInsights,
 } from "./insights-consent.ts";
@@ -57,4 +58,12 @@ Deno.test("turning it on needs a yes to the company in use", () => {
   assertEquals(aiInsightsSave(true, "anthropic", "anthropic", null), "record");
   assertEquals(aiInsightsSave(true, undefined, "anthropic", yes), "allowed");
   assertEquals(aiInsightsSave(true, undefined, "openai", yes), "refused");
+});
+
+Deno.test("only Personal Plus has AI Insights once the four plans apply", () => {
+  for (const plan of ["free", "personal_plus", "business"]) {
+    assertEquals(aiInsightsIncluded({ plan, fourPlanEnabled: true }), false);
+  }
+  assertEquals(aiInsightsIncluded({ plan: "household", fourPlanEnabled: true }), true);
+  assertEquals(aiInsightsIncluded({ plan: "free", fourPlanEnabled: false }), true);
 });

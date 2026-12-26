@@ -7,7 +7,7 @@ import Animated,{FadeOut,ReduceMotion,useAnimatedStyle,useSharedValue,withTiming
 import { dockSide,LEAVE_MS,MORPH_EASE,MORPH_MS } from "./dockMorph";
 import { fetchPayConfig } from "@/api/mobile-api";
 import { useQuery } from "@/hooks/useQuery";
-import { getPayConfigCache,rememberPayConfig,setPayConfigScope } from "@/features/pay/config-cache";
+import { getShownPayConfig,rememberPayConfig,setPayConfigScope } from "@/features/pay/config-cache";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { holdHint,resolveHoldTarget } from "@/features/pay/hold-action";
@@ -36,7 +36,7 @@ const NO_PAY_PATHS=[
  "/pay-button","/security","/sign-in-security","/privacy","/delete-account","/notifications","/growth-preferences","/partner-preferences",
  "/report-settings","/categorization-rules","/space-members","/create-space","/account-sharing",
  // Forms: Pay would sit on their fields, and their own button is the action
- "/add-transaction","/request-new","/request-pay","/import-statement","/statement-create","/support/new","/ekash","/phone-numbers",
+ "/add-transaction","/request-new","/request-pay","/import-statement","/statement-create","/support/new","/ekash","/government","/phone-numbers",
 ];
 /** Choosing a transaction's category is a step inside another task, and a tutorial has its own next step. */
 export const payBelongs=(path:string)=>!NO_PAY_PATHS.includes(path)&&!path.startsWith("/category/")&&!path.startsWith("/tutorial/")&&!path.startsWith("/pay/");
@@ -59,15 +59,15 @@ export function NavigationChromeProvider({children}:{children:ReactNode}){
  const generation=setPayConfigScope(`${userId??""}:${activeId??""}`);
  const load=useCallback(async()=>rememberPayConfig(await fetchPayConfig(),generation),[generation]);
  useWarmMoreFlags();
- const {data}=useQuery(load,{refreshIntervalMs:60000,cacheKey:`pay-config-${generation}`});const current=getPayConfigCache();const effective=data?.ok&&current?data:null;const payOn=effective?showPayButton(effective):false;const requestsOn=Boolean(effective?.paymentRequests);const assistedOn=Boolean(effective?.assistedPay);
- const payConfig=payOn?effective:null;const configLoaded=data!==null&&data!==undefined;const appExperienceOn=Boolean(effective?.appExperience);
+ const {data}=useQuery(load,{refreshIntervalMs:60000,cacheKey:`pay-config-${generation}`});const shown=getShownPayConfig();const effective=shown?.config?{ok:true as const,...shown.config} as Extract<Awaited<ReturnType<typeof fetchPayConfig>>,{ok:true}>:null;const payOn=effective?showPayButton(effective):false;const requestsOn=Boolean(effective?.paymentRequests);const assistedOn=Boolean(effective?.assistedPay);
+ const payConfig=payOn?effective:null;const configKnown=shown!==null;const configLoaded=configKnown||(data!==null&&data!==undefined);const appExperienceOn=Boolean(effective?.appExperience);
  // Read here so the ways in to Utilities are already right when a page draws. Only a real answer hides them.
  const utilitiesOn=Boolean(effective&&utilitiesInApp(effective));
  const loadOffer=useCallback(async()=>utilitiesOn?utilityOffer(await loadUtilities()):null,[utilitiesOn]);
  const {data:utilities}=useQuery(loadOffer,{refreshIntervalMs:5*60000});
  const payFloating=payOn&&!onTabs&&payBelongs(path)&&!chromeHidden(path,keyboardHeight);
- const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,utilities,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,utilities,keyboardHeight,compactProgress,awayProgress,setCompact]);
- // Minimal mode reads the scoped, time-bounded Pay configuration from the context.
+ const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,configKnown,appExperienceOn,utilities,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,configKnown,appExperienceOn,utilities,keyboardHeight,compactProgress,awayProgress,setCompact]);
+ // Minimal mode reads the server's last answer for this person and Space from the context.
  return <NavigationChromeContext.Provider value={value}><MinimalThemeScope>{children}<GlobalNavigation/><GlobalPayButton config={effective}/></MinimalThemeScope></NavigationChromeContext.Provider>;
 }
 function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConfig>>|null}){

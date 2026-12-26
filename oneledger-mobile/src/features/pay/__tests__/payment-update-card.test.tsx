@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react-native";
 
 import { PaymentUpdateCard } from "@/features/pay/PaymentUpdateCard";
-import { clearPaymentUpdate, useFinishAtHome } from "@/features/pay/payment-update";
+import { clearPaymentUpdate, SENT_SHOWN_MS, useFinishAtHome } from "@/features/pay/payment-update";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 const mockFetch = jest.fn();
@@ -28,6 +28,9 @@ beforeEach(async () => {
   mockSpace = "s1";
   await act(async () => clearPaymentUpdate());
 });
+
+// A sent payment leaves its 30-second timer running.
+afterEach(async () => { await act(async () => clearPaymentUpdate()); });
 
 it("shows nothing until a payment was handed to the dialer", async () => {
   await render(<PaymentUpdateCard />);
@@ -82,4 +85,43 @@ it.each([["person", () => { mockUser = "u2"; }], ["Space", () => { mockSpace = "
   await render(<PaymentUpdateCard />);
   expect(screen.queryByTestId("payment-update-card")).toBeNull();
   expect(mockFetch).not.toHaveBeenCalled();
+});
+
+describe("closing by itself", () => {
+  const settle = async (state: string) => {
+    mockFetch.mockResolvedValue(answer({ state, verified: state === "successful" }));
+    await finish("i1");
+    const view = await render(<PaymentUpdateCard />);
+    await act(async () => { await jest.advanceTimersByTimeAsync(0); });
+    return view;
+  };
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(async () => { await act(async () => clearPaymentUpdate()); jest.useRealTimers(); });
+
+  it("counts 30 seconds around the close button once the money is sent, then closes", async () => {
+    expect(SENT_SHOWN_MS).toBe(30_000);
+    await settle("successful");
+    expect(screen.getByText("Money sent")).toBeTruthy();
+    expect(screen.getByTestId("countdown-ring", { includeHiddenElements: true })).toBeTruthy();
+    await act(async () => { await jest.advanceTimersByTimeAsync(29_000); });
+    expect(screen.getByText("Money sent")).toBeTruthy();
+    await act(async () => { await jest.advanceTimersByTimeAsync(1_000); });
+    expect(screen.queryByTestId("payment-update-card")).toBeNull();
+  });
+
+  it("keeps the same 30 seconds when Home is drawn again, as on a change of tab or style", async () => {
+    const view = await settle("successful");
+    await act(async () => { await jest.advanceTimersByTimeAsync(20_000); });
+    await view.unmount();
+    await render(<PaymentUpdateCard />);
+    await act(async () => { await jest.advanceTimersByTimeAsync(10_000); });
+    expect(screen.queryByTestId("payment-update-card")).toBeNull();
+  });
+
+  it.each(["failed", "awaiting_verification"])("never closes a %s payment by itself", async (state) => {
+    await settle(state);
+    expect(screen.queryByTestId("countdown-ring", { includeHiddenElements: true })).toBeNull();
+    await act(async () => { await jest.advanceTimersByTimeAsync(60_000); });
+    expect(screen.getByTestId("payment-update-card")).toBeTruthy();
+  });
 });

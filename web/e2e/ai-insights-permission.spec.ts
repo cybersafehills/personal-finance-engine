@@ -80,6 +80,23 @@ test.describe("AI Insights permission", () => {
 
     expect((await save({ includeAiAnalysis: true, aiConsentProvider: "anthropic" })).ok).toBe(true);
     expect((await read()).includeAiAnalysis).toBe(true);
+
+    // The switch on its own, as the app saves it: nothing else in the form changes.
+    const only = async (aiInsights: object) => (await (await api.post(path, { data: { aiInsights } })).json()).result;
+    expect((await only({ on: false })).ok).toBe(true);
+    expect(await read()).toMatchObject({ includeAiAnalysis: false, generationTime: "06:30" });
+    // With no yes on record, only a yes to the company in use turns it on.
+    await admin.auth.admin.updateUserById(await testUserId(admin), { user_metadata: { ai_insights_consent: null } });
+    expect((await only({ on: true })).ok).toBe(false);
+    expect((await only({ on: true, consentProvider: "openai" })).ok).toBe(false);
+    expect((await only({ on: true, consentProvider: "anthropic" })).ok).toBe(true);
+    expect(await read()).toMatchObject({ includeAiAnalysis: true, aiInsightsAvailable: true });
+    expect((await api.post(path, { data: { aiInsights: { on: "yes" } } })).status()).toBe(400);
+
+    // Off always works, whatever the plan.
+    await admin.from("workspace_plans").update({ plan: "free" }).eq("workspace_id", workspaceId);
+    expect((await only({ on: false })).ok).toBe(true);
+    expect((await read()).includeAiAnalysis).toBe(false);
     await api.dispose();
   });
 });

@@ -271,3 +271,23 @@ describe("easy to see and touch", () => {
     for (const ground of [lightColors.surface, lightColors.planPersonalRoom, lightColors.planVipRoom, lightColors.planBusinessRoom]) expect(contrastRatio(hex, ground)).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("a subscription Apple shows that this Space doesn't have", () => {
+  const openCurrent = async () => {
+    await render(<PlanAndBilling />);
+    await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
+    await screen.findByText("Refresh current plan");
+  };
+  it("is explained beside the Space's plan", async () => {
+    connectFakeStore({ held: { plan: "vip", interval: "monthly" } });
+    await openCurrent();
+    expect(await screen.findByText(/has Personal Plus \(Monthly\), but it isn't linked to this Space/)).toBeTruthy();
+    expect(screen.getByText("Free")).toBeTruthy();
+  });
+  it("says nothing when the Space has that plan, or the phone holds none", async () => {
+    connectFakeStore({ held: { plan: "vip", interval: "monthly" } });
+    mockLoad.mockResolvedValue({ plan: "household", storedPlan: "household", granted: null, trialEndsAt: null, onTrial: false });
+    await openCurrent();
+    expect(screen.queryByTestId("held-elsewhere")).toBeNull();
+  });
+});

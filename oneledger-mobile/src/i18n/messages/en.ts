@@ -718,6 +718,7 @@ const en = {
       spaceLine: (name: string) => `Space: ${name}`,
       trialSuffix: " · Trial",
       trialEnds: (date: string) => `Trial ends ${date}`,
+      heldElsewhere: (plan: string, period: string) => `The Apple Account on this iPhone has ${plan} (${period}), but it isn't linked to this Space. It may belong to another Space or another OneLedger account.`,
       recordsStay: "Your records, exports and account security stay available.",
       granted: (o: { earned: boolean; plan: string; until: string | null; paidSeparate: boolean }) =>
         `${o.earned ? "You earned" : "OneLedger has given this Space"} ${o.plan} free of charge${o.earned ? " through an invitation" : ""}${o.until ? ` until ${o.until}` : ""}.${o.paidSeparate ? " Your paid subscription is separate and continues until you cancel it." : ""}`,

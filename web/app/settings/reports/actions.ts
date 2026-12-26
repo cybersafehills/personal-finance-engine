@@ -7,6 +7,8 @@ import { resolveProviderName } from "../../../lib/ai/report-commentary";
 import {
   AI_INSIGHTS_CONSENT_KEY,
   AI_INSIGHTS_CONSENT_NEEDED,
+  AI_INSIGHTS_NOT_INCLUDED,
+  aiInsightsIncluded,
   aiInsightsSave,
 } from "../../../lib/ai/insights-consent";
 import { getWorkspacePlanState } from "../../../lib/entitlements/gate";
@@ -32,6 +34,58 @@ function normalizeTimeInput(value: string): string | null {
 /** A positive integer amount (RWF), rejecting NaN/decimals/negatives/absurd values. */
 function isValidAmount(value: number, max = 1_000_000_000): boolean {
   return Number.isInteger(value) && value > 0 && value <= max;
+}
+
+/**
+ * Applies the consent rule for the AI Insights switch. Returns why it may not be turned on, or null.
+ * A new yes is recorded first, so the switch is never saved on without it. The admin client is
+ * needed because a mobile request carries only a token; `user` is the verified caller.
+ */
+async function recordAiConsent(
+  user: { id: string; user_metadata?: unknown },
+  wanted: boolean,
+  agreedTo: unknown,
+): Promise<string | null> {
+  const provider = resolveProviderName();
+  const ai = aiInsightsSave(wanted, agreedTo, provider, user.user_metadata);
+  if (ai === "refused") return AI_INSIGHTS_CONSENT_NEEDED;
+  if (ai !== "record") return null;
+  const { error } = await supabaseServer().auth.admin.updateUserById(user.id, {
+    user_metadata: { [AI_INSIGHTS_CONSENT_KEY]: { provider, at: new Date().toISOString() } },
+  });
+  return error ? "Could not save your reporting preferences." : null;
+}
+
+/**
+ * Saves the AI Insights switch alone, the moment it is changed. The schedule, email and alert
+ * settings are left as they are. Turning it off never depends on the plan.
+ */
+export async function saveAiInsights(input: {
+  on: boolean;
+  /** The AI company named in the notice the person just accepted. */
+  consentProvider?: string;
+}): Promise<ReportPreferencesActionResult> {
+  const workspaceId = await getActiveWorkspaceId();
+  if (!workspaceId) return { ok: false, error: "Could not resolve your workspace." };
+  if (input.on) {
+    const plan = await getWorkspacePlanState(workspaceId);
+    if (plan.lookupFailed) return { ok: false, error: "Could not verify your plan. Try again." };
+    if (!aiInsightsIncluded(plan)) return { ok: false, error: AI_INSIGHTS_NOT_INCLUDED };
+  }
+  const supabase = await supabaseSession();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Not signed in." };
+  const refused = await recordAiConsent(user, input.on, input.consentProvider);
+  if (refused) return { ok: false, error: refused };
+  const { error } = await supabase
+    .from("report_preferences")
+    .upsert(
+      { workspace_id: workspaceId, user_id: user.id, include_ai_analysis: input.on },
+      { onConflict: "workspace_id,user_id" },
+    );
+  if (error) return { ok: false, error: "Could not save your reporting preferences." };
+  revalidatePath("/settings/reports");
+  return { ok: true };
 }
 
 export async function saveReportPreferences(input: {
@@ -101,7 +155,7 @@ export async function saveReportPreferences(input: {
   if (plan.lookupFailed) return { ok: false, error: "Could not verify your plan. Try again." };
   if (plan.fourPlanEnabled) {
     if (input.dailyReportEnabled && plan.plan === "free") return { ok: false, error: "Upgrade to schedule reports. Free includes on-demand reports." };
-    if (input.includeAiAnalysis && plan.plan !== "household") return { ok: false, error: "AI Insights are included with Personal Plus only." };
+    if (input.includeAiAnalysis && !aiInsightsIncluded(plan)) return { ok: false, error: AI_INSIGHTS_NOT_INCLUDED };
     if (input.emailEnabled && plan.plan === "free") return { ok: false, error: "Upgrade to receive report email delivery." };
   }
   const supabase = await supabaseSession();
@@ -112,17 +166,8 @@ export async function saveReportPreferences(input: {
     return { ok: false, error: "Not signed in." };
   }
 
-  const provider = resolveProviderName();
-  const ai = aiInsightsSave(input.includeAiAnalysis, input.aiConsentProvider, provider, user.user_metadata);
-  if (ai === "refused") return { ok: false, error: AI_INSIGHTS_CONSENT_NEEDED };
-  if (ai === "record") {
-    // Recorded first, so the switch is never saved on without it. The admin client is needed
-    // because a mobile request carries only a token; `user` is the verified caller.
-    const { error: consentError } = await supabaseServer().auth.admin.updateUserById(user.id, {
-      user_metadata: { [AI_INSIGHTS_CONSENT_KEY]: { provider, at: new Date().toISOString() } },
-    });
-    if (consentError) return { ok: false, error: "Could not save your reporting preferences." };
-  }
+  const refused = await recordAiConsent(user, input.includeAiAnalysis, input.aiConsentProvider);
+  if (refused) return { ok: false, error: refused };
 
   const { error } = await supabase
     .from("report_preferences")

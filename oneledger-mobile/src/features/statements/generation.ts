@@ -32,8 +32,11 @@ export const fetchDocumentOptions=()=>request<DocumentOptions>('/api/mobile/stat
 });
 export const previewDocument=(draft:StatementDraft)=>request('/api/mobile/statements/generate',{action:'preview',request:draft},b=>record(b.result)?parseDocumentPreview(b.result.preview):null);
 export const generateDocument=(draft:StatementDraft)=>request('/api/mobile/statements/generate',{action:'generate',request:draft},b=>record(b.result)&&b.result.ok===true&&typeof b.result.id==='string'&&typeof b.result.statementId==='string'?{id:b.result.id,reference:b.result.statementId}:null);
-export type ReportPreferences={dailyReportEnabled:boolean;timezone:string;generationTime:string;emailEnabled:boolean;deliveryTime:string;deliveryEmail:string;includeAiAnalysis?:boolean;/** The AI company named in the notice just accepted. */aiConsentProvider?:"anthropic"};
+export type ReportPreferences={dailyReportEnabled:boolean;timezone:string;generationTime:string;emailEnabled:boolean;deliveryTime:string;deliveryEmail:string;includeAiAnalysis?:boolean;/** False when the Space's plan doesn't have AI Insights. */aiInsightsAvailable?:boolean};
 export const fetchReportPreferences=()=>request<ReportPreferences>('/api/mobile/reports/preferences',undefined,b=>{
  const p=b.preferences;if(!record(p)||typeof p.dailyReportEnabled!=='boolean'||typeof p.emailEnabled!=='boolean'||![p.timezone,p.generationTime,p.deliveryTime,p.deliveryEmail].every(x=>typeof x==='string'))return null;return p as ReportPreferences;
 });
-export const saveReportPreferences=(p:ReportPreferences)=>request('/api/mobile/reports/preferences',p,b=>record(b.result)&&b.result.ok===true?true:null);
+/** The schedule and email only. AI Insights has its own save, below, and the server keeps it as it is. */
+export const saveReportPreferences=({dailyReportEnabled,timezone,generationTime,emailEnabled,deliveryTime,deliveryEmail}:ReportPreferences)=>request('/api/mobile/reports/preferences',{dailyReportEnabled,timezone,generationTime,emailEnabled,deliveryTime,deliveryEmail},b=>record(b.result)&&b.result.ok===true?true:null);
+/** Saves the AI Insights switch alone. `consentProvider` is the AI company named in the notice just accepted. */
+export const saveAiInsights=(on:boolean,consentProvider?:"anthropic")=>request('/api/mobile/reports/preferences',{aiInsights:{on,consentProvider}},b=>record(b.result)&&b.result.ok===true?true:null);

@@ -23,8 +23,8 @@ export const LIVE_TABLES = [
 
 /** Burst of changes (one message touches several rows) becomes one reload. */
 export const DEBOUNCE_MS = 300;
-/** While the live connection is down, load again this often instead. */
-export const FALLBACK_POLL_MS = 15_000;
+/** While the live connection is down, check this often instead: the only way new money shows without it. */
+export const FALLBACK_POLL_MS = 60_000;
 
 export type LiveStatus = "connecting" | "live" | "reconnecting";
 
@@ -33,8 +33,8 @@ export type LiveClient = Pick<SupabaseClient, "channel" | "removeChannel" | "aut
 export type LiveOptions = {
   client: LiveClient;
   workspaceId: string;
-  /** The data may have changed: load it again. */
-  onChange: () => void;
+  /** Load the data again: the server announced a "change", or it is only a "check" for one that was missed. */
+  onChange: (why: "change" | "check") => void;
   onStatus?: (status: LiveStatus) => void;
 };
 
@@ -44,14 +44,19 @@ export function startLiveUpdates({ client, workspaceId, onChange, onStatus }: Li
   let debounce: ReturnType<typeof setTimeout> | null = null;
   let fallback: ReturnType<typeof setInterval> | null = null;
 
-  const changed = () => {
+  let announced = false;
+  const reload = (why: "change" | "check") => {
     if (stopped) return;
+    if (why === "change") announced = true;
     if (debounce) clearTimeout(debounce);
     debounce = setTimeout(() => {
       debounce = null;
-      if (!stopped) onChange();
+      const because = announced ? "change" : "check";
+      announced = false;
+      if (!stopped) onChange(because);
     }, DEBOUNCE_MS);
   };
+  const changed = () => reload("change");
 
   const channel = client.channel(`live:${workspaceId}`);
   for (const table of LIVE_TABLES) {
@@ -79,10 +84,10 @@ export function startLiveUpdates({ client, workspaceId, onChange, onStatus }: Li
         fallback = null;
         onStatus?.("live");
         // Anything that changed while connecting was not announced.
-        changed();
+        reload("check");
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
         onStatus?.("reconnecting");
-        if (!fallback) fallback = setInterval(() => onChange(), FALLBACK_POLL_MS);
+        if (!fallback) fallback = setInterval(() => onChange("check"), FALLBACK_POLL_MS);
       }
     });
   });

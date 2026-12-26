@@ -14,7 +14,7 @@ import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-cont
 import { Button, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { DynamicSheet } from "@/components/motion/DynamicSheet";
-import { billingAvailable, manageSubscription, purchasePlan, restoreAvailable, restorePurchases, storeOffer } from "@/features/plan/billing";
+import { billingAvailable, heldSubscription, manageSubscription, purchasePlan, restoreAvailable, restorePurchases, storeOffer } from "@/features/plan/billing";
 import { useBilling } from "@/features/plan/use-billing";
 import { SUBSCRIPTIONS_PAGE, subscriptionDisclosure } from "@/features/plan/disclosure";
 import { CurrentPlanDetails } from "@/features/plan/CurrentPlanDetails";
@@ -23,10 +23,11 @@ import { PlanIncludes } from "@/features/plan/PlanIncludes";
 import { HandHint } from "@/features/app-experience/HandHint";
 import { useDrag } from "@/motion/useDrag";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
-import { intervalFor, offeredIntervals, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
+import { intervalFor, offeredIntervals, PLANS, type Interval, type PlanId, type PlanSelection } from "@/features/plan/catalog";
 import { loadPlan, loadCredits } from "@/features/plan/queries";
 import { FIRST_BALANCE_ROUTE } from "@/features/onboarding/after-setup";
 import { planFitsSpace } from "@/features/plan/plan-space";
+import { TIER_BY_COMMERCIAL_PLAN } from "../../../../web/shared/billing/tiers";
 import { PLAN_ROOM } from "@/features/plan/rooms";
 import { familyOf, PERSONAL_PLANS } from "@/features/plan/family";
 import { TrialStarted, TrialTimeline } from "@/features/plan/TrialScreens";
@@ -103,6 +104,15 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, billing]);
   const { data, error, refreshing, refresh } = useQuery(load);
+  // What Apple's own page will show. It can belong to another Space, or to another OneLedger account.
+  const [held, setHeld] = useState<PlanSelection | null>(null);
+  useEffect(() => {
+    if (sheet !== "current") return;
+    let cancelled = false;
+    void heldSubscription().then(found => { if (!cancelled) setHeld(found); });
+    return () => { cancelled = true; };
+  }, [sheet, billing]);
+  const heldElsewhere = held && data && TIER_BY_COMMERCIAL_PLAN[held.plan] !== data.storedPlan ? held : null;
   const offer = storeOffer({ plan: selected, interval });
   // Only the store knows whether this person still has a free trial.
   const offerTrial = offer !== null && offer.trialDays !== null;
@@ -314,7 +324,7 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
     <DynamicSheet visible={sheet !== null} onClose={() => setSheet(null)} expandable={sheet === "current"} contentStyle={styles.sheetContent}>
         {sheet === "current" ? <>
           <Text variant="heading" accessibilityRole="header">{w.currentTitle}</Text><Text color="textSecondary">{active?.name ? w.spaceLine(active.name) : w.thisSpace}</Text>
-          {data ? <><Text variant="title">{planLabel(data.plan)}{data.onTrial && !data.granted ? w.trialSuffix : ""}</Text>{data.onTrial && data.trialEndsAt ? <Text variant="caption">{w.trialEnds(formatFullDateTime(data.trialEndsAt))}</Text> : null}<Text variant="caption" color="textSecondary">{w.recordsStay}</Text>{data.granted ? <Text variant="caption">{w.granted({ earned: data.granted.earned, plan: planLabel(data.granted.plan), until: data.granted.endsAt ? formatFullDateTime(data.granted.endsAt) : null, paidSeparate: data.storedPlan !== "free" })}</Text> : null}{error ? <Text color="attention">{w.refreshFailed}</Text> : null}</> : error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : <ActivityIndicator accessibilityLabel={w.loadingPlan} color={colors.brandAmber}/>}
+          {data ? <><Text variant="title">{planLabel(data.plan)}{data.onTrial && !data.granted ? w.trialSuffix : ""}</Text>{data.onTrial && data.trialEndsAt ? <Text variant="caption">{w.trialEnds(formatFullDateTime(data.trialEndsAt))}</Text> : null}{heldElsewhere ? <Text variant="caption" color="attention" testID="held-elsewhere">{w.heldElsewhere(PLANS.find(p => p.id === heldElsewhere.plan)!.name, intervalLabel(heldElsewhere.interval))}</Text> : null}<Text variant="caption" color="textSecondary">{w.recordsStay}</Text>{data.granted ? <Text variant="caption">{w.granted({ earned: data.granted.earned, plan: planLabel(data.granted.plan), until: data.granted.endsAt ? formatFullDateTime(data.granted.endsAt) : null, paidSeparate: data.storedPlan !== "free" })}</Text> : null}{error ? <Text color="attention">{w.refreshFailed}</Text> : null}</> : error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : <ActivityIndicator accessibilityLabel={w.loadingPlan} color={colors.brandAmber}/>}
           {data ? <CurrentPlanDetails stored={data.plan} credits={data.credits}/> : null}
           <Button label={refreshing ? w.refreshing : !data && error ? words.common.tryAgain : w.refresh} variant="secondary" loading={refreshing} onPress={refresh}/>
           <Button label={w.manage} variant="ghost" onPress={() => void manage()}/>

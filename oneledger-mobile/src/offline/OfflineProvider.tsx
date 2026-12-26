@@ -26,9 +26,13 @@ import { runSync, TX_STREAM, type SyncReport } from "./sync-engine";
 import { supabaseTransport } from "./transport";
 
 // Owns the open local database for the signed-in user and decides WHEN to sync:
-// on launch, on returning to the foreground, when connectivity comes back, after
-// every local save, and on a timer while changes are waiting. Correctness never
+// when the app opens or comes back from the background, when a lost connection returns,
+// after every local save, when the server announces a change (LiveUpdates), and on a timer
+// only while changes are waiting. Moving between screens never syncs. Correctness never
 // depends on any of those firing: every operation is durable and idempotent.
+//
+// A "quiet" sync is a background check nobody asked for: it never shows "Syncing" and a
+// failed one raises no alarm.
 
 const WAITING_POLL_MS = 30_000;
 
@@ -60,27 +64,27 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const syncNow = useCallback(
-    (ignoreBackoff = true): Promise<void> => {
+    (ignoreBackoff = true, quiet = false): Promise<void> => {
       const handle = opened.current;
       if (!handle) return Promise.resolve();
+      if (!quiet) setSyncing(true);
       if (syncFlight.current?.handle === handle) return syncFlight.current.task;
       const flight = { handle, task: Promise.resolve() };
       syncFlight.current = flight;
-      setSyncing(true);
       flight.task = (async () => {
         try {
           const report: SyncReport = await runSync({ db: handle.db, transport: supabaseTransport, ignoreBackoff, isActive: () => opened.current === handle });
           if (opened.current !== handle) return;
           setAuthNeeded(report.stoppedFor === "auth");
           setOnline(report.stoppedFor !== "offline");
-          setSyncFailed(report.stoppedFor === "error");
+          if (!quiet || report.stoppedFor !== "error") setSyncFailed(report.stoppedFor === "error");
           const complete = (await getCursor(handle.db, TX_STREAM)).complete;
           if (opened.current !== handle) return;
           if (userId && complete) setOfflineRuntime({ db: handle.db, userId, bootstrapped: true });
           // Launch, foreground and reconnect also bring the USSD codes up to date.
           if (ignoreBackoff && report.stoppedFor !== "offline" && report.stoppedFor !== "auth") void syncServiceDirectory();
         } catch {
-          if (opened.current === handle) setSyncFailed(true);
+          if (opened.current === handle && !quiet) setSyncFailed(true);
         } finally {
           if (syncFlight.current === flight) syncFlight.current = null;
           if (opened.current === handle) {
@@ -145,12 +149,26 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   // Triggers: foreground, connectivity, and a poll while something is waiting.
   useEffect(() => {
     if (!available) return;
-    const appState = AppState.addEventListener("change", (s) => s === "active" && void syncNow(true));
+    // Control Centre, Face ID and system dialogs only make the app "inactive": not a return to it.
+    let away = false;
+    const appState = AppState.addEventListener("change", (s) => {
+      if (s === "background") away = true;
+      else if (s === "active" && away) {
+        away = false;
+        void syncNow(true);
+      }
+    });
+    // The phone reports every change of signal or network. Only a connection that was lost and came back matters.
+    let lost = false;
     const net = Network.addNetworkStateListener((state) => {
       setOnline(state.isConnected !== false);
-      if (state.isConnected) void syncNow(true);
+      if (state.isConnected === false) lost = true;
+      else if (state.isConnected && lost) {
+        lost = false;
+        void syncNow(true);
+      }
     });
-    void Network.getNetworkStateAsync().then((s) => setOnline(s.isConnected !== false)).catch(() => undefined);
+    void Network.getNetworkStateAsync().then((s) => { if (s.isConnected === false) lost = true; setOnline(s.isConnected !== false); }).catch(() => undefined);
     return () => {
       appState.remove();
       net.remove();
@@ -169,14 +187,14 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const waiting = summary.pending + summary.retrying + summary.inFlight;
   useEffect(() => {
     if (!available || waiting === 0) return;
-    const timer = setInterval(() => void syncNow(false), WAITING_POLL_MS);
+    const timer = setInterval(() => void syncNow(false, true), WAITING_POLL_MS);
     return () => clearInterval(timer);
   }, [available, waiting, syncNow]);
 
   const syncOnDemand = useCallback(() => syncNow(true), [syncNow]);
-  const syncAfterChange = useCallback(async () => {
+  const syncAfterChange = useCallback(async (quiet = false) => {
     await syncFlight.current?.task.catch(() => undefined);
-    await syncNow(true);
+    await syncNow(true, quiet);
   }, [syncNow]);
   const value = useMemo<OfflineValue>(
     () => ({

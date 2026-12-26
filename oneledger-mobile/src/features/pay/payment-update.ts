@@ -15,12 +15,19 @@ export type PaymentUpdate = {
   spaceId: string | null;
   /** It has a result: Home stops asking the server. */
   settled?: boolean;
+  /** Money sent: when the note closes by itself. */
+  closesAt?: number;
 };
 
+/** How long Home keeps saying the money was sent. */
+export const SENT_SHOWN_MS = 30_000;
+
 let current: PaymentUpdate | null = null;
+let closing: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 
 function set(next: PaymentUpdate | null) {
+  clearTimeout(closing);
   current = next;
   listeners.forEach((l) => l());
 }
@@ -32,8 +39,16 @@ const subscribe = (l: () => void) => {
 export function clearPaymentUpdate() {
   set(null);
 }
-export function settlePaymentUpdate(intentId: string) {
-  if (current?.intentId === intentId && !current.settled) set({ ...current, settled: true });
+/**
+ * The payment has a result. A sent one starts its 30 seconds, counted here rather than in the
+ * card, so a change of tab or of Classic / Minimal neither stops nor restarts them. A failed one
+ * stays until it is closed. True the first time only.
+ */
+export function settlePaymentUpdate(intentId: string, sent: boolean): boolean {
+  if (current?.intentId !== intentId || current.settled) return false;
+  set({ ...current, settled: true, ...(sent ? { closesAt: Date.now() + SENT_SHOWN_MS } : {}) });
+  if (sent) closing = setTimeout(clearPaymentUpdate, SENT_SHOWN_MS);
+  return true;
 }
 
 /** The latest payment to show on Home, if it belongs to this person and Space. */
