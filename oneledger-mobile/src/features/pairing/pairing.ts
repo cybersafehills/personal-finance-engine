@@ -215,6 +215,7 @@ export async function getShortcutDeliveryStatus(id: string): Promise<ShortcutDel
   if (r.kind !== "response" || r.status !== 200 || !r.body || typeof r.body !== "object") return null;
   const b = r.body as Record<string, unknown>;
   const date = (v: unknown) => typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : null;
+  // A code or an offer left out on purpose is not a problem to report.
   const rejected = b.rejection && typeof b.rejection === "object" ? b.rejection as Record<string, unknown> : null;
-  return {testAt:date(b.testAt),captureAt:date(b.captureAt),rejection:rejected && date(rejected.created_at) ? {created_at:date(rejected.created_at)!,reason_code:typeof rejected.reason_code === "string" ? rejected.reason_code : null} : null};
+  return {testAt:date(b.testAt),captureAt:date(b.captureAt),rejection:rejected && rejected.reason_code !== "NOT_A_TRANSACTION" && date(rejected.created_at) ? {created_at:date(rejected.created_at)!,reason_code:typeof rejected.reason_code === "string" ? rejected.reason_code : null} : null};
 }

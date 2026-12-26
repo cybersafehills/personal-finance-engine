@@ -460,11 +460,13 @@ Deno.test("handleCapture: a code or an offer is left out without an error, and n
   for (
     const message of [
       "627000 is your one-time password to confirm a transfer of RWF 5,000. Do not share it.",
+      "627000 is your one-time password to complete your payment of RWF 5,000.",
+      "Your OTP is 627000. Use it to complete a deposit of RWF 5,000.",
       "Get up to RWF 500,000 today with our new offer.",
     ]
   ) {
     let recorded = false;
-    const { deps, events } = captureDeps({
+    const { deps, events, touched } = captureDeps({
       recordRawEvent: () => {
         recorded = true;
         return Promise.resolve({ outcome: "queued", eventId: "x" });
@@ -480,6 +482,7 @@ Deno.test("handleCapture: a code or an offer is left out without an error, and n
     assertEquals(res.body, { ok: true, status: "ignored" });
     assertEquals(recorded, false);
     assertEquals(events.at(-1)?.reasonCode, "NOT_A_TRANSACTION");
+    assertEquals(touched, ["dc-7"]);
   }
 });
 
@@ -488,6 +491,7 @@ Deno.test("handleCapture: money that moved is never passed off as left out", asy
     const message of [
       "RWF 5,000 sent to TEST PERSON. Never share your OTP.",
       "RWF 5,000 sent to TEST PERSON. Questions? Call 4000.",
+      "RWF 5,000 paid to TEST SHOP. Your OTP is 627000.",
     ]
   ) {
     const { deps } = captureDeps();
