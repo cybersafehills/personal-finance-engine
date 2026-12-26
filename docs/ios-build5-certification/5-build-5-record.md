@@ -90,8 +90,8 @@ Read back after a reload.
 | Review notes without the placeholder | Done |
 | Ten pictures, no video | Done: mascot poster first, then nine new ones ([list](store-pictures/index.md)) |
 | Release after review | Manual |
-| Reviewer account | Created on the live service by the owner, 26 December: Demo Personal and Demo Business, both on Free, one wallet and 18 made-up records each. Both are on the Apple test purchase list. Signing in from an iPhone: NOT RUN |
-| Reviewer sign-in | Empty when read on 25 December: the owner types it in |
+| Reviewer account | Created on the live service by the owner, 26 December: Demo Personal and Demo Business, both on Free, one wallet and 18 made-up records each. Both are on the Apple test purchase list. Signing in from an iPhone works, on the owner's report (MT-03) |
+| Reviewer sign-in | Saved: both fields filled when read back on 26 December. The password was not displayed |
 | Six subscriptions | Texts in English and French, one country, review notes filled. Review picture missing on all six, so none is ready to submit |
-| iPhone tests | 1 of 56 recorded: N-08 (AI Insights asks first) passed on the owner's report, 25 December. 55 NOT RUN |
+| iPhone tests | 2 of 56 recorded, both passed on the owner's report: N-08 (AI Insights asks first), 25 December, and MT-03 (sign in as the reviewer), 26 December. 54 NOT RUN |
 | Submitted for review | No |

@@ -53,7 +53,7 @@ Open or waiting: P0 0, P1 7 (one is fixed in source and waits for Build 5), P2 1
 
 | ID | Severity | Finding | Evidence | How to see it | Effect on people | Apple | What closes it | Status | New build |
 |---|---|---|---|---|---|---|---|---|---|
-| B4-02 | P1 | Reviewer cannot sign in | ASC, 25 Dec: both sign-in fields empty | Open version 1.0.0, Sign-In Information | None | 2.1(a) rejection | Create the reviewer account and enter it | Open | No |
+| B4-02 | P1 | Reviewer cannot sign in | ASC, 25 Dec: both sign-in fields empty | Open version 1.0.0, Sign-In Information | None | 2.1(a) rejection | Create the reviewer account and enter it | Closed 26 Dec: account live, both fields saved, MT-03 passed on the owner's report | No |
 | B4-03 | P1 | Expired Build 2 is attached | ASC, 25 Dec | Open version 1.0.0, Build | None | 2.1(a) rejection | Attach the final build | Open | Yes |
 | B4-04 | P1 | Subscriptions have no review pictures | ASC, 25 Dec: Prepare for Submission | Open any product | Nobody can buy | 2.1(b) | One picture each, from Build 5; attach six | Open | No |
 | B4-05 | P1 | No iPhone evidence | No filled test sheet | Not applicable | Unknown faults | 2.1(a) | Run the Build 5 tests | Open | Yes |

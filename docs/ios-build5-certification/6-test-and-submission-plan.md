@@ -1,6 +1,6 @@
 # 6. Final tests and submission
 
-Every row except N-08 is NOT RUN on Build 5. Results from other builds do not count. Do the V rows first, on an iPhone that still has Build 4. The U rows need Build 3 and may be skipped if no iPhone has it.
+Every row except N-08 and MT-03 is NOT RUN on Build 5. Results from other builds do not count. Do the V rows first, on an iPhone that still has Build 4. The U rows need Build 3 and may be skipped if no iPhone has it.
 
 | ID | Feature | Preconditions | Steps | Expected | Actual | Status | Severity if it fails |
 |---|---|---|---|---|---|---|---|
@@ -37,7 +37,7 @@ Every row except N-08 is NOT RUN on Build 5. Results from other builds do not co
 | MT-11 | Buy Business | Business, sandbox account 2 | Switch to Demo Business. Plan & billing > Business monthly > Subscribe. | The plan becomes Business; Demo Personal is unchanged | | NOT RUN | P1 |
 | MT-09 | Offline start | Networks | Airplane Mode. Force-quit. Reopen. Add an entry. Go online. | Records open; the entry appears once | | NOT RUN | P2 |
 | MT-29 | Poor network, interruption | Networks | Settings > Developer > Network Link Conditioner: Very Bad Network. Add two entries. Take a call during the second. Leave the app for an hour. | Nothing lost or doubled; clear errors | | NOT RUN | P2 |
-| MT-03 | Sign in as the reviewer | Last: the reviewer's account | Type exactly what is in App Store Connect. | Home opens with the demo data; no launch message; both Spaces are there, on Free | | NOT RUN | P1 |
+| MT-03 | Sign in as the reviewer | Last: the reviewer's account | Type exactly what is in App Store Connect. | Home opens with the demo data; no launch message; both Spaces are there, on Free | Works. Owner's report, 26 December; iPhone model, iOS version and screenshots not supplied | PASS | P1 |
 | N-01 | Shorter sign-up | New since Build 3 | During MT-02 | No country or currency question. Home shows RWF | | NOT RUN | P2 |
 | N-02 | Utilities | New since Build 3 | With no bill code live and no number saved, online: open Pay, then More | No Utilities or Electricity entry | | NOT RUN | P1 |
 | N-03 | Glass docks | New since Build 3 | In both styles, light and dark: scroll, open and close Pay and the keyboard, hold the theme button for 2 seconds. Repeat on iOS 26.0 to 26.2 if you have such an iPhone | The bar's background always returns | | NOT RUN | P2 |
