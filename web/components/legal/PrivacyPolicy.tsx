@@ -102,8 +102,19 @@ export function PrivacyPolicy() {
             or in Settings, we record when you open the app, when you create and
             confirm your account, which setup and plan screens you see, finish,
             skip or close, which version of a screen you were shown, and which
-            plan options you choose. This is linked to your account. It does not
-            include your transactions, balances, messages or contacts.
+            plan options you choose. We also record that you added your first
+            transaction, and that you started a trial or subscription and to
+            which plan. This is linked to your account. It does not include the
+            details of any transaction, or your balances, messages or contacts.
+          </li>
+          <li>
+            <strong>Error reports:</strong> when the website, the apps or our
+            servers hit an error, we may receive a report with the type of
+            error, where in our code it happened, the app or browser version and
+            the type of phone. It does not include the error&rsquo;s message, the
+            address of the page, your name or account, or any of your records.
+            Sending it uses your internet connection, so the provider&rsquo;s
+            servers see your IP address; we ask them not to store it.
           </li>
           <li>
             <strong>Support and waitlist:</strong> what you send us when you ask
@@ -146,8 +157,9 @@ export function PrivacyPolicy() {
             setup answers.
           </li>
           <li>
-            If you agree to usage sharing, to learn how people use setup and
-            come back to the app, and to improve it.
+            If you agree to usage sharing, to learn how people use setup,
+            start keeping records, choose a plan and come back to the app, and
+            to improve it.
           </li>
           <li>
             To confirm a subscription with Apple, give the right Space its plan,
@@ -244,8 +256,8 @@ export function PrivacyPolicy() {
           <li>
             <strong>Service providers</strong> who process data for us: Supabase
             (database, sign-in and files), Vercel (web hosting), Resend (email), Pindo
-            (text messages in Rwanda: your number and the code),
-            and Expo, Apple and Google (alerts).
+            (text messages in Rwanda: your number and the code), Sentry
+            (error reports), and Expo, Apple and Google (alerts).
           </li>
           <li>
             <strong>Apple</strong>, if you subscribe in the iPhone app. Apple

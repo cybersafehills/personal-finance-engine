@@ -195,9 +195,15 @@ either → `404` / `401` no-op. `POST` only.
    - route from the row's `ingestion_connection_id` (`account_id` / `workspace_id`
      from `ingestion_connections`, same routing `ingest-momo` uses).
    - synthesize a `momo_messages` row (`source='iphone_capture_v2'`,
-     `message_fingerprint` = the row's `payload_hash`). On `23505` (the legacy
-     Shortcut already ingested this exact message for this connection) → point
-     the evidence at that transaction, `superseded`, done.
+     `message_fingerprint` = the row's `payload_hash`). On `23505` the message is
+     already stored. With a transaction → point the evidence at it, `superseded`,
+     done. Without one, `readAgain` decides: an attempt that stopped halfway (the
+     worker died, or the database refused to save) is read again after 1, 2, 4
+     and 8 minutes, then `failed`. While the older Shortcut's reader may still be
+     at work, the event stays `pending`. A transaction is unique per message, so a
+     second reading cannot record it twice.
+   - a failed database lookup is thrown, and the row goes back to `pending`: it
+     is never taken for "nothing there".
    - `normalizeInboundMessage(...)` with real `deps`.
    - map result → `raw_financial_events.parse_status`: `processed`→`normalized`,
      `duplicate_transaction`→`superseded`,

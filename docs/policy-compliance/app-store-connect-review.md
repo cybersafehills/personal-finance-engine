@@ -9,8 +9,9 @@ Caveat that applies to every row: no iOS build artifact was examined. Confirm
 the submitted build matches this source before publishing the answers.
 
 Apple's test for "collected" is that data leaves the device and stays readable
-for longer than needed to serve the request. No third-party analytics,
-advertising or crash SDK is in the app, and no data is linked with third-party
+for longer than needed to serve the request. No third-party analytics or
+advertising SDK is in the app, and the crash SDK added on 26 December 2026 is off
+until a build sets its address (`docs/error-reports.md`), and no data is linked with third-party
 data for advertising or sent to a data broker, so **every row is "not used for
 tracking"**.
 
@@ -70,7 +71,7 @@ about a person.
 | Type | Reason |
 |---|---|
 | Advertising Data | Partner offers are shown, but no view or tap is recorded **while the counting switch is OFF**. Before it is turned on, add Advertising Data as Not linked, not tracking (see `docs/partner-offer-counts.md`) |
-| Crash Data, Performance Data, Other Diagnostic Data | No diagnostic SDK. Revisit when Sentry ships |
+| Crash Data, Performance Data, Other Diagnostic Data | None in builds 4 and 5. Add Crash Data (App Functionality, not linked, not tracking) with the first build that has `EXPO_PUBLIC_SENTRY_DSN` set: `docs/error-reports.md` |
 | Location, Health, Browsing History, Search History, Sensitive Info | Not collected |
 
 ## URLs

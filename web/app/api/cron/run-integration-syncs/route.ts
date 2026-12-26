@@ -3,6 +3,7 @@ import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
 import { runWorkbookSync } from "../../../../lib/integrations/workbooks/sync";
 import { runLedgerSync } from "../../../../lib/integrations/accounting/sync";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Drives the integration sync engine: re-runs connected-workbook and
 // connected-ledger syncs that failed transiently and are now due for a
@@ -56,6 +57,7 @@ export async function POST(request: NextRequest) {
     .limit(BATCH);
   if (error) {
     console.error("run-integration-syncs: query failed", error.message);
+    await reportServerError(new Error("query failed"), { where: "cron:run-integration-syncs" });
     return NextResponse.json({ error: "query failed" }, { status: 500 });
   }
 

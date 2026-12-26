@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { runDailyReportGenerationTick } from "../../../../lib/report-generation";
 import { logEvent, withLoggedRun } from "../../../../lib/log";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // The scheduled-report generation tick's HTTP entry point (master prompt
 // §26 architecture decision: generation runs as a Vercel Route Handler,
@@ -39,7 +40,8 @@ export async function POST(request: NextRequest) {
       });
     }
     return NextResponse.json(summary);
-  } catch {
+  } catch (err) {
+    await reportServerError(err, { where: "cron:generate-reports" });
     // withLoggedRun already emitted the structured error line.
     return NextResponse.json({ error: "generation tick failed" }, {
       status: 500,

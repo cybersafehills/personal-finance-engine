@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
 import { runAccountantPackageBuild } from "../../../../lib/integrations/accountant/build";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Builds accountant packages left queued (period row estimate above the
 // inline limit) and re-claims packages stuck in `building` past the lease.
@@ -33,6 +34,7 @@ export async function POST(request: NextRequest) {
     .limit(BATCH);
   if (error) {
     console.error("build-accountant-packages: candidate query failed", error.message);
+    await reportServerError(new Error("query failed"), { where: "cron:build-accountant-packages" });
     return NextResponse.json({ error: "query failed" }, { status: 500 });
   }
 

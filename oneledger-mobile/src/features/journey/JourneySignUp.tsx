@@ -12,6 +12,7 @@ import { useSignUp } from "@/features/auth/useSignUp";
 import { loadDraft, setDraftConsent, type Draft } from "@/features/growth/draft";
 import { trackIntroExit } from "@/features/growth/intro-funnel";
 import { connectPreaccountTelemetry } from "@/features/growth/preaccount-events";
+import { useTermsLink } from "@/features/legal/useTermsLink";
 import { isConfigured } from "@/lib/config";
 import { journey as c } from "@/theme/journey-art";
 
@@ -28,7 +29,7 @@ export const accountSubtitle = (draft: Pick<Draft, "answers" | "introSkipped"> |
 
 export function JourneySignUp() {
   const { email, setEmail, password, setPassword, endPassword, confirm, setConfirm, endConfirm, confirmError, ready, emailError, passwordError, problem, busy, submit } = useSignUp();
-  const { ink, panel } = useJourneyInk();
+  const { ink, panel, link } = useJourneyInk();
   const sky = { color: ink };
   // The answers kept on this phone (or none): they choose the subtitle and hold the measurement choice.
   const [draft, setDraft] = useState<Draft | null | undefined>(undefined);
@@ -53,6 +54,7 @@ export function JourneySignUp() {
   const passwordField = useRef<TextInputInstance>(null);
   const confirmField = useRef<TextInputInstance>(null);
   const m = useMessages();
+  const terms = useTermsLink();
   return (
     <JourneyFrame
       step={place}
@@ -61,6 +63,20 @@ export function JourneySignUp() {
       // A blank line until the draft is read, so the wrong words never flash up.
       subtitle={draft === undefined ? " " : accountSubtitle(draft, m)}
       primary={{ label: m.steps.account.cta, onPress: () => void submit(), loading: busy, disabled: !ready }}
+      // Above the button, where they show without scrolling on any phone and in either language.
+      note={(
+        <>
+          <Problem>{terms.failed ? m.common.pageNotOpened : null}</Problem>
+          <View style={[styles.legal, { backgroundColor: panel }]}>
+            <Pressable accessibilityRole="link" onPress={() => router.push("/privacy-policy")} hitSlop={linkSlop} style={styles.legalLink}>
+              <Text variant="label" style={[styles.legalText, { color: link }]}>{m.signUp.privacyLink}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="link" onPress={() => void terms.open()} hitSlop={linkSlop} style={styles.legalLink}>
+              <Text variant="label" style={[styles.legalText, { color: link }]}>{m.common.termsOfUse}</Text>
+            </Pressable>
+          </View>
+        </>
+      )}
       hint={m.signUp.hint}
       secondary={{ label: m.signUp.alreadyHave, onPress: () => router.dismissTo("/sign-in") }}
       onBack={router.canGoBack() ? () => router.back() : undefined}
@@ -77,20 +93,22 @@ export function JourneySignUp() {
         <View style={[styles.box, { borderColor: ink }, consent && styles.boxOn]}>{consent ? <Feather name="check" size={16} color={c.onAmber} /> : null}</View>
         <Text variant="caption" style={[styles.consentText, sky]}>{m.questions.consent}</Text>
       </PressableScale>
-      <Pressable accessibilityRole="link" onPress={() => router.push("/privacy-policy")} style={styles.privacy}>
-        <Text variant="label" style={[styles.privacyText, sky]}>{m.common.privacyPolicy}</Text>
-      </Pressable>
       <Text variant="caption" style={sky}>{m.common.companyLine}</Text>
     </JourneyFrame>
   );
 }
 
+/** The links are drawn 30 high to leave room for the box above; this makes them 44 to a finger. */
+const linkSlop = { top: 7, bottom: 7 };
+
 const styles = StyleSheet.create({
   // Its own backing: it can sit over the path.
-  consent: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14 },
+  consent: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },
   box: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: c.amber, borderColor: c.amber },
   consentText: { flexShrink: 1 },
-  privacy: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", marginTop: 6 },
-  privacyText: { textDecorationLine: "underline" },
+  // Its own backing too: Fold and the hills are behind it.
+  legal: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 20, marginBottom: 2, paddingHorizontal: 16, borderRadius: 14 },
+  legalLink: { minHeight: 30, justifyContent: "center" },
+  legalText: { textDecorationLine: "underline" },
 });

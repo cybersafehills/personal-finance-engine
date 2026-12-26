@@ -3,6 +3,10 @@
 // values.
 
 import type { PipelineResult } from "../_shared/ingestion-pipeline.ts";
+import { isStaleProcessing } from "../ingest-momo/parser-utils.ts";
+
+/** momo_messages.source of the messages this queue stores. */
+export const CAPTURE_SOURCE = "iphone_capture_v2";
 
 export function secretsEqual(
   presented: string | null,
@@ -73,10 +77,49 @@ export function decideParseStatus(
   }
 }
 
-/** Whether a stored message that gave no transaction may go through the parser again. */
-export function canReadAgain(
-  processingStatus: unknown,
+/** A message that keeps stopping the reader is not tried for ever. */
+export const MAX_READS = 5;
+
+/** What momo_messages says about an earlier attempt at the same message. */
+export type EarlierAttempt = {
+  processing_status: string;
+  source: string | null;
+  parse_attempts: number | null;
+  last_parse_attempt_at: string | null;
+};
+
+/**
+ * What to do with a message that is already stored when its event is claimed.
+ *
+ *   done     it has its transaction, or its answer is final
+ *   read     put it through the reader (again)
+ *   wait     too early, or the older Shortcut's reader has it: stay in the queue
+ *   give_up  it was tried too often
+ *
+ * "processing" or "failed" without a transaction is an attempt that stopped
+ * halfway: the worker died, or the database refused to save. A transaction is
+ * unique per message, so reading twice cannot record it twice. The tries are 1,
+ * 2, 4 and 8 minutes apart: every new message starts a run, and a short
+ * database problem must not use them all up.
+ */
+export function readAgain(
+  earlier: EarlierAttempt | null,
   transactionId: unknown,
-): boolean {
-  return processingStatus === "needs_review" && !transactionId;
+  now: number = Date.now(),
+): "done" | "read" | "wait" | "give_up" {
+  if (!earlier || transactionId) return "done";
+  const { processing_status: status, last_parse_attempt_at: last } = earlier;
+  // Not recognised when it arrived; a newer reader may know it.
+  if (status === "needs_review") return "read";
+  if (status !== "processing" && status !== "failed") return "done";
+  // Not ours: its reader may still be at work.
+  if (
+    status === "processing" && earlier.source !== CAPTURE_SOURCE &&
+    !isStaleProcessing(last, now)
+  ) return "wait";
+  const tries = Math.max(1, earlier.parse_attempts ?? 1);
+  if (tries >= MAX_READS) return "give_up";
+  return now - Date.parse(last ?? "") < 60_000 * 2 ** (tries - 1)
+    ? "wait"
+    : "read";
 }

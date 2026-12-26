@@ -42,9 +42,22 @@ describe("what the app is drawn from", () => {
     const generation = setPayConfigScope("user-d:space-d");
     expect(getShownPayConfig()).toBeNull();
     rememberPayConfig(minimal, generation);
-    rememberPayConfig({ ok: false, reason: "unavailable", message: "" }, generation);
-    expect(getShownPayConfig()).toEqual({ config: null });
+    rememberPayConfig(parseConfigResponse(200, { ok: true, config: { pay: false, appExperience: false } }), generation);
+    expect(getShownPayConfig()?.config).toMatchObject({ pay: false, appExperience: false });
     setPayConfigScope("user-e:space-d");
     expect(getShownPayConfig()).toBeNull();
+  });
+
+  test("a page that wasn't found is not an answer once the server has given one", () => {
+    const generation = setPayConfigScope("user-f:space-f");
+    const missing = parseConfigResponse(404, null);
+    expect(missing).toMatchObject({ ok: false, reason: "unavailable" });
+    rememberPayConfig(minimal, generation);
+    rememberPayConfig(missing, generation);
+    expect(getShownPayConfig()?.config).toMatchObject({ pay: true, appExperience: true });
+    // Never answered here: Pay stays off until it is.
+    const fresh = setPayConfigScope("user-g:space-f");
+    rememberPayConfig(missing, fresh);
+    expect(getShownPayConfig()).toEqual({ config: null });
   });
 });

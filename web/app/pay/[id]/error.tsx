@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { reportClientError } from "../../../lib/errors/client";
+
 // Route-level boundary for one payment. A render failure here (typically a
 // transient fetch error racing a live refresh) must never look like the
 // payment failed - the money state lives in the database, not in this page.
@@ -20,6 +22,7 @@ export default function PaymentIntentError({
 
   useEffect(() => {
     console.error("Payment page render failed:", error);
+    reportClientError(error, "payment", error.digest);
     if (attempts.current >= 2) return;
     attempts.current += 1;
     const t = setTimeout(() => {

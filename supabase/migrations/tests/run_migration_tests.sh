@@ -968,10 +968,11 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # 20270325000100 adds SELECT and DELETE on lender_summaries and ai_assessments (members, RLS) = +4 more.
 # Combined: 194 + the credits work's 6 = 200.
 # Bank account numbers (20270420000000): SELECT on wallet_account_numbers (own rows, RLS). 200 + 1 = 201.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "201" ]; then
-  pass "authenticated holds exactly the 201 table grants expected, no more"
+# Space type is fixed (20270421000000): authenticated loses UPDATE on workspaces. 201 - 1 = 200.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "200" ]; then
+  pass "authenticated holds exactly the 200 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 201 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 200 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -3690,6 +3691,38 @@ if [ "$Q_B_SEES_TXN_BEFORE" = "0" ] && [ "$Q_B_SEES_ACCT_BEFORE" = "0" ]; then
   pass "Phase Q: a household member cannot see a co-member's source, account, or transactions with no share link (the hard privacy rule)"
 else
   fail "Phase Q: household member saw an unshared co-member's data (txn=$Q_B_SEES_TXN_BEFORE acct=$Q_B_SEES_ACCT_BEFORE, expected 0/0) - privacy breach"
+fi
+
+# A Space is not edited directly by signed-in users, and its type is fixed.
+
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_memberships set role='owner' where workspace_id='$Q_HH' and user_id='$USER_B';" >/dev/null
+for Q_SET in "kind='organization'" "kind='personal'" "created_by='$USER_B'" "status='archived'" "name='Renamed'"; do
+  if as_user "$USER_B" "update public.workspaces set $Q_SET where id='$Q_HH';" >"$ARTIFACT_DIR/pfe_q_kind.log" 2>&1; then
+    fail "Phase Q: a household owner changed the Space directly ($Q_SET)"
+  elif grep -q "permission denied for table workspaces" "$ARTIFACT_DIR/pfe_q_kind.log"; then
+    pass "Phase Q: a household owner cannot change the Space directly (${Q_SET%%=*})"
+  else
+    fail "Phase Q: owner update refused for an unexpected reason: $(cat "$ARTIFACT_DIR/pfe_q_kind.log")"
+  fi
+done
+Q_B_OWNER_SEES="$(as_user "$USER_B" "select (select count(*) from public.transactions where workspace_id='$Q_HH')||'/'||(select count(*) from public.accounts where workspace_id='$Q_HH');")"
+if [ "$Q_B_OWNER_SEES" = "0/0" ]; then
+  pass "Phase Q: a second household owner still cannot see a co-member's unshared account or transactions"
+else
+  fail "Phase Q: a second household owner saw unshared data (txn/acct=$Q_B_OWNER_SEES, expected 0/0) - privacy breach"
+fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_memberships set role='member' where workspace_id='$Q_HH' and user_id='$USER_B';" >/dev/null
+if psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; update public.workspaces set kind='organization' where id='$Q_HH';" >"$ARTIFACT_DIR/pfe_q_kind.log" 2>&1; then
+  fail "Phase Q: service_role changed a Space's type"
+elif grep -q "workspace_kind_is_fixed" "$ARTIFACT_DIR/pfe_q_kind.log"; then
+  pass "Phase Q: a Space's type is fixed for service_role too"
+else
+  fail "Phase Q: service_role type change refused for an unexpected reason: $(cat "$ARTIFACT_DIR/pfe_q_kind.log")"
+fi
+if psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; update public.workspaces set default_currency=default_currency where id='$Q_HH';" >/dev/null 2>&1; then
+  pass "Phase Q: other Space settings still update on the server (positive control)"
+else
+  fail "Phase Q: the type guard blocked an unrelated server update"
 fi
 
 # Positive control: the source owner, who is also a household member, sees
@@ -12173,6 +12206,7 @@ LS_ROW="$(psql -d pfe_rls -t -A -c "select launched::text || '/' || (launched_at
 if [ "$LS_ROW" = "false/true" ]; then pass "Launch switch: back on hold clears the launch time"; else fail "Launch switch: expected false/true, got $LS_ROW"; fi
 
 source "$SCRIPT_DIR/growth_v2.sh"
+source "$SCRIPT_DIR/growth_outcomes.sh"
 source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/mfa_recovery_hardening.sh"

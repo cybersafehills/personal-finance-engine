@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { reportClientError } from "../lib/errors/client";
+
 /**
  * Root-layout error boundary (master prompt §16.2: "client rendering
  * errors in the application shell"). app/error.tsx only catches errors
@@ -27,6 +29,7 @@ export default function GlobalError({
     // boundary only ever sees a JS Error object, never a preference,
     // balance, or transaction value.
     console.error("Unhandled application-shell error:", error);
+    reportClientError(error, "app-shell", error.digest);
   }, [error]);
 
   return (

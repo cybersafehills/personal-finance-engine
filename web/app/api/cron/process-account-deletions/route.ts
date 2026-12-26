@@ -3,6 +3,7 @@ import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
 import { isAccountDeletionExecuteEnabled } from "../../../../lib/account-deletion";
 import { purgeQueuedFiles } from "../../../../lib/account/storage-purge";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Account erasure tick (ADR 0016 §3, audit F12). Drains
 // account_deletion_requests whose 30-day grace window has closed:
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest) {
     );
     if (queueError) {
       console.error("process-account-deletions: queue read failed", queueError.message);
+      await reportServerError(new Error("queue read failed"), { where: "cron:process-account-deletions" });
       return NextResponse.json({ error: "queue read failed" }, { status: 500 });
     }
 
@@ -89,6 +91,7 @@ export async function POST(request: NextRequest) {
       files,
     });
   } catch (err) {
+    await reportServerError(err, { where: "cron:process-account-deletions" });
     console.error("process-account-deletions: tick failed", err);
     return NextResponse.json({ error: "tick failed" }, { status: 500 });
   }

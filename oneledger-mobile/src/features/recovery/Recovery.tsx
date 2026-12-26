@@ -9,6 +9,7 @@ import { makeStyles, ThemeProvider } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
 import { listenForFatal } from "./fatal";
+import { reportError } from "./report-error";
 
 /** Never shows the error itself: its text can hold names or amounts. */
 function RecoveryPage({ onRetry, onHome }: { onRetry(): void; onHome?(): void }) {
@@ -29,12 +30,14 @@ function RecoveryPage({ onRetry, onHome }: { onRetry(): void; onHome?(): void })
 }
 
 /** One page failed. The rest of the app, its lock and its navigation stay as they are. */
-export function ScreenRecovery({ retry }: ErrorBoundaryProps) {
+export function ScreenRecovery({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportError(error, "screen"), [error]);
   return <RecoveryPage onRetry={() => void retry()} onHome={() => router.replace("/")} />;
 }
 
 /** The app itself failed. Trying again starts it afresh, so the app lock asks again. */
-export function AppRecovery({ retry }: ErrorBoundaryProps) {
+export function AppRecovery({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportError(error, "app"), [error]);
   return <ThemeProvider><RecoveryPage onRetry={() => void retry()} /></ThemeProvider>;
 }
 

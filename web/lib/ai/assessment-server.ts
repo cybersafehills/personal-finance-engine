@@ -9,7 +9,9 @@ import { balanceScopeFor, resolveReportAccess } from "../report-access";
 import { fetchSettledTransactions, toReportTransactionFacts } from "../report-generation";
 import { runWithCredits } from "../credits/server";
 import { requestAiText } from "./report-commentary";
+import { allowPaidRequest, requestIp } from "../rate-limit-db";
 import { isAiAssessmentEnabled } from "./assessment-flag";
+import { ASSESSMENT_TOO_MANY, assessmentAllowed } from "./assessment-limits";
 import {
   ASSESSMENT_COLUMNS,
   type AssessmentRecord,
@@ -65,6 +67,9 @@ export async function createAiAssessmentWithCredits(req: AssessmentRequest): Pro
   if (access.scope.kind !== "unrestricted") return refuse("AI assessments aren't available for shared household Spaces yet.");
   const scope = access.scope;
   const workspaceId = workspace.id;
+
+  // Shared by the website and the app: both reach the AI provider only through here.
+  if (!await assessmentAllowed(allowPaidRequest, user.id, await requestIp())) return refuse(ASSESSMENT_TOO_MANY);
 
   const { data: profile } = await session.from("profiles").select("timezone").eq("id", user.id).maybeSingle();
   const tz = typeof profile?.timezone === "string" ? profile.timezone : "";

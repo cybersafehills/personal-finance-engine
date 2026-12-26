@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import path from "node:path";
 
 // `api.oneledger.me` is added to this Vercel project (Domains → Production).
@@ -93,4 +94,17 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Readable error reports need the build's source maps. They are uploaded, then deleted
+// from the build, only where all three settings exist; otherwise the build is unchanged.
+const { SENTRY_ORG, SENTRY_PROJECT_WEB, SENTRY_AUTH_TOKEN } = process.env;
+
+export default SENTRY_ORG && SENTRY_PROJECT_WEB && SENTRY_AUTH_TOKEN
+  ? withSentryConfig(nextConfig, {
+    org: SENTRY_ORG,
+    project: SENTRY_PROJECT_WEB,
+    authToken: SENTRY_AUTH_TOKEN,
+    silent: true,
+    telemetry: false,
+    sourcemaps: { delete: true },
+  })
+  : nextConfig;

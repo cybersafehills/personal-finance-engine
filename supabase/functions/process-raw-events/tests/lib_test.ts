@@ -1,8 +1,10 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   authorizeProcessorRequest,
-  canReadAgain,
+  CAPTURE_SOURCE,
   decideParseStatus,
+  MAX_READS,
+  readAgain,
   secretsEqual,
 } from "../lib.ts";
 import type { PipelineResult } from "../../_shared/ingestion-pipeline.ts";
@@ -97,10 +99,58 @@ Deno.test("decideParseStatus: db_error retries until the attempt cap, then fails
   });
 });
 
-Deno.test("only a message still waiting for review, with no transaction, is read again", () => {
-  assertEquals(canReadAgain("needs_review", null), true);
-  assertEquals(canReadAgain("needs_review", "txn-1"), false);
-  assertEquals(canReadAgain("processing", null), false);
-  assertEquals(canReadAgain("processed", null), false);
-  assertEquals(canReadAgain(undefined, null), false);
+Deno.test("readAgain: an attempt that stopped halfway is read again, a final answer is not", () => {
+  const now = Date.parse("2026-12-26T15:00:00Z");
+  const next = (
+    status: string,
+    over: Record<string, unknown> = {},
+    txn: string | null = null,
+  ) =>
+    readAgain(
+      {
+        processing_status: status,
+        source: CAPTURE_SOURCE,
+        parse_attempts: 1,
+        last_parse_attempt_at: "2026-12-26T14:45:00Z",
+        ...over,
+      },
+      txn,
+      now,
+    );
+  // The worker died, or the database refused to save.
+  assertEquals(next("processing"), "read");
+  assertEquals(next("failed"), "read");
+  assertEquals(next("needs_review"), "read");
+  // Already recorded, or already answered.
+  for (const s of ["processing", "failed", "needs_review"]) {
+    assertEquals(next(s, {}, "txn-1"), "done");
+  }
+  assertEquals(next("processed"), "done");
+  assertEquals(next("rejected"), "done");
+  assertEquals(readAgain(null, null, now), "done");
+  // Not all tries at once: 1, 2, 4 and 8 minutes apart.
+  for (const [tries, minutes] of [[1, 1], [2, 2], [3, 4], [4, 8]]) {
+    const ago = (ms: number) => ({
+      parse_attempts: tries,
+      last_parse_attempt_at: new Date(now - ms).toISOString(),
+    });
+    assertEquals(next("failed", ago(minutes * 60_000 - 1000)), "wait");
+    assertEquals(next("failed", ago(minutes * 60_000)), "read");
+  }
+  // It keeps stopping the reader.
+  assertEquals(next("processing", { parse_attempts: MAX_READS - 1 }), "read");
+  assertEquals(next("processing", { parse_attempts: MAX_READS }), "give_up");
+  // The older Shortcut's reader is waited for until it is clearly gone.
+  const older = { source: "ios_shortcuts" };
+  const fresh = { last_parse_attempt_at: "2026-12-26T14:57:00Z" };
+  assertEquals(next("processing", { ...older, ...fresh }), "wait");
+  assertEquals(next("processing", { ...older, ...fresh }, "txn-1"), "done");
+  assertEquals(next("failed", older), "read");
+  assertEquals(
+    next("processing", {
+      ...older,
+      last_parse_attempt_at: "2026-12-26T14:44:00Z",
+    }),
+    "read",
+  );
 });

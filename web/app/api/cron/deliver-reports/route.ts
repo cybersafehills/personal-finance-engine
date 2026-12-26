@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { runDailyReportDeliveryTick } from "../../../../lib/report-delivery";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // The scheduled-report email delivery tick's HTTP entry point (Phase G).
 // Deliberately separate from generate-reports (master prompt §8/§9/§37 -
@@ -25,6 +26,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json(summary);
   } catch (err) {
+    await reportServerError(err, { where: "cron:deliver-reports" });
     console.error("deliver-reports: tick failed", err);
     return NextResponse.json({ error: "delivery tick failed" }, { status: 500 });
   }

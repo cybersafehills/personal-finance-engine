@@ -44,6 +44,12 @@ Status: slice 1 built on branch `claude/one-ledger-minimal-theme-0b216e`, 2026-1
   (`/pay-new`) with them filled in, on the amount. So paying is still two steps, and
   every check and hand-off in that screen stays the single money path. A future sheet
   should reuse that screen's submit and hand-off logic, not copy it.
+- **Classic and Minimal never mix.** The style changes only when the person chooses, or the
+  server really answers that Minimal or Pay is off; an expired, failed or "not found" reply
+  changes nothing. A page drawn differently in each style sets its whole native header with
+  `pageHeader()` (the navigator keeps what the other style left), Minimal-only parts check
+  the style themselves, and an "Open Pay" link in Classic opens Classic's own Pay.
+  `app-experience/__tests__/keep-apart.test.tsx` checks this.
 - **No "Sent to MTN" claim.** After paying, the existing `/pay/[id]` status screen
   shows the honest state: the dialer opened, and the person approves with their PIN.
 - **More** keeps today's list, which is built from the feature flags. The two switches

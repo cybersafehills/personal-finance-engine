@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withErrorReports } from "../_shared/error-report.ts";
 import { authorizeDrainRequest } from "../send-notifications/lib.ts";
 import {
   buildOutboundPushes,
@@ -43,7 +44,7 @@ function json(body: Record<string, unknown>, status = 200): Response {
 
 const EMPTY = { deliveredIds: [], retryIds: [], deadTokens: [] };
 
-Deno.serve(async (request: Request) => {
+const handle = async (request: Request) => {
   const getEnv = (key: string) => Deno.env.get(key) ?? undefined;
   const authorization = authorizeDrainRequest(request, getEnv);
   if (authorization === "method_not_allowed") {
@@ -162,4 +163,6 @@ Deno.serve(async (request: Request) => {
   const summary = summarizePush(true, pending.length, outbound.length, result);
   console.log(JSON.stringify({ event: "push_drain", ...summary }));
   return json({ ok: true, ...summary });
-});
+};
+
+Deno.serve(withErrorReports("send-push-notifications", handle));

@@ -3,7 +3,7 @@
 // (via useQuery) to load when shown. Tests set params with setParams() and
 // assert navigation on the exported `router` mocks.
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { Text } from "react-native";
 
 export const router = {
@@ -19,12 +19,20 @@ export const router = {
   setParams: jest.fn(),
 };
 
+/**
+ * What the page's native header holds right now. Like the real navigator, each
+ * `Stack.Screen` is laid over what was there before: a setting stays until something
+ * sets it again, even once the element that set it is gone.
+ */
+export let headerOptions: Record<string, unknown> = {};
+
 let params: Record<string, string> = {};
 export function setParams(next: Record<string, string>) {
   params = next;
 }
 export function resetRouterMock() {
   params = {};
+  headerOptions = {};
   router.push.mockReset();
   router.replace.mockReset();
   router.back.mockReset();
@@ -58,6 +66,7 @@ export function useFocusEffect(effect: () => void | (() => void)) {
  */
 export const Stack = {
   Screen({ options }: { options?: { title?: string; headerRight?: () => ReactNode }; children?: ReactNode }) {
+    useLayoutEffect(() => { headerOptions = { ...headerOptions, ...options }; }, [options]);
     return <>{options?.title ? <Text accessibilityRole="header">{options.title}</Text> : null}{options?.headerRight?.()}</>;
   },
 };
