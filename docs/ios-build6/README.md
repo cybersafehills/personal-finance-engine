@@ -13,4 +13,5 @@ Contents since Build 5 (`ios-1.0.0-5`): pull requests 550, 551, 552, 554, 555 an
 - **Not dialled on a real network:** the Irembo bill codes, MTN `*182*3*7*<bill>#` and Airtel `*182*4*5*1*<bill>#`.
 - **Store pictures** show Build 5. Compare Minimal Home, the amount page (it has a new row of amounts) and Activity with Build 6 before submitting.
 - **Subscription review pictures:** take all six again on Build 6; 554 changed the plans page.
+- **App Privacy:** 558 counts trial and subscription starts for people who share usage, so Purchase History now also has Analytics in the app's privacy manifest (owner agreed 2026-12-26). App Store Connect must say the same before submitting; that change is not published. Error reports stay off (`EXPO_PUBLIC_SENTRY_DSN` unset), so Crash Data is not declared.
 - **Not submitted for App Review.**
