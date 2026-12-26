@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { runStatementScheduleTick } from "../../../../lib/statement-schedule";
 import { logEvent, withLoggedRun } from "../../../../lib/log";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Enqueues a statements stub for each due statement_schedules row and
 // advances its next_run_at; the run-statement-jobs worker then finalizes
@@ -25,7 +26,8 @@ export async function POST(request: NextRequest) {
       });
     }
     return NextResponse.json(summary);
-  } catch {
+  } catch (err) {
+    await reportServerError(err, { where: "cron:run-statement-schedules" });
     return NextResponse.json({ error: "schedule tick failed" }, {
       status: 500,
     });

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withErrorReports } from "../_shared/error-report.ts";
 import {
   extractInboundToken,
   extractRows,
@@ -56,7 +57,7 @@ function logEvent(event: string, extra: Record<string, unknown> = {}): void {
   console.log(JSON.stringify({ fn: "inbound-email", event, ...extra }));
 }
 
-Deno.serve(withBodyDrained(async (request: Request) => {
+const handle = withBodyDrained(async (request: Request) => {
   if (request.method !== "POST") {
     return json({ ok: false, error: "method_not_allowed" }, 405);
   }
@@ -175,4 +176,6 @@ Deno.serve(withBodyDrained(async (request: Request) => {
       sources,
     }),
   );
-}));
+});
+
+Deno.serve(withErrorReports("inbound-email", handle));

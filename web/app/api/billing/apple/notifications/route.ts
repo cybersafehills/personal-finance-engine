@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { reportServerError } from "../../../../../lib/errors/server";
 import { appleBundleId, appleVerifierFromEnv, billingAppleEnabled, creditPurchasesAppleEnabled } from "../../../../../lib/billing/config";
 import { supabaseCreditPurchaseStore } from "../../../../../lib/credits/purchase-store";
 import { processAppleNotification } from "../../../../../lib/billing/process-apple";
@@ -38,7 +39,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: result.reason }, { status: 401 });
     }
     return NextResponse.json({ ok: true, status: result.status });
-  } catch {
+  } catch (error) {
+    await reportServerError(error, { where: "billing:apple-notification" });
     return NextResponse.json({ ok: false, error: "temporary_failure" }, { status: 500 });
   }
 }

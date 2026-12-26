@@ -14,6 +14,7 @@ import {
   workspaceIdFromHeader,
 } from "./mobile-api";
 import { clientIp } from "./client-ip";
+import { reportServerError } from "./errors/server";
 import { getActiveWorkspaceId } from "./queries";
 import { runWithMobileSession } from "./mobile-session-context";
 
@@ -203,6 +204,7 @@ export async function mobilePost(
         POST_METHODS,
       );
     }
+    await reportServerError(err, { where: `mobile-post:${name}` });
     return json(request, { ok: false, error: "server_error" }, 500, POST_METHODS);
   }
 }
@@ -231,6 +233,7 @@ export async function mobileGet(
       `mobile api "${name}" failed:`,
       error instanceof Error ? error.message : "unknown error",
     );
+    await reportServerError(error, { where: `mobile-get:${name}` });
     return json(request, { ok: false, error: "server_error" }, 500);
   }
 }

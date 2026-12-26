@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
 import { trackScanEvent } from "../../../../lib/pay/scan-analytics";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Retry tick for Phase 2b SMS reconciliation: re-attempts a
 // deterministic match for every still-open (initiated /
@@ -45,6 +46,7 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error("reconcile-pending-payments: query failed", error.message);
+      await reportServerError(new Error("query failed"), { where: "cron:reconcile-pending-payments" });
       return NextResponse.json({ error: "query failed" }, { status: 500 });
     }
 
@@ -72,6 +74,7 @@ export async function POST(request: NextRequest) {
       mode,
     });
   } catch (err) {
+    await reportServerError(err, { where: "cron:reconcile-pending-payments" });
     console.error("reconcile-pending-payments: tick failed", err);
     return NextResponse.json({ error: "tick failed" }, { status: 500 });
   }

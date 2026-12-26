@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { runBillProcessingTick } from "../../../../lib/bills/worker";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // The Bills & Expenses extraction worker's HTTP entry point (master
 // prompt §18). Runs as a Vercel Route Handler (not a Supabase Edge
@@ -24,6 +25,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json(summary);
   } catch (err) {
+    await reportServerError(err, { where: "cron:process-bill-documents" });
     console.error("[bill-worker] tick failed", err);
     return NextResponse.json({ error: "processing tick failed" }, { status: 500 });
   }

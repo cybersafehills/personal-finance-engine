@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
 import { deliverWebhook } from "../../../../lib/integrations/webhooks/deliver";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Delivers pending / retry-due webhook_deliveries rows (Integrations
 // Phase 4). Claim/lease pattern: mark the row with a claim_token, then
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
     .limit(BATCH);
   if (error) {
     console.error("deliver-webhooks: query failed", error.message);
+    await reportServerError(new Error("query failed"), { where: "cron:deliver-webhooks" });
     return NextResponse.json({ error: "query failed" }, { status: 500 });
   }
 

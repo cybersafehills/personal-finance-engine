@@ -54,7 +54,8 @@ resolved before submission, **P2** follow up.
 | D19 | P2 | Marketing footer and `/your-data` describe the policy as mobile-only | Matches new policy | `marketing/src` | **Fixed in branch** (marketing deploys separately) | Read the live page |
 
 Not found, and checked: third-party analytics, crash or advertising SDKs in the
-mobile dependencies (Sentry and PostHog are **PLANNED** only); impression or
+mobile dependencies (**update 26 December 2026:** Sentry was added for error reports and is OFF until a
+build sets its address, see `docs/error-reports.md`; PostHog is **PLANNED** only); impression or
 click logging for partner offers in the mobile code or schema (**update 20 December 2026:** anonymous
 daily totals per offer were added behind an owner switch that is OFF; no user, device or session is
 stored. See `docs/partner-offer-counts.md` before turning it on); partner images

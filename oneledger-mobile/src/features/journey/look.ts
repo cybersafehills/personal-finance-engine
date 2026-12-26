@@ -59,8 +59,8 @@ export function useJourneyLook(): JourneyLook {
 /** Text drawn straight on the sky, and the backing for a row that sits over the path. */
 export function journeyInk(look: JourneyLook) {
   return look === "night"
-    ? { ink: journey.nightInk, panel: journey.nightPanel, track: "rgba(250,247,239,0.24)", bar: "light" as const }
-    : { ink: journey.dayInk, panel: journey.dayPanel, track: "rgba(42,54,17,0.16)", bar: "dark" as const };
+    ? { ink: journey.nightInk, panel: journey.nightPanel, link: journey.nightLink, track: "rgba(250,247,239,0.24)", bar: "light" as const }
+    : { ink: journey.dayInk, panel: journey.dayPanel, link: journey.dayLink, track: "rgba(42,54,17,0.16)", bar: "dark" as const };
 }
 
 export function useJourneyInk() {

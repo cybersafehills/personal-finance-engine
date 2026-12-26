@@ -6,6 +6,7 @@ export const SIGNUP_URL = `${APP_URL}/signup`;
 export const LOGIN_URL = `${APP_URL}/login`;
 // Lives in the app (web/app/legal/privacy) and covers the website, web app and phone apps.
 export const PRIVACY_URL = `${APP_URL}/legal/privacy`;
+export const TERMS_URL = `${APP_URL}/legal/terms`;
 
 // Empty until publication. Invalid or generic store links fail the build.
 export const IOS_STORE_URL = verifiedStoreUrl(import.meta.env.PUBLIC_IOS_APP_STORE_URL, "ios");

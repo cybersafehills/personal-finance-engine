@@ -121,7 +121,7 @@ describe("before setup: what is sent to OneLedger", () => {
     expect(await screen.findByText(/sends its text to OneLedger, to read the amount, who it was with and the date/)).toBeTruthy();
     expect(screen.getByText(/We don’t keep the others/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add the shortcut" })).toBeNull();
-    await fireEvent.press(screen.getByRole("link", { name: "Read our Privacy Policy" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Privacy Policy" }));
     expect(router.push).toHaveBeenCalledWith("/privacy-policy");
     await press("I agree, continue");
     expect(await screen.findByRole("button", { name: "Add the shortcut" })).toBeTruthy();

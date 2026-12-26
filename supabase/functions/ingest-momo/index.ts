@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withErrorReports } from "../_shared/error-report.ts";
 import { evaluatePolicies } from "./policy-engine.ts";
 import { readFinancialMessage } from "../_shared/message-reader/read.ts";
 import {
@@ -162,7 +163,7 @@ async function recordAdapterRouteObservation(
   }
 }
 
-Deno.serve(withBodyDrained(async (req: Request) => {
+const handle = withBodyDrained(async (req: Request) => {
   try {
     // ========================================================
     // METHOD CONTROL
@@ -1460,4 +1461,6 @@ Deno.serve(withBodyDrained(async (req: Request) => {
       500,
     );
   }
-}));
+});
+
+Deno.serve(withErrorReports("ingest-momo", handle));

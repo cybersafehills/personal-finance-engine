@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
 import { trackScanEvent } from "../../../../lib/pay/scan-analytics";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Sweeps stale payment intents (state initiated / awaiting_verification
 // past their expires_at) to `expired`. Assisted Quick Pay also filters
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
     });
     if (error) {
       console.error("expire-payment-intents: rpc failed", error.message);
+      await reportServerError(new Error("sweep failed"), { where: "cron:expire-payment-intents" });
       return NextResponse.json({ error: "sweep failed" }, { status: 500 });
     }
     if (scanDue && scanDue > 0) {
@@ -57,12 +59,14 @@ export async function POST(request: NextRequest) {
       });
       if (noticeError) {
         console.error("expire-payment-intents: request notice sweep failed", noticeError.code);
+        await reportServerError(new Error("request notice sweep failed"), { where: "cron:expire-payment-intents" });
         return NextResponse.json({ error: "request notice sweep failed" }, { status: 500 });
       }
       requestNotices = typeof notices === "number" ? notices : 0;
     }
     return NextResponse.json({ requestNotices, expired: (data as number) ?? 0 });
   } catch (err) {
+    await reportServerError(err, { where: "cron:expire-payment-intents" });
     console.error("expire-payment-intents: tick failed", err);
     return NextResponse.json({ error: "tick failed" }, { status: 500 });
   }

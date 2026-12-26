@@ -36,6 +36,9 @@ export const journey = {
   paper: "#ffffff",
   nightPanel: "rgba(14,22,8,0.86)",
   dayPanel: "rgba(250,247,239,0.9)",
+  /** Links to the legal pages, on the panels above. */
+  dayLink: "#0050f4",
+  nightLink: "#8ab8ff",
   paperInk: "#1c2408",
   rock: "#a9a27f",
   rockShine: "#d9d3b0",

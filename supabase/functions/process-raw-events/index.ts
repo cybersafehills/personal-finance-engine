@@ -12,6 +12,7 @@
 // raw-SMS store for the capture channel (source='iphone_capture_v2').
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withErrorReports } from "../_shared/error-report.ts";
 import { evaluatePolicies } from "../ingest-momo/policy-engine.ts";
 import {
   normalizeInboundMessage,
@@ -419,7 +420,7 @@ async function processRow(
   return decision.bucket;
 }
 
-Deno.serve(async (request: Request) => {
+const handle = async (request: Request) => {
   const auth = authorizeProcessorRequest(
     request,
     (k) => Deno.env.get(k) ?? undefined,
@@ -476,4 +477,6 @@ Deno.serve(async (request: Request) => {
     }));
     return json({ ok: false, error: "internal_error" }, 500);
   }
-});
+};
+
+Deno.serve(withErrorReports("process-raw-events", handle));

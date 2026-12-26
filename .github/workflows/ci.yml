@@ -87,7 +87,7 @@ jobs:
       - name: deno check (_shared entry points)
         run: |
           set -euo pipefail
-          for f in accounting kigali-time log money read-body reconciliation statement-parse types; do
+          for f in accounting error-report kigali-time log money read-body reconciliation statement-parse types; do
             deno check "supabase/functions/_shared/$f.ts"
           done
 
@@ -136,7 +136,7 @@ jobs:
         # bare-specifier import map (uqr, jsqr) these modules use. Deno does
         # not auto-discover a per-directory config when invoked from the repo
         # root, so it must be passed explicitly.
-        run: deno test --config web/lib/deno.json web/lib
+        run: deno test --config web/lib/deno.json web/lib web/shared
 
       - name: sensitive-crypto copies match
         # The Edge Function runtime and the Next app cannot share a module, so

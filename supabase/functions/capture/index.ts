@@ -9,6 +9,7 @@
 // Supabase Functions URL in `capture_url`.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withErrorReports } from "../_shared/error-report.ts";
 import { findWalletFor } from "../_shared/message-reader/wallet-lookup.ts";
 import { createRateLimiter } from "../_shared/pairing.ts";
 import { readTextWithLimit, withBodyDrained } from "../_shared/read-body.ts";
@@ -124,7 +125,7 @@ async function recordEvent(event: PairingEvent): Promise<void> {
   }
 }
 
-Deno.serve(withBodyDrained(async (req: Request) => {
+const handle = withBodyDrained(async (req: Request) => {
   if (!PAIRING_V2_ENABLED) {
     return jsonResponse({ ok: false, error: "not_found" }, 404);
   }
@@ -354,4 +355,6 @@ Deno.serve(withBodyDrained(async (req: Request) => {
   }
 
   return jsonResponse({ ok: false, error: "unsupported_op" }, 400);
-}));
+});
+
+Deno.serve(withErrorReports("capture", handle));
