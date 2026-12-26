@@ -22,8 +22,9 @@ import {
 import { dayAround } from "../_shared/same-movement.ts";
 import {
   authorizeProcessorRequest,
-  canReadAgain,
+  CAPTURE_SOURCE,
   decideParseStatus,
+  readAgain,
 } from "./lib.ts";
 import { type Keyring, parseKeyring } from "../_shared/sensitive-crypto.ts";
 import { processUtilityReceipt } from "./utility.ts";
@@ -80,13 +81,14 @@ function buildDeps(): PipelineDeps {
     chooseWallet: (boundAccountId, owner, clues) =>
       findWalletFor(supabase, boundAccountId, owner, clues),
     findActiveAccount: async (accountId) => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("accounts")
         .select(
           "id, workspace_id, is_active, archived_at, financial_source_id, financial_sources(masked_identifier)",
         )
         .eq("id", accountId)
         .maybeSingle();
+      if (error) throw new Error("account_lookup_failed");
       if (!data) return null;
       const embedded = (data as Record<string, unknown>).financial_sources;
       const src = Array.isArray(embedded) ? embedded[0] : embedded;
@@ -106,12 +108,13 @@ function buildDeps(): PipelineDeps {
       };
     },
     findTransactionByExternalId: async (externalId, workspaceId) => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("transactions")
         .select("id")
         .eq("external_transaction_id", externalId)
         .eq("workspace_id", workspaceId)
         .maybeSingle();
+      if (error) throw new Error("transaction_lookup_failed");
       return data ? { id: data.id as string } : null;
     },
     findRecordedNear: async (near) => {
@@ -288,11 +291,12 @@ async function processRow(
 
   // Route: account + workspace come from the legacy ingestion connection this
   // capture credential is mapped to (the same routing ingest-momo uses).
-  const { data: conn } = await supabase
+  const { data: conn, error: connError } = await supabase
     .from("ingestion_connections")
     .select("account_id, workspace_id")
     .eq("id", row.ingestion_connection_id)
     .maybeSingle();
+  if (connError) throw new Error("connection_lookup_failed");
   if (!conn?.account_id) {
     await supabase.from("raw_financial_events").update({
       parse_status: "failed",
@@ -365,7 +369,7 @@ async function processRow(
   const { data: mm, error: mmError } = await supabase
     .from("momo_messages")
     .insert({
-      source: "iphone_capture_v2",
+      source: CAPTURE_SOURCE,
       ingestion_connection_id: row.ingestion_connection_id,
       raw_message: rawMessage,
       message_fingerprint: row.payload_hash,
@@ -383,43 +387,70 @@ async function processRow(
   if (mm?.id) {
     momoMessageId = mm.id as string;
   } else if (mmError?.code === "23505") {
-    // The legacy Shortcut already ingested this exact message for this
-    // connection. Point the evidence at that transaction and move on.
-    const { data: existing } = await supabase
+    // Already stored: by the legacy Shortcut, or by an attempt of ours that
+    // stopped before it recorded the payment.
+    // A failed lookup is not an answer: thrown, so the message is tried again.
+    const { data: existing, error: existingError } = await supabase
       .from("momo_messages")
-      .select("id, processing_status")
+      .select(
+        "id, processing_status, source, parse_attempts, last_parse_attempt_at",
+      )
       .eq("ingestion_connection_id", row.ingestion_connection_id)
       .eq("message_fingerprint", row.payload_hash)
       .maybeSingle();
-    const { data: txn } = existing?.id
+    if (existingError) throw new Error("earlier_attempt_lookup_failed");
+    const { data: txn, error: txnError } = existing?.id
       ? await supabase.from("transactions").select("id").eq(
         "momo_message_id",
         existing.id,
       ).maybeSingle()
-      : { data: null };
-    // A message that no parser recognised when it arrived can be queued again
-    // once one does. Claimed only from "needs_review", so an attempt already in
-    // progress elsewhere is left alone.
-    const { data: reclaimed } =
-      canReadAgain(existing?.processing_status, txn?.id)
-        ? await supabase
-          .from("momo_messages")
-          .update({
-            processing_status: "processing",
-            last_parse_attempt_at: new Date().toISOString(),
-          })
-          .eq("id", existing!.id)
-          .eq("processing_status", "needs_review")
-          .select("id")
-          .maybeSingle()
-        : { data: null };
-    if (!reclaimed?.id) {
+      : { data: null, error: null };
+    if (txnError) throw new Error("earlier_transaction_lookup_failed");
+    const next = readAgain(existing, txn?.id);
+    if (next === "give_up") {
+      await supabase.from("momo_messages").update({
+        processing_status: "failed",
+      }).eq("id", existing!.id);
+      await supabase.from("raw_financial_events").update({
+        parse_status: "failed",
+      }).eq("id", row.id);
+      return "failed";
+    }
+    if (next === "wait") {
+      const { error } = await supabase.from("raw_financial_events").update({
+        parse_status: "pending",
+      }).eq("id", row.id);
+      if (error) throw new Error("requeue_failed");
+      return "retried";
+    }
+    if (next === "done") {
+      // The run stopped just after saving the transaction.
+      if (txn?.id && existing?.processing_status === "processing") {
+        await supabase.from("momo_messages").update({
+          processing_status: "processed",
+        }).eq("id", existing.id);
+      }
       await supabase.from("raw_financial_events").update({
         parse_status: "superseded",
         canonical_transaction_id: (txn?.id as string | null) ?? null,
       }).eq("id", row.id);
       return "superseded";
     }
+    // Claimed only as it was found, so two runs cannot both take it.
+    const { data: reclaimed } = await supabase
+      .from("momo_messages")
+      .update({
+        processing_status: "processing",
+        parse_attempts: (existing!.parse_attempts ?? 0) + 1,
+        last_parse_attempt_at: new Date().toISOString(),
+      })
+      .eq("id", existing!.id)
+      .eq("processing_status", existing!.processing_status)
+      .eq("parse_attempts", existing!.parse_attempts)
+      .select("id")
+      .maybeSingle();
+    // Not taken is not the same as done: looked at again on the next run.
+    if (!reclaimed?.id) throw new Error("reclaim_failed");
     momoMessageId = reclaimed.id as string;
   } else {
     await supabase.from("raw_financial_events").update({
