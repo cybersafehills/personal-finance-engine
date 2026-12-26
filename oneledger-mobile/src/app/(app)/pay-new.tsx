@@ -62,6 +62,7 @@ import { space } from "@/theme/tokens";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { usePaymentDraft } from "@/features/pay/usePaymentDraft";
+import { pageHeader } from "@/components/shell/pageHeader";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { useMessages } from "@/i18n/messages";
@@ -735,9 +736,9 @@ export default function PayNew() {
           <ScreenHeader title="" />
           {/* Back always goes Home: Pay may be the first screen the app opened (nothing behind it),
               or reached through the amount step on the same screen. */}
-          <Stack.Screen options={{
+          <Stack.Screen options={pageHeader({
             headerLeft: () => <Pressable accessibilityRole="button" accessibilityLabel={m.minimal.backHome} onPress={() => { Keyboard.dismiss(); router.navigate("/"); }} style={styles.headerBack}><Feather name="chevron-left" size={24} color={colors.textPrimary} /></Pressable>,
-          }} />
+          })} />
           <View style={{ flex: 1 }}>
             {/* Room under the content for the keypad and, once something is typed, Next. */}
             <ScrollView contentContainerStyle={[styles.content, styles.whoContent, { paddingBottom: keypadTop + (query || message ? 96 : 16) }]} keyboardShouldPersistTaps="handled">
@@ -835,12 +836,12 @@ export default function PayNew() {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["left", "right", "bottom"]}>
         <ScreenHeader title={person ? m.newPayment.sendTitle : m.newPayment.merchantTitle} />
-        <Stack.Screen options={{
+        <Stack.Screen options={pageHeader({
           gestureEnabled: false,
           // The balance takes the title's place; the title comes back while it isn't known.
           headerTitle: () => <BalanceIsland accountId={chosenId} fallback={<Text variant="bodyStrong">{person ? m.newPayment.sendTitle : m.newPayment.merchantTitle}</Text>} />,
           headerLeft: () => <Pressable accessibilityRole="button" accessibilityLabel={m.minimal.backToWho} onPress={toReceiver} style={styles.headerBack}><Feather name="chevron-left" size={24} color={colors.textPrimary} /></Pressable>,
-        }} />
+        })} />
         <ScrollView contentContainerStyle={[styles.content, styles.amountContent]}>
           <View style={styles.amountStep}>
             <PressableScale accessibilityRole="button" accessibilityLabel={m.minimal.toChange(name.trim() || recipientText)} onPress={toReceiver} style={styles.toChip}>
@@ -887,7 +888,7 @@ export default function PayNew() {
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
       <ScreenHeader title={person ? m.newPayment.sendTitle : m.newPayment.merchantTitle} />
-      <Stack.Screen options={{ headerRight: () => <Pressable accessibilityRole="button" accessibilityLabel={m.newPayment.moreWays} disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.headerMore}><Feather name="more-horizontal" size={22} color={colors.textPrimary}/></Pressable> }} />
+      <Stack.Screen options={pageHeader({ headerRight: () => <Pressable accessibilityRole="button" accessibilityLabel={m.newPayment.moreWays} disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.headerMore}><Feather name="more-horizontal" size={22} color={colors.textPrimary}/></Pressable> })} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">{m.newPayment.accountGone}</Text> : null}
