@@ -19,6 +19,7 @@ export function GET(request: NextRequest) {
     if (auditError) throw new Error("Could not read connection status");
     return {testAt:events?.find(e=>e.event==="device_test_succeeded")?.created_at??null,
       captureAt:events?.find(e=>e.event==="capture_accepted")?.created_at??null,
-      rejection:events?.find(e=>e.event==="capture_rejected")??null};
+      // A code or an offer left out on purpose is not a problem to report.
+      rejection:events?.find(e=>e.event==="capture_rejected"&&e.reason_code!=="NOT_A_TRANSACTION")??null};
   });
 }

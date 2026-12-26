@@ -56,7 +56,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Messages:",
-          "text": " the full text of mobile-money and similar transaction messages sent to OneLedger by Android capture, by your iPhone Shortcut or by email to your private import address."
+          "text": " the full text of mobile-money and similar transaction messages sent to OneLedger by Android capture, by your iPhone Shortcut or by email to your private import address. Newer versions of the Shortcut also send who the message came from."
         },
         {
           "kind": "bullet",
@@ -197,7 +197,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "iPhone Shortcuts:",
-          "text": " iOS does not let the app read your messages. If you set up our Shortcut in Apple’s Shortcuts app, it sends the text of each message containing “RWF” to OneLedger. We keep the ones we recognise as money messages in your account and do not keep the others. Delete the Shortcut and its automation to stop sending. Where the app offers Disconnect this iPhone, it also stops us accepting them."
+          "text": " iOS does not let the app read your messages. If you set up our Shortcut in Apple’s Shortcuts app, it sends the text of each message containing “RWF” to OneLedger, including one written by a person. Newer versions of the Shortcut also send the name or number it came from. We use that only to tell which bank or wallet the message is from, and keep that result, not the name or number. We keep the messages we recognise as money messages in your account and do not keep the others. Delete the Shortcut and its automation to stop sending. Where the app offers Disconnect this iPhone, it also stops us accepting them."
         },
         {
           "kind": "bullet",

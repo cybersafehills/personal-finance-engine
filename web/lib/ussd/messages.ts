@@ -232,7 +232,7 @@ const en = {
         title: "Save On",
         enable: "Turn on Save On",
         explain:
-          "Save On helps when one transfer is not the best way to send. Between two MTN numbers, some amounts cost less in fees as two or more parts, and only when a published MTN fee table is on file. Over eKash (to another wallet or a bank), an amount above RWF 10,000,000 has to go in parts.",
+          "Save On helps when one transfer is not the best way to send. Between two MTN numbers, some amounts cost less in fees as two or more parts, and only when a published MTN fee table is on file. Over eKash (to another wallet or a bank), an amount above the limit for one transfer has to go in parts.",
         howTitle: "How Save On works",
         how: [
           "You enter a payment as usual. If sending it in parts would cost less in fees, Save On shows the parts and the saving.",

@@ -164,7 +164,9 @@ universal envelope, `message` **required**.
    → uniform `401 INVALID_DEVICE_CREDENTIAL` on any failure.
 2. Validate the envelope → `400 INVALID_CAPTURE_PAYLOAD` + `capture_rejected`.
 3. `detectProvider(message)` (`_shared/providers.ts`) → null → `422
-   UNKNOWN_PROVIDER` + `capture_rejected`, **no evidence written**.
+   UNKNOWN_PROVIDER` + `capture_rejected`, **no evidence written**. A code, an
+   offer or a reminder (`movesNoMoney`) gets `200 { "ok": true, "status":
+   "ignored" }` instead, also with nothing written.
 4. Write **one** `raw_financial_events` row: `channel:'sms'`,
    `parse_status:'pending'`, `ingestion_origin:'iphone_capture_v2'`,
    `provider_key`, canonical provenance (`ingestion_connection_id` =
@@ -205,9 +207,10 @@ top-level keys are rejected.
 | `INVALID_DEVICE_CREDENTIAL` | 401 | `op:"test"` / `op:"capture"` — unknown / inactive / revoked credential (uniform, no oracle) |
 | `INVALID_CAPTURE_PAYLOAD` | 400 | envelope failed validation |
 | `UNKNOWN_PROVIDER` | 422 | `op:"capture"` — `detectProvider` didn't recognise the message; no evidence stored |
+| `NO_MATCHING_WALLET` | 422 | `op:"capture"` — an Airtel or bank message, and the person has no wallet for it in this Space; no evidence stored |
 | `RATE_LIMITED` | 429 | per-isolate limiter (`Retry-After` header set) |
 
-Success statuses for `op:"capture"`: `202 queued` (new evidence row) · `200 duplicate`.
+Success statuses for `op:"capture"`: `202 queued` (new evidence row) · `200 duplicate` · `200 ignored` (not a transaction).
 
 ## Rate limits (per Edge isolate, coarse)
 

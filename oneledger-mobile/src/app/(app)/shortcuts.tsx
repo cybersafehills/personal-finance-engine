@@ -43,6 +43,7 @@ import {
   type PendingCheck,
 } from "@/features/ios-shortcuts/store";
 import { ShortcutsWalkthrough } from "@/features/ios-shortcuts/ShortcutsWalkthrough";
+import { NO_WALLET } from "@/features/tracking/model";
 import { AccountPicker } from "@/features/pairing/AccountPicker";
 import { marked } from "@/features/pairing/marked";
 import {
@@ -69,6 +70,9 @@ const PREVIEW_ONLY = Platform.OS !== "ios";
 
 /** The shortcut we install carries its own automation, and this iPhone's iOS can use it. */
 const hasBuiltInAutomation = () => config.shortcutHasAutomation && builtInAutomationSupported(Platform.Version);
+
+/** Its switch is already offered while it is being added (3.3.0 and later). */
+const asksWhileAdding = () => config.shortcutAsksAndSendsSender && hasBuiltInAutomation();
 
 const POLL_MS = 3_000;
 const DONE_POLL_MS = 5_000;
@@ -240,8 +244,8 @@ function ConsentStep({ onAgree }: { onAgree: () => void }) {
       <GuideAnchor id="recording-page">
         <Text variant="title" accessibilityRole="header">{words.title}</Text>
       </GuideAnchor>
-      <Text>{words.sent}</Text>
-      <Text color="textSecondary">{words.kept}</Text>
+      <Text>{config.shortcutAsksAndSendsSender ? words.sentWithSender : words.sent}</Text>
+      <Text color="textSecondary">{config.shortcutAsksAndSendsSender ? words.keptWithSender : words.kept}</Text>
       <Button label={m.common.privacyPolicy} accessibilityRole="link" variant="ghost" onPress={() => router.push("/privacy-policy")} />
     </Screen>
   );
@@ -276,6 +280,7 @@ function AddStep({ onNext }: { onNext: () => void }) {
   const words = useMessages().connect.iphone;
   const [opened, setOpened] = useState(false);
   const [failed, setFailed] = useState(false);
+  const asks = asksWhileAdding();
   const url = config.combinedShortcutUrl;
 
   async function add() {
@@ -309,9 +314,9 @@ function AddStep({ onNext }: { onNext: () => void }) {
     <StepFrame step="add" footer={footer}>
       <Text color="textSecondary">
         {hasBuiltInAutomation() ? words.deleteOld : ""}
-        {marked(words.tapAdd)}
+        {marked(asks ? words.addSteps : words.tapAdd)}
       </Text>
-      <ShortcutTile />
+      {asks ? <ShortcutsWalkthrough walk="add" /> : <ShortcutTile />}
       {failed ? <Problem>{words.openFailed}</Problem> : null}
     </StepFrame>
   );
@@ -551,6 +556,7 @@ function ManualSteps() {
 function TurnOnStep({ onDone }: { onDone: () => void }) {
   const words = useMessages().connect.iphone;
   const bundled = hasBuiltInAutomation();
+  const asked = asksWhileAdding();
   const handMade = !bundled && canShowHandMade(Platform.Version);
   const [opened, setOpened] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -574,11 +580,11 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
         opened ? (
           <>
             <Button label={toShortcut ? words.openShortcut : words.openShortcutsAgain} variant="secondary" size="pinned" fullWidth onPress={() => void openShortcuts()} />
-            <Button label={words.turnedOn} size="pinned" fullWidth onPress={onDone} />
+            <Button label={asked ? words.isOn : words.turnedOn} size="pinned" fullWidth onPress={onDone} />
           </>
         ) : (
           <>
-            {/* A new automation arrives switched off: don't invite a skip. */}
+            {/* A new automation can arrive switched off: don't invite a skip. */}
             {bundled ? null : <Button label={words.alreadyOn} variant="secondary" size="pinned" fullWidth onPress={onDone} />}
             <Button label={toShortcut ? words.openShortcut : words.openShortcuts} size="pinned" fullWidth onPress={() => void openShortcuts()} />
           </>
@@ -590,8 +596,9 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
           {/* One picture at a time: looking for the switch replaces the first one. */}
           {showManual ? <ManualSteps /> : showFind ? <ShortcutsWalkthrough key="editor" walk="editor" /> : (
             <>
-              <Text color="textSecondary">{marked(words.startsOff)}</Text>
-              <ShortcutsWalkthrough key="list" walk="list" />
+              {/* It may be green already: never tell those people to tap it. */}
+              <Text color="textSecondary">{marked(asked ? words.checkOn : words.startsOff)}</Text>
+              <ShortcutsWalkthrough key="list" walk={asked ? "check" : "list"} />
             </>
           )}
           <Button label={showFind ? words.hideSteps : words.cantFindSwitch} variant="ghost" onPress={() => { setShowFind((v) => !v); setShowManual(false); }} />
@@ -707,6 +714,7 @@ function AllSet({
 
   const health = device ? iosHealthDisplay(device, now) : null;
   const disconnected = !!device && device.status !== "active";
+  const noWallet = delivery?.rejection?.reason_code === NO_WALLET;
   const rejected = delivery?.rejection && Date.parse(delivery.rejection.created_at) > Date.parse(delivery.captureAt ?? "1970-01-01");
 
   return (
@@ -732,8 +740,10 @@ function AllSet({
         <Button label={words.checkAgain} variant="secondary" onPress={() => setCheckAttempt((attempt) => attempt + 1)} />
       </Card> : null}
       {rejected ? <Card style={{ gap: space[3] }}>
-        <Text accessibilityRole="alert">{words.rejected}</Text>
-        <Button label={words.reviewForwarding} variant="secondary" onPress={onReview} />
+        <Text accessibilityRole="alert">{noWallet ? words.rejectedNoWallet : words.rejected}</Text>
+        {noWallet
+          ? <Button label={words.addWallet} variant="secondary" onPress={() => router.push("/accounts")} />
+          : <Button label={words.reviewForwarding} variant="secondary" onPress={onReview} />}
       </Card> : null}
       {disconnected ? null : (
         <Card>

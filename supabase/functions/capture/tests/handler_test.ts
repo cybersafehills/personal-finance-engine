@@ -1,3 +1,4 @@
+import { NO_CLUES } from "../../_shared/message-reader/fields.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   type CaptureDeps,
@@ -293,7 +294,7 @@ Deno.test("handleCapture: unknown provider → 422, no evidence write, capture_r
     SECRET,
     {
       op: "capture",
-      message: "Your OneLedger code is 4821.",
+      message: "RWF 5,000 sent to TEST PERSON.",
       client_version: "1.0.0",
     },
     deps,
@@ -454,4 +455,159 @@ Deno.test("handleCapture: a payment with several matching wallets is kept, so th
   );
   assertEquals(res.status, 202);
   assertEquals(inserts.length, 1);
+});
+
+Deno.test("handleCapture: a code or an offer is left out without an error, and never stored", async () => {
+  for (
+    const message of [
+      "627000 is your one-time password to confirm a transfer of RWF 5,000. Do not share it.",
+      "627000 is your one-time password to complete your payment of RWF 5,000.",
+      "Your OTP is 627000. Use it to complete a deposit of RWF 5,000.",
+      "Get up to RWF 500,000 today with our new offer.",
+    ]
+  ) {
+    let recorded = false;
+    const { deps, events, touched } = captureDeps({
+      recordRawEvent: () => {
+        recorded = true;
+        return Promise.resolve({ outcome: "queued", eventId: "x" });
+      },
+    });
+    const res = await handleCapture(
+      SECRET,
+      { op: "capture", message, client_version: "1.0.0" },
+      deps,
+      NOW,
+    );
+    assertEquals(res.status, 200, message);
+    assertEquals(res.body, { ok: true, status: "ignored" });
+    assertEquals(recorded, false);
+    assertEquals(events.at(-1)?.reasonCode, "NOT_A_TRANSACTION");
+    assertEquals(touched, ["dc-7"]);
+  }
+});
+
+Deno.test("handleCapture: money that moved is never passed off as left out", async () => {
+  for (
+    const message of [
+      "RWF 5,000 sent to TEST PERSON. Never share your OTP.",
+      "RWF 5,000 sent to TEST PERSON. Questions? Call 4000.",
+      "RWF 5,000 paid to TEST SHOP. Your OTP is 627000.",
+    ]
+  ) {
+    const { deps } = captureDeps();
+    const res = await handleCapture(
+      SECRET,
+      { op: "capture", message, client_version: "1.0.0" },
+      deps,
+      NOW,
+    );
+    assertEquals(res.body.error, "UNKNOWN_PROVIDER", message);
+  }
+});
+
+Deno.test("handleCapture: a bank message that never names its bank goes to the bank wallet", async () => {
+  const asked: unknown[] = [];
+  const { deps } = captureDeps({
+    chooseWallet: (_route, owner, digits) => {
+      asked.push([owner, digits]);
+      return Promise.resolve({ ok: true, walletId: "bank", rerouted: true });
+    },
+  });
+  const res = await handleCapture(
+    SECRET,
+    {
+      op: "capture",
+      message:
+        "You have sent RWF 5,000 to TEST PERSON Successfully. Reference: FTCM26001TEST9",
+      client_version: "1.0.0",
+    },
+    deps,
+    NOW,
+  );
+  assertEquals(res.body.status, "queued");
+  assertEquals(asked, [[
+    { provider: "bank_sms", institution: "bank_of_kigali" },
+    NO_CLUES,
+  ]]);
+});
+
+Deno.test("handleCapture: a bank payment in words never seen before is taken, with or without a bank wallet", async () => {
+  const message =
+    "20000.00 RWF has been successfully sent to Test PERSON 0*****1234 . Ref. XE11A111B1E11 on 16/12/2026 at 12:21 CAT. Balance: RWF 641.92 Charges RWF 20.00, SMS alert charge RWF 4.00";
+  for (
+    const choice of [
+      { ok: false, reason: "SEVERAL_MATCHING_WALLETS" },
+      { ok: false, reason: "NO_MATCHING_WALLET" },
+    ] as const
+  ) {
+    const { deps } = captureDeps({
+      chooseWallet: () => Promise.resolve(choice),
+    });
+    const res = await handleCapture(
+      SECRET,
+      { op: "capture", message, client_version: "1.0.0" },
+      deps,
+      NOW,
+    );
+    assertEquals(res.body.status, "queued");
+  }
+});
+
+// ---- the sender the phone names (Shortcut 3.3.0)
+
+const capture = (message: string, sender: unknown, deps: CaptureDeps) =>
+  handleCapture(
+    SECRET,
+    {
+      op: "capture",
+      message,
+      client_version: "3.3.0",
+      metadata: { sender },
+    },
+    deps,
+    NOW,
+  );
+const NAMELESS =
+  "You have received RWF 9,000 from TEST SENDER. Balance RWF 12,000. Ref AB1234567";
+
+Deno.test("handleCapture: the sender names the bank the text does not", async () => {
+  const owners: unknown[] = [];
+  const { deps, inserts } = captureDeps({
+    chooseWallet: (_route, owner) => {
+      owners.push(owner);
+      return Promise.resolve({ ok: true, walletId: "eq", rerouted: true });
+    },
+  });
+  const res = await capture(NAMELESS, "EQUITYBANK", deps);
+  assertEquals(res.status, 202);
+  assertEquals(owners, [{ provider: "bank_sms", institution: "equity" }]);
+  assertEquals(inserts[0].providerKey, "bank_sms");
+  assertEquals(inserts[0].senderProvider, "equity");
+});
+
+Deno.test("handleCapture: a person's name or number is never kept", async () => {
+  for (const sender of ["Jean Test", "+250788000000", "", null, 7, {}]) {
+    const { deps, inserts } = captureDeps();
+    const res = await capture(MTN_SMS, sender, deps);
+    assertEquals(res.status, 202);
+    assertEquals(
+      inserts[0].senderProvider,
+      typeof sender === "string" && sender ? "not_known" : "empty",
+    );
+    if (typeof sender === "string" && sender) {
+      assert(!JSON.stringify(inserts).includes(sender));
+    }
+  }
+});
+
+Deno.test("handleCapture: a sender does not make a promotion a payment", async () => {
+  const { deps, inserts } = captureDeps();
+  const res = await capture(
+    "Get a loan of up to RWF 500,000 today. Apply now!",
+    "EQUITYBANK",
+    deps,
+  );
+  assertEquals(res.body.status, "ignored");
+  assertEquals(inserts.length, 0);
 });

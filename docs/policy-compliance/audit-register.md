@@ -84,6 +84,7 @@ link; its reference image was updated from the CI rendering.
 | Display name, avatar photo | Profile | `profiles`, `profile-avatars` bucket; optionally shown to a payment recipient | Optional | Until erasure (D1, D2) |
 | Wallets, balances, transactions, budgets, goals | Manual entry, CSV import, capture | Supabase; Space members for shared Spaces | User | Until erasure |
 | Mobile-money message text | Android listener (matching messages only), iOS Shortcut | `momo_messages`, `raw_financial_events` | Android notification access; user-built Shortcut | Until erasure (D12) |
+| Who a message came from (name or number) | iOS Shortcut 3.3.0 and later (not published yet) | Not stored. Only the matched provider key, `empty` or `not_known`, as `sender_provider` in `raw_financial_events` | user-built Shortcut | Key: until erasure (D12) |
 | Recipients: name, phone, bank account number, merchant code | Typed, or one picked contact | `trusted_recipients`, `payment_intents`, `payment_requests` | User | Until erasure |
 | Camera frames, poster photos | Scan | On device; decoded code text is sent | Camera permission | Photo deleted after reading |
 | Biometrics | App lock | Never leave the operating system | Optional | n/a |

@@ -274,9 +274,9 @@ const handle = withBodyDrained(async (req: Request) => {
           };
           return { ok: true, route };
         },
-        chooseWallet: (route, owner, accountDigits) =>
+        chooseWallet: (route, owner, clues) =>
           route.accountId
-            ? findWalletFor(supabase, route.accountId, owner, accountDigits)
+            ? findWalletFor(supabase, route.accountId, owner, clues)
             : Promise.resolve({ ok: false, reason: "NO_MATCHING_WALLET" }),
         recordRawEvent: async (args) => {
           const { data, error } = await supabase
@@ -290,6 +290,9 @@ const handle = withBodyDrained(async (req: Request) => {
                 raw_message: args.message,
                 client_version: args.clientVersion,
                 device_received_at: args.receivedAt,
+                ...(args.senderProvider
+                  ? { sender_provider: args.senderProvider }
+                  : {}),
               },
               ingestion_connection_id: args.route.legacyIngestionConnectionId,
               financial_source_id: args.route.financialSourceId,

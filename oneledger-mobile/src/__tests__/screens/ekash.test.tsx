@@ -15,9 +15,13 @@ jest.mock("@/features/pay/recipients", () => ({
 const mockPick = jest.fn();
 jest.mock("@/features/pay/phone-contacts", () => ({ pickPhoneContact: () => mockPick() }));
 
+const mockBanks = jest.fn();
+jest.mock("@/features/pay/quick-contacts", () => ({ loadOwnBankContacts: () => mockBanks() }));
+
 beforeEach(() => {
   (Linking.openURL as jest.Mock).mockReset().mockResolvedValue(undefined);
   mockSaved.mockReset().mockResolvedValue([]);
+  mockBanks.mockReset().mockResolvedValue([]);
   mockCreate.mockReset().mockResolvedValue(null);
   mockPick.mockReset();
 });
@@ -42,6 +46,14 @@ describe("Use eKash screen", () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: "Pay with eKash" }));
     await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith("tel:*182*1*2*0781234567*5000%23"));
+  });
+
+  it("fills in one of their own bank accounts", async () => {
+    mockBanks.mockResolvedValue([{ key: "bank:a1", kind: "pay_person", name: "Access Bank", number: "0788123456", trusted: false, ownBank: true }]);
+    await render(<Ekash />);
+    await fireEvent.press(await screen.findByText("Access Bank"));
+    await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "5000");
+    expect(await screen.findByLabelText("Code to dial: *182*1*2*0788123456*5000#")).toBeTruthy();
   });
 
   it("explains a bad amount and keeps the button off", async () => {

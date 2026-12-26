@@ -10,7 +10,7 @@ ENDPOINT = 'https://api.oneledger.me/v1/capture'
 CONFIG = 'oneledger-config.json'
 VERSION = '2.0.0'
 # The combined "OneLedger Capture" release.
-RELEASE = '3.2.2'
+RELEASE = '3.3.0'
 def uid(name): return str(uuid.uuid5(uuid.NAMESPACE_URL, 'https://oneledger.me/shortcuts/v2/' + name)).upper()
 def ref(name, output='Text'): return {'Type':'ActionOutput','OutputUUID':uid(name),'OutputName':output}
 def attachment(value): return {'Value':value,'WFSerializationType':'WFTextTokenAttachment'}
@@ -18,6 +18,9 @@ def text(value):
     if isinstance(value,str): return {'Value':{'string':value},'WFSerializationType':'WFTextTokenString'}
     return {'Value':{'string':'\ufffc','attachmentsByRange':{'{0, 1}':value}},'WFSerializationType':'WFTextTokenString'}
 def fields(values): return {'Value':{'WFDictionaryFieldValueItems':[{'WFKey':text(k),'WFItemType':0,'WFValue':text(v)} for k,v in values.items()]},'WFSerializationType':'WFDictionaryFieldValue'}
+def nested(values):
+    """A dictionary inside a JSON body (item type 1), as Apple's editor writes it."""
+    return {'Value':fields(values),'WFSerializationType':'WFDictionaryFieldValue'}
 def action(kind,name,**params): return {'WFWorkflowActionIdentifier':'is.workflow.actions.'+kind,'WFWorkflowActionParameters':{'UUID':uid(name),**params}}
 def if_value(value,group): return action('conditional',group+'-if',WFInput={'Type':'Variable','Variable':attachment(value)},WFCondition=100,WFControlFlowMode=0,GroupingIdentifier=uid(group))
 def otherwise(group): return action('conditional',group+'-else',WFControlFlowMode=1,GroupingIdentifier=uid(group))
@@ -43,8 +46,8 @@ def message_trigger():
     building it. Apple's definition (WorkflowKit, WFMessageTrigger): subject
     "Message", operator 1 ("contains"), value under "Text". The first row must
     not be left as Apple's default empty "Sender" row, which blocks the
-    automation with "Configure Sender". No on/off value is written: whether it
-    starts switched off is Apple's choice on import.
+    automation with "Configure Sender". It always arrives switched off: iOS 27.2 keeps an
+    "__enabled__" value written here but ignores it. See setup_question().
     """
     return {
         'WFTriggerIdentifier': 'WFMessageTrigger',
@@ -60,6 +63,28 @@ def message_trigger():
             'WFSerializationType': 'WFContentPredicateTableTemplate',
         }},
     }
+
+def setup_question():
+    """Puts the automation's own switch on the "Add Shortcut" screen (iOS 27).
+
+    One tap there turns tracking on, so nobody has to find it afterwards.
+    Never add a DefaultValue: iOS 27.2 then shows the switch as already on, but
+    leaves the automation off unless the person moves it.
+    """
+    return {'Category':'Trigger','TriggerUUID':uid('message-trigger'),'ParameterKey':'__enabled__',
+            'Text':'Turn on this switch to record your transactions automatically'}
+
+def sender_action():
+    """The name at the top of the thread ("EQUITYBANK"), as text.
+
+    Many bank messages never name their bank. "Sender" is a property of Apple's
+    message item (WFMessageContentItem). Input that is not a message, such as
+    the app's test command, has none and gives empty text, not an error.
+    The server keeps only which provider it is, never the name.
+    """
+    return action('gettext','message-sender',WFTextActionText=text({'Type':'ExtensionInput','Aggrandizements':[
+        {'Type':'WFPropertyVariableAggrandizement','PropertyName':'Sender'},
+        {'Type':'WFCoercionVariableAggrandizement','CoercionItemClass':'WFStringContentItem'}]}))
 
 PREFIX = 'No message text reached OneLedger Capture. It received: '
 
@@ -117,6 +142,10 @@ def unified():
     # Empty input reports how to run the explicit test instead of submitting capture.
     message_if = old[0]
     capture_request = old[1]
+    # Inside "metadata", which every deployed server already accepts: an unknown
+    # top-level field is refused, and would stop recording.
+    capture_request['WFWorkflowActionParameters']['WFJSONValues']['Value']['WFDictionaryFieldValueItems'].append(
+        {'WFKey':text('metadata'),'WFItemType':1,'WFValue':nested({'sender':ref('message-sender')})})
     # A real message must never be handled silently, or nobody can tell a
     # trigger that did not fire from a message the server turned away. Only a
     # queued or duplicate answer carries "status".
@@ -126,10 +155,11 @@ def unified():
         otherwise('sent'),
         action('notification','not-sent-notice',WFNotificationActionBody='OneLedger didn’t accept this message.'),
         end('sent')]
-    actions[test_start:test_end+1] = [command] + test_actions + [otherwise('test-command'),message_if,capture_request,*report,otherwise('has-message'),action('notification','no-message',WFNotificationActionBody={'Value':{'string':PREFIX+'\ufffc','attachmentsByRange':{'{%d, 1}'%len(PREFIX):ref('pair-input')}},'WFSerializationType':'WFTextTokenString'}),end('has-message'),end('test-command')]
+    actions[test_start:test_end+1] = [command] + test_actions + [otherwise('test-command'),message_if,sender_action(),capture_request,*report,otherwise('has-message'),action('notification','no-message',WFNotificationActionBody={'Value':{'string':PREFIX+'\ufffc','attachmentsByRange':{'{%d, 1}'%len(PREFIX):ref('pair-input')}},'WFSerializationType':'WFTextTokenString'}),end('has-message'),end('test-command')]
     actions.append(action('nothing','no-output'))
     result = workflow('OneLedger Capture', actions, 0x067A4DFF)
     result['WFWorkflowTriggers'] = [message_trigger()]
+    result['WFWorkflowImportQuestions'] = [setup_question()]
     for a in actions:
         params = a['WFWorkflowActionParameters']
         if 'WFJSONValues' in params:

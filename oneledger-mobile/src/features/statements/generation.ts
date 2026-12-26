@@ -1,13 +1,15 @@
 import { bearerGet,bearerPost,failureForOutcome,failureForStatus } from "@/api/bearer";
+import { isPlanRefusal } from "@/features/plan/limit-message";
 import { bearerText,knownText,thingName } from "@/features/bills/server-words";
 import { getMessages } from "@/i18n/messages";
 // Server refusals are free sentences: translate the known ones, keep the rest.
+const because=(message:unknown):{plan?:true}=>isPlanRefusal(message)?{plan:true}:{};
 const refusal=(message:string)=>knownText(p=>p.statements.serverErrors,knownText(p=>p.statements.failures,message));
 export type StatementDraft={statementType:"standard"|"detailed";preset:"this_month"|"last_month"|"last_3_months"|"last_6_months"|"last_12_months"|"custom";timezone:string;sourceIds:string[];clientToken:string;fromDateKey?:string;toDateKey?:string;filters?:{direction?:"in"|"out";category?:string;merchant?:string}};
 export type DocumentOptions={sources:{id:string;label:string;currency:string}[];timezone:string};
 export type PreviewTotal={currency:string;openingBalanceMinor:number|null;closingBalanceMinor:number|null;totalCreditsMinor:number;totalDebitsMinor:number;totalFeesMinor:number;transactionCount:number;reconciles:boolean|null};
 export type DocumentPreview={periodLabel:string;timezone:string;statementType:string;scope:string;totals:PreviewTotal[];warnings:string[];coverageLabel:string;adjustments:string[];filterSummary:string|null};
-export type Result<T>={ok:true;value:T}|{ok:false;message:string};
+export type Result<T>={ok:true;value:T}|{ok:false;message:string;/** The Space's plan or credits are why. */plan?:true};
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const strings=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(x=>typeof x==='string');
 const amount=(v:unknown)=>v===null||typeof v==='number'&&Number.isSafeInteger(v);
@@ -21,10 +23,10 @@ async function request<T>(path:string,body:unknown|undefined,parse:(v:Record<str
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),body===undefined?30000:75000);
  try{r=body===undefined?await bearerGet(path,controller.signal):await bearerPost(path,body,controller.signal);}catch{return {ok:false,message:getMessages().planning.statements.connectFailed};}finally{clearTimeout(timeout);}
  if(r.kind!=='response')return {ok:false,message:bearerText(failureForOutcome(r,thingName('documents')).message,'documents')};
- if(r.status!==200)return {ok:false,message:record(r.body)&&typeof r.body.message==='string'?refusal(r.body.message):bearerText(failureForStatus(r.status,thingName('documents')).message,'documents')};
+ if(r.status!==200)return {ok:false,...because(record(r.body)?r.body.message:null),message:record(r.body)&&typeof r.body.message==='string'?refusal(r.body.message):bearerText(failureForStatus(r.status,thingName('documents')).message,'documents')};
  if(!record(r.body)||r.body.ok!==true)return {ok:false,message:getMessages().planning.statements.documentUnreadable};
  const result=r.body.result;
- if(record(result)&&result.ok===false)return {ok:false,message:typeof result.message==='string'?refusal(result.message):getMessages().planning.statements.actionUnavailable};
+ if(record(result)&&result.ok===false)return {ok:false,...because(result.message),message:typeof result.message==='string'?refusal(result.message):getMessages().planning.statements.actionUnavailable};
  const value=parse(r.body);return value===null?{ok:false,message:getMessages().planning.statements.incomplete}:{ok:true,value};
 }
 export const fetchDocumentOptions=()=>request<DocumentOptions>('/api/mobile/statements/generate',undefined,b=>{

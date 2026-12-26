@@ -28,10 +28,11 @@ import {
   identifyOwner,
   type MessageOwner,
 } from "../_shared/message-reader/identity.ts";
-import { ownAccountDigits } from "../_shared/message-reader/fields.ts";
+import { ownerOfSender, senderNote } from "../_shared/message-reader/sender.ts";
+import { cluesOf, type WalletClues } from "../_shared/message-reader/fields.ts";
 import type { WalletChoice } from "../_shared/message-reader/wallet.ts";
 import type { ReadResult } from "../_shared/message-reader/read.ts";
-import { questionFor } from "../_shared/message-reader/triage.ts";
+import { movesNoMoney, questionFor } from "../_shared/message-reader/triage.ts";
 import { normalizeMessage } from "../ingest-momo/parser-utils.ts";
 
 const UNSIGNED: ReadResult = {
@@ -296,12 +297,14 @@ export type CaptureDeps = {
     receivedAt: string;
     providerKey: string;
     clientVersion: string;
+    /** The sender's provider, or why it is not known. Never the name itself. */
+    senderProvider: string | null;
   }) => Promise<CaptureRecordResult>;
   /** The person's wallet for an Airtel or bank message (message-reader/wallet.ts). */
   chooseWallet: (
     route: CaptureRoute,
     owner: MessageOwner,
-    accountDigits: string | null,
+    clues: WalletClues,
   ) => Promise<WalletChoice>;
   recordEvent: (event: PairingEvent) => Promise<void>;
   /**
@@ -356,13 +359,35 @@ export async function handleCapture(
 
   await deps.touchCredential(route.deviceCredentialId);
 
+  // Matched once and dropped: it can be a friend's name or number.
+  const senderProvider = senderNote(envelope.value.metadata);
+  const sender = ownerOfSender(senderProvider);
+  const signed = sender ? identifyOwner(message, sender) : null;
+
   // Nobody signed it, but it reports the person's own finished payment with the
   // provider's reference: kept, so they can be asked. Everything else unknown
   // is still turned away.
-  const provider = detectProvider(message) ??
-    (questionFor(message, UNSIGNED, envelope.value.received_at)
-      ? { providerKey: "unsigned_sms" }
+  const provider = detectProvider(message, sender) ??
+    // The same when the sender says who it is: asked for that provider's wallet.
+    (questionFor(
+        message,
+        { ok: false, reason: "unknown_provider", owner: signed },
+        envelope.value.received_at,
+      )
+      ? { providerKey: signed?.provider ?? "unsigned_sms" }
       : null);
+  if (!provider && movesNoMoney(message)) {
+    // A one-time code or an offer that mentions RWF. Leaving it out is right,
+    // so it is not reported as a failure. Not stored. The installed shortcut
+    // says "didn't accept" to any answer without a `status`.
+    await deps.recordEvent({
+      event: "capture_rejected",
+      reasonCode: "NOT_A_TRANSACTION",
+      deviceCredentialId: route.deviceCredentialId,
+      connectorInstallationId: route.connectorInstallationId,
+    });
+    return { status: 200, body: { ok: true, status: "ignored" } };
+  }
   if (!provider) {
     await deps.recordEvent({
       event: "capture_rejected",
@@ -380,15 +405,21 @@ export async function handleCapture(
   // Otherwise it is turned away unstored, never put in another provider's wallet.
   const owner = provider.providerKey === "airtel_money" ||
       provider.providerKey === "bank_sms"
-    ? identifyOwner(message)
+    ? identifyOwner(message, sender)
     : null;
   if (owner) {
     const choice = await deps.chooseWallet(
       route,
       owner,
-      ownAccountDigits(message),
+      cluesOf(message, null),
     );
-    if (!choice.ok && choice.reason !== "SEVERAL_MATCHING_WALLETS") {
+    // Known only by how it is written, and no bank wallet: it may belong to a
+    // provider we do not know. A payment out is kept so the person can be asked.
+    const asked = owner.unsigned === true &&
+      questionFor(message, UNSIGNED, envelope.value.received_at) !== null;
+    if (
+      !choice.ok && choice.reason !== "SEVERAL_MATCHING_WALLETS" && !asked
+    ) {
       await deps.recordEvent({
         event: "capture_rejected",
         reasonCode: choice.reason,
@@ -410,6 +441,7 @@ export async function handleCapture(
     receivedAt: envelope.value.received_at,
     providerKey: provider.providerKey,
     clientVersion: envelope.value.client_version,
+    senderProvider,
   });
 
   if (recorded.outcome === "duplicate") {

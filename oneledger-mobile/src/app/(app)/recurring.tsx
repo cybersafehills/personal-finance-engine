@@ -9,6 +9,7 @@ import {
   undoRecurringMatch,
 } from "@/features/recurring/queries";
 import { useMoreFlagsState } from "@/features/more/flags-cache";
+import { ActionProblem, type Problem } from "@/features/plan/ActionProblem";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
@@ -26,7 +27,8 @@ export default function Recurring() {
   const on = flags?.recurring === true;
   const load = useCallback(() => (on ? listRecurring() : Promise.resolve(null)), [on]);
   const { data, loading, error, refresh } = useQuery(load, { cacheKey: "recurring-payments" });
-  const [note, setNote] = useState<string | null>(null);
+  // Shown on the payment that was pressed, not at the top of the list.
+  const [problem, setProblem] = useState<{ id: string; message: string } | null>(null);
   const { fullPrivacy } = usePrivacy();
   const today = kigaliToday();
   const w = useMessages().recurring;
@@ -48,9 +50,9 @@ export default function Recurring() {
   ];
   const totals = monthlyTotals(list).map(monthlyTotalText).filter((t): t is string => t !== null);
 
-  async function act(fn: () => Promise<unknown>) {
-    setNote(null);
-    try { await fn(); } catch (e) { setNote(e instanceof Error ? e.message : w.somethingWrong); }
+  async function act(id: string, fn: () => Promise<unknown>) {
+    setProblem(null);
+    try { await fn(); } catch (e) { setProblem({ id, message: e instanceof Error ? e.message : w.somethingWrong }); }
     refresh();
   }
 
@@ -63,7 +65,6 @@ export default function Recurring() {
           <Button label={w.add} size="sm" variant="secondary" onPress={() => router.push("/recurring-edit")} />
         ) : undefined}
       />
-      {note ? <Text variant="label" color="attention" accessibilityRole="alert">{note}</Text> : null}
 
       {(loading && !data) || !on ? (
         <SkeletonRows count={4} label={w.loading} />
@@ -93,15 +94,16 @@ export default function Recurring() {
                 <RecurringCard
                   key={`${active?.id}:${p.id}`}
                   payment={p}
+                  problem={problem?.id === p.id ? problem : null}
                   today={today}
                   canEdit={canEdit}
                   canPay={flags?.assistedPay === true}
-                  onSettle={(action) => act(() => settleRecurring(p.id, p.nextDueDate, action))}
-                  onUndoMatch={() => act(() => undoRecurringMatch(p.id))}
-                  onToggle={() => act(() => (p.status === "paused" ? resumeRecurring(p, today) : pauseRecurring(p)))}
+                  onSettle={(action) => act(p.id, () => settleRecurring(p.id, p.nextDueDate, action))}
+                  onUndoMatch={() => act(p.id, () => undoRecurringMatch(p.id))}
+                  onToggle={() => act(p.id, () => (p.status === "paused" ? resumeRecurring(p, today) : pauseRecurring(p)))}
                   onDelete={() => Alert.alert(w.deleteTitle(p.name), w.deleteBody, [
                     { text: w.cancel, style: "cancel" },
-                    { text: w.delete, style: "destructive", onPress: () => void act(() => deleteRecurring(p.id)) },
+                    { text: w.delete, style: "destructive", onPress: () => void act(p.id, () => deleteRecurring(p.id)) },
                   ])}
                 />
               ))}
@@ -113,8 +115,9 @@ export default function Recurring() {
   );
 }
 
-function RecurringCard({ payment: p, today, canEdit, canPay, onSettle, onUndoMatch, onToggle, onDelete }: {
+function RecurringCard({ payment: p, problem, today, canEdit, canPay, onSettle, onUndoMatch, onToggle, onDelete }: {
   payment: RecurringPayment;
+  problem: Problem | null;
   today: string;
   canEdit: boolean;
   /** Paying from OneLedger is switched on for this Space. */
@@ -188,6 +191,7 @@ function RecurringCard({ payment: p, today, canEdit, canPay, onSettle, onUndoMat
           <Button label={w.delete} size="sm" variant="secondary" onPress={onDelete} />
         </View>
       ) : null}
+      <ActionProblem problem={problem} />
     </Card>
   );
 }

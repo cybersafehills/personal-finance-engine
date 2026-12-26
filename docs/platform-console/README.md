@@ -275,8 +275,10 @@ keep the last copy, so a change needs no app update. Only the Platform Owner can
 save drafts. The database and the phone both refuse a code that forwards calls or has a number
 written in it, and a link that is not https.
 
-The website keeps its own copies of the eKash limit, `*500#` and the MTN balance code, and the codes
-people browse are on the USSD codes page: change those too.
+The website reads the eKash code and limit, the Airtel menu, the balance codes and the suggested
+amounts from the same place when a page opens (`web/lib/app-content.ts`), and keeps no copy: a value
+it can't read is left out. Government services are not on the website. The codes people browse are
+on the USSD codes page, so change them there too; pausing eKash there turns it off on the website.
 
 ## USSD codes (`/platform/ussd`)
 

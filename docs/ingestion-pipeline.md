@@ -16,6 +16,7 @@ It mirrors `ingest-momo/index.ts`'s post-evidence steps exactly:
 read (message-reader/read.ts)           → not certain ⇒ needs_review (+ a question, if it earns one)
 wallet of the message's own provider    → none, or several ⇒ needs_review (several: a question)
 exact MTN transaction-id dedupe         → hit  ⇒ duplicate_transaction (evidence superseded)
+same payment, told by another system    → hit  ⇒ duplicate_transaction (banks only)
 computeAccountingEffect                 → throw ⇒ accounting_failed
 live account re-check (findActiveAccount)→ gone ⇒ account_unavailable
 categorization (evaluatePolicies)
@@ -32,7 +33,7 @@ touch ingestion_connections.last_used_at┘
 
 - **Never routes or authorizes.** `route` is resolved and re-verified by the
   caller from trusted server state.
-- **Never creates a second transaction row; never auto-merges a duplicate.**
+- **Never creates a second transaction row; never auto-merges two recorded ones.**
 - Result: `processed | needs_review | duplicate_transaction | account_unavailable
   | accounting_failed | db_error`.
 
@@ -46,7 +47,22 @@ is better than a wrong transaction.**
    and only when the message speaks *as* that provider: its heading, "your
    Equity account", its signature, or a form only it writes. Naming a provider
    is not enough, and the note a sender typed is removed first. Nobody, or two
-   at once: no owner, nothing recorded.
+   at once: no owner, nothing recorded. From iPhone Shortcut 3.3.0 we also get
+   the sender's name (`sender.ts`). A name we know settles who is speaking, but
+   not that a payment happened: a name can be imitated, so the same evidence is
+   needed: a sender earns exactly what the same name typed as a heading earns.
+   Plain "MTN" and "Airtel" are not used, because airtime comes from them too.
+   If the text opens as somebody else, nobody is certain. We store the
+   provider's key, or `empty` / `not_known`, never the name. Older Shortcuts and Android send
+   the text only, and many bank messages do not name the bank. When no provider
+   is named, what the message prints says "an institution": a core-banking
+   reference (`FT` + year + day...; `FTCM...` is Bank of Kigali's eBank), your
+   own partly hidden account number, or several of reference, balance, charge,
+   time and hidden number together. The owner is then `bank_sms` with no
+   institution and `unsigned`. No bank has a template of its own. Money in must
+   also show a balance, because a stranger can type the rest. The Android copy
+   (`ProviderMatchers.kt`) must follow every change; `provider-cases.json`
+   checks both.
 2. **Exact MTN wordings** (`ingest-momo/parser.ts`), unchanged, always first.
 3. **Field reader** (`fields.ts`) for every other wording. It looks for the
    amount, fee, balance, direction, date, reference and other party by their
@@ -54,13 +70,63 @@ is better than a wrong transaction.**
    pending payments and reversals; two different amounts; a fee it cannot
    place; a balance that contradicts the amount. Money in needs two details a
    stranger would not have (reference, balance, own account); money out needs
-   the reference or the balance. Words for both directions, or any sign that
-   something went wrong, also stop it.
+   the reference, the balance or the own account. Words for both directions, any
+   sign that something went wrong, anything set up or planned (`ARRANGED`), and
+   a date later than the message itself also stop it. `accountsShown` puts each
+   account number on its side of the payment, or on neither.
+   In a Kinyarwanda bank message every verb must be one we know
+   (`KNOWN_VERB`): "planned" and "returned" are said inside the verb, in more
+   forms than a list of bad words can hold. `unseen-bank-cases.json` holds
+   390 invented bank messages written without sight of the reader: none may be
+   recorded falsely or put on the wrong account.
 4. **Which wallet** (`wallet.ts`). The connected wallet if it is of that
    provider, else the same person's only wallet of that provider in the same
-   Space. Banks are also told apart by the wallet's name and account number.
-   None, or several: not recorded. MTN messages that reach a bank wallet are no
-   longer recorded in it.
+   Space. None, or several: not recorded. MTN messages that reach a bank wallet
+   are no longer recorded in it. Only a franc wallet takes a bank message. A
+   wallet with no recorded owner counts as the only member's, in a Space with
+   one member. Between bank wallets only evidence decides, in this order:
+   - the account number, as the owner entered it or as that wallet's earlier
+     messages showed it. A number that differs from a learned one is asked about;
+   - the running balance: the balance in the message, before the payment and its
+     charges, is what the wallet already held (to the franc). It starts from the
+     balance typed when the wallet was added, or from one answered question, and
+     a payment we never saw breaks it, so the next one is asked about;
+   - the bank's name, when the person has one wallet at that bank.
+   An account shown on the other side of the payment is never the source. A bank
+   that does not say which one it is, with none of this, is always asked about,
+   even with one bank wallet. An answer teaches the wallet its number and balance
+   (`wallet-lookup.ts` reads the last 40 entries; nothing extra is stored).
+
+A transfer between two own accounts gives two messages with one reference. Money
+in from a bank keeps its id with `:IN` added, so neither is dropped as a repeat.
+
+One payment can also give several messages: Bank of Kigali sends a receipt from
+its app (`FTCM...`) and alerts from its core system (`FT...`). The same
+reference is an exact repeat. With different references `same-movement.ts` looks
+at bank transactions of the same wallet, amount and direction within 15 minutes,
+or on the same day when one of the two gives no time. The same balance after the
+payment means one payment: a second one would have left less. When one of them
+gives no balance, two references from two systems within 15 minutes also mean one
+payment. Two references from the same system are always two payments. Without
+references both are kept, marked `possible_duplicate`; only the website shows
+that mark today, not the phone.
+
+This applies to every bank. It assumes both messages print the same balance: if a
+bank's receipt and alert disagree on it, the payment is recorded twice. Messages
+of one phone are read in the order they arrived (`earlierOnesDone`), so two that
+arrive together still see each other.
+
+### Receipts printed as fields (`receipt.ts`)
+
+Internet and mobile banking receipts have no verb. "Credited account" and
+"Debited account" are both there, as names of fields, so the direction comes from
+them: a debited account with a "Transaction Charge" line is money out, a debited
+phone number is money in, anything else is not read. The status must say it was
+completed, and the amount must stand in its own field in francs. The field names
+come from a public app that reads these messages, not from real messages seen by
+us (`tests/bk-cases.json` is invented). Not read on purpose: dollar payments,
+eKash received without a currency (the alert for the same money is read), and
+card alerts, whose balance is the card's and not the account's.
 
 ### What happens with each message (`triage.ts`)
 
@@ -91,7 +157,9 @@ message out of `needs_review`, so it is never read again. Unanswered questions
 disappear after 14 days.
 
 An Airtel or bank message with no matching wallet is refused by `/capture`
-(`422`) before anything is stored. Such transactions carry `source`
+(`422 NO_MATCHING_WALLET`) before anything is stored, and the app offers to add
+the wallet. A code, an offer or a reminder is answered `200 ignored`
+(`NOT_A_TRANSACTION` in the audit), so the phone does not report an error. Such transactions carry `source`
 `airtel_money` or `bank_sms`; what the field reader read carries
 `parser_version = adaptive-reader-v1`.
 

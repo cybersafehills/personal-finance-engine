@@ -4,7 +4,7 @@ import { evaluatePolicies } from "./policy-engine.ts";
 import { readFinancialMessage } from "../_shared/message-reader/read.ts";
 import {
   ADAPTIVE_READER_VERSION,
-  ownAccountDigits,
+  cluesOf,
 } from "../_shared/message-reader/fields.ts";
 import { identifyOwner } from "../_shared/message-reader/identity.ts";
 import { findWalletFor } from "../_shared/message-reader/wallet-lookup.ts";
@@ -529,15 +529,21 @@ const handle = withBodyDrained(async (req: Request) => {
 
     const messageOwner = identifyOwner(rawMessage) ??
       { provider: "mtn_momo" as const, institution: null };
+    const firstReading = messageOwner.provider === "bank_sms"
+      ? readFinancialMessage(rawMessage, deviceReceivedAt)
+      : null;
     const wallet = await findWalletFor(
       supabase,
       connection.account_id,
       messageOwner,
-      ownAccountDigits(rawMessage),
+      cluesOf(rawMessage, firstReading?.ok ? firstReading.parsed : null),
     );
     if (
       !wallet.ok && messageOwner.provider !== "mtn_momo" &&
-      wallet.reason !== "SEVERAL_MATCHING_WALLETS"
+      wallet.reason !== "SEVERAL_MATCHING_WALLETS" &&
+      // Known only by how it is written: money out is kept, to be asked about.
+      !(messageOwner.unsigned && firstReading?.ok &&
+        firstReading.parsed.direction === "out")
     ) {
       return jsonResponse(
         { ok: false, error: wallet.reason.toLowerCase() },
@@ -808,7 +814,7 @@ const handle = withBodyDrained(async (req: Request) => {
 
       const question = !reading.ok
         ? questionFor(rawMessage, reading, deviceReceivedAt)
-        : code === "SEVERAL_MATCHING_WALLETS"
+        : code === "SEVERAL_MATCHING_WALLETS" || reading.owner.unsigned
         ? whichWallet(reading)
         : null;
       if (question) await openQuestion(supabase, momoMessageId, question);

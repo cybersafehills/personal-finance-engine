@@ -19,6 +19,10 @@ describe("iPhone console", () => {
     data.delivery.captureAt = "2026-12-02T11:30:00Z";
     expect(iosConsoleModel(data, false)).toMatchObject({ status: "Receiving", detail: "Last message 30 minutes ago." });
   });
+  it("says when a message came from a bank that has no wallet", () => {
+    const delivery = { testAt: null, captureAt: null, rejection: { created_at: "2026-12-02T11:00:00Z", reason_code: "NO_MATCHING_WALLET" } };
+    expect(iosConsoleModel({ device: active(null), finished: true, now: NOW, delivery }, false)).toMatchObject({ status: "Needs attention", detail: expect.stringContaining("you haven't added") });
+  });
   it("checks first, and says so when it cannot", () => {
     expect(iosConsoleModel(null, false).status).toBe("Checking…");
     expect(iosConsoleModel(null, true)).toMatchObject({ tone: "attention", status: "Can’t check" });

@@ -11,7 +11,6 @@ import { balanceText, parseBalanceInput } from "@/features/wallets/display";
 import { recordBalance } from "@/features/wallets/record";
 import { missingKinds, useWalletSetupData } from "@/features/wallets/setup-data";
 import { WalletSetup } from "@/features/wallets/WalletSetup";
-import { plansVisible } from "@/features/plan/visibility";
 import { getMessages, useMessages } from "@/i18n/messages";
 import { amountReading, amountRefusal } from "@/lib/amount-input";
 import { radii, space } from "@/theme/tokens";
@@ -99,7 +98,7 @@ export default function SetBalance() {
           skipLabel={firstRun ? w.skip : w.notNow}
           onDone={done}
           onSkip={done}
-          onSeePlans={plansVisible() ? () => router.push("/plan-billing") : undefined}
+          onSeePlans={() => router.push("/plan-billing")}
         />
       ) : failed ? (
         <Card style={{ gap: space[2] }}>
