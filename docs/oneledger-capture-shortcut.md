@@ -211,7 +211,8 @@ server that does not know about it yet, and 3.2.2 keeps working with one that do
   macOS 27, Apple's own parser reads the built step and gives the name as text;
   with no sender, or input that is not a message, it gives empty text.
 - The server matches the name against the providers it knows (`sender.ts`) and
-  keeps only the result (`sender_provider: "equity"`). The name itself, which can
+  keeps only the result (`sender_provider`: a key such as `equity`, `empty` when
+  the phone sent none, `not_known` when the name is not one we know). The name itself, which can
   be a friend's, is not stored. It does leave the phone: the privacy text must
   say so before this is published.
 - **Not proven on an iPhone:** that a message handed over by the automation

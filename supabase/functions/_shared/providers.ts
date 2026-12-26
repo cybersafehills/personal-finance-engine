@@ -70,7 +70,6 @@ function looksLikeMtnMomo(
   if (sender) {
     // Another provider sent it, or its text contradicts who sent it.
     if (sender.provider !== "mtn_momo") return false;
-    if (owner && reportsMoneyMoving(message)) return true;
   }
   return MTN_MARKERS.some((r) => r.test(message)) ||
     MTN_VERBS.some((r) => r.test(message));

@@ -28,9 +28,10 @@ const COMPACT: Readonly<Record<string, string>> = {
   ab_bank: "abbank",
   umwalimu: "umwalimu(?:sacco)?",
 };
+/** Not plain "MTN" or "Airtel": they also sell airtime under those names. */
 const WALLETS: Readonly<Record<string, string>> = {
-  mtn_momo: "mtn(?:momo|mobilemoney)?|m-?money|mobilemoney|momo",
-  airtel_money: "airtel(?:money)?",
+  mtn_momo: "(?:mtn)?(?:momo|mobilemoney)|m-?money",
+  airtel_money: "airtelmoney",
 };
 
 /** The provider a sender's name belongs to, or null: a person, or not known. */
@@ -47,6 +48,20 @@ export function senderKey(sender: unknown): SenderKey | null {
     if (is(COMPACT[key] ?? key)) return key;
   }
   return null;
+}
+
+/**
+ * What is stored about the sender: the provider's key, or why there is none, so
+ * a missing bank can be explained without keeping anybody's name. Null: an
+ * older Shortcut or Android, which send no sender at all.
+ */
+export function senderNote(
+  metadata: Record<string, unknown>,
+): SenderKey | "empty" | "not_known" | null {
+  if (!("sender" in metadata)) return null;
+  const { sender } = metadata;
+  if (typeof sender !== "string" || !sender.trim()) return "empty";
+  return senderKey(sender) ?? "not_known";
 }
 
 /** A stored key back into an owner. Anything unexpected is no sender at all. */

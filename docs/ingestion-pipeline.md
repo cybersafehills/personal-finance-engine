@@ -49,8 +49,10 @@ is better than a wrong transaction.**
    at once: no owner, nothing recorded. From iPhone Shortcut 3.3.0 we also get
    the sender's name (`sender.ts`). A name we know settles who is speaking, but
    not that a payment happened: a name can be imitated, so the same evidence is
-   needed. If the text opens as somebody else, nobody is certain. Only the
-   provider's key is stored, never the name. Older Shortcuts and Android send
+   needed: a sender earns exactly what the same name typed as a heading earns.
+   Plain "MTN" and "Airtel" are not used, because airtime comes from them too.
+   If the text opens as somebody else, nobody is certain. We store the
+   provider's key, or `empty` / `not_known`, never the name. Older Shortcuts and Android send
    the text only, and many bank messages do not name the bank. When no provider
    is named, what the message prints says "an institution": a core-banking
    reference (`FT` + year + day...; `FTCM...` is Bank of Kigali's eBank), your

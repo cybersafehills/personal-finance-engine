@@ -1,6 +1,7 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1";
 import { BANKS } from "../message-reader/identity.ts";
 import { ownerOfSender, senderKey } from "../message-reader/sender.ts";
+import { detectProvider } from "../providers.ts";
 import { readFinancialMessage } from "../message-reader/read.ts";
 
 const AT = "2026-12-20T15:00:00+02:00";
@@ -22,6 +23,9 @@ Deno.test("sender: names as phones show them", () => {
     ["Jean Test", null],
     ["+250788000000", null],
     ["", null],
+    // Also the names airtime and offers come from.
+    ["MTN", null],
+    ["Airtel", null],
   ];
   for (const [name, key] of cases) assertEquals(senderKey(name), key, name);
   for (const [key] of BANKS) assertEquals(ownerOfSender(key)?.institution, key);
@@ -39,6 +43,36 @@ Deno.test("sender: a bank's 'you have received' is not MTN's", () => {
   );
   assertEquals(r.ok && r.source, "bank_sms");
   assertEquals(r.ok && r.parsed.amount_rwf, 9000);
+});
+
+Deno.test("sender: earns no more than the same name typed as a heading", async () => {
+  const load = async (name: string) =>
+    JSON.parse(
+      await Deno.readTextFile(new URL(`./${name}.json`, import.meta.url)),
+    );
+  const messages: string[] = (await load("unseen-bank-cases")).cases
+    .map((c: { message: string }) => c.message);
+  const recorded = (message: string, sender: string | null) => {
+    const owner = ownerOfSender(sender);
+    if (!detectProvider(message, owner)) return false;
+    const r = readFinancialMessage(message, AT, undefined, owner);
+    return r.ok && r.parsed.status === "success";
+  };
+  for (
+    const [key, heading] of [
+      ["mtn_momo", "MTN MoMo: "],
+      ["airtel_money", "Airtel Money: "],
+      ["equity", "Equity Bank: "],
+    ]
+  ) {
+    for (const message of messages) {
+      if (!recorded(message, key)) continue;
+      assert(
+        recorded(message, null) || recorded(heading + message, null),
+        `${key}: ${message}`,
+      );
+    }
+  }
 });
 
 Deno.test("sender: a text that opens as another provider is not believed", () => {

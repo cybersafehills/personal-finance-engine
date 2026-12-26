@@ -28,11 +28,7 @@ import {
   identifyOwner,
   type MessageOwner,
 } from "../_shared/message-reader/identity.ts";
-import {
-  ownerOfSender,
-  type SenderKey,
-  senderKey,
-} from "../_shared/message-reader/sender.ts";
+import { ownerOfSender, senderNote } from "../_shared/message-reader/sender.ts";
 import { cluesOf, type WalletClues } from "../_shared/message-reader/fields.ts";
 import type { WalletChoice } from "../_shared/message-reader/wallet.ts";
 import type { ReadResult } from "../_shared/message-reader/read.ts";
@@ -301,8 +297,8 @@ export type CaptureDeps = {
     receivedAt: string;
     providerKey: string;
     clientVersion: string;
-    /** The provider the sender's name belongs to. Never the name itself. */
-    senderProvider: SenderKey | null;
+    /** The sender's provider, or why it is not known. Never the name itself. */
+    senderProvider: string | null;
   }) => Promise<CaptureRecordResult>;
   /** The person's wallet for an Airtel or bank message (message-reader/wallet.ts). */
   chooseWallet: (
@@ -364,7 +360,7 @@ export async function handleCapture(
   await deps.touchCredential(route.deviceCredentialId);
 
   // Matched once and dropped: it can be a friend's name or number.
-  const senderProvider = senderKey(envelope.value.metadata.sender);
+  const senderProvider = senderNote(envelope.value.metadata);
   const sender = ownerOfSender(senderProvider);
   const signed = sender ? identifyOwner(message, sender) : null;
 

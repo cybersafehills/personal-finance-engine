@@ -591,7 +591,10 @@ Deno.test("handleCapture: a person's name or number is never kept", async () => 
     const { deps, inserts } = captureDeps();
     const res = await capture(MTN_SMS, sender, deps);
     assertEquals(res.status, 202);
-    assertEquals(inserts[0].senderProvider, null);
+    assertEquals(
+      inserts[0].senderProvider,
+      typeof sender === "string" && sender ? "not_known" : "empty",
+    );
     if (typeof sender === "string" && sender) {
       assert(!JSON.stringify(inserts).includes(sender));
     }
