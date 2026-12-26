@@ -257,7 +257,8 @@ describe a screen people do not get.
 
 The privacy policy already covers both versions ("newer versions of the
 Shortcut"). It goes live with the next website release, which must come before
-the link. The server live before this one ignores the sender and stores nothing.
+the link. On `origin/main` the capture code never reads or stores the sender; what is
+deployed was not checked, so deploy the server first all the same.
 At publishing, also update the App Review notes and the web wizard's steps.
 
 Order: deploy the server, try 3.3.0 on an iPhone by AirDrop with a real bank

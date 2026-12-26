@@ -409,7 +409,7 @@ const en = {
       },
       sender: {
         problem: "Shortcuts shows “Configure Sender”",
-        fix: "Keep the row that says Message contains RWF. On the Sender row, tap the minus, then Delete. Don't choose a sender: messages from your other banks and wallets would be missed.",
+        fix: "If you also see a row that says Message contains RWF, remove the Sender row: tap the minus, then Delete. If Sender is the only row, tap the word Sender and change it to Message, contains RWF. Don't choose a sender, or messages from your other banks and wallets are missed.",
       },
       confirm: {
         problem: "It asks me to confirm every time",
@@ -1088,7 +1088,7 @@ const fr: typeof en = {
       },
       sender: {
         problem: "Raccourcis affiche «\u00a0Configurer l’expéditeur\u00a0»",
-        fix: "Gardez la ligne Message contient RWF. Sur la ligne Expéditeur, touchez le moins, puis Supprimer. Ne choisissez pas d’expéditeur\u00a0: les messages de vos autres banques et portefeuilles seraient manqués.",
+        fix: "Si vous voyez aussi une ligne Message contient RWF, retirez la ligne Expéditeur\u00a0: touchez le moins, puis Supprimer. Si Expéditeur est la seule ligne, touchez ce mot et remplacez-le par Message contient RWF. Ne choisissez pas d’expéditeur, sinon les messages de vos autres banques et portefeuilles seront manqués.",
       },
       confirm: {
         problem: "On me demande de confirmer à chaque fois",
