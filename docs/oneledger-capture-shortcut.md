@@ -158,7 +158,7 @@ RWF) and the 3.2.2 changes. The mobile app uses it by default (see
 `oneledger-mobile/src/lib/config.ts`); the web wizard still points at the
 older 3.1.0 link and its hand-made steps. Older iPhones (before iOS 27) get the
 hand-made steps in the app too. The automation arrives **switched off** and
-Apple offers no way to preset that (the on/off state is kept in the phone's
+Apple offers no way to preset that (see "Sender release"; the on/off state is kept in the phone's
 own database, not in the shortcut file, and Dial It's also arrives off).
 
 **iPhone result (30 Nov 2026, 3.2.0 by AirDrop):** the trigger arrived as
@@ -216,6 +216,34 @@ server that does not know about it yet, and 3.2.2 keeps working with one that do
   say so before this is published.
 - **Not proven on an iPhone:** that a message handed over by the automation
   carries its sender, and how a bank's name arrives.
+
+#### Turning tracking on while adding it
+
+Tested by adding signed files on the iOS 27.2 and 26.5 simulators, 26 Dec 2026:
+
+| In the file | iOS 27.2 | iOS 26.5 |
+| --- | --- | --- |
+| Nothing (3.2.2) | Automation arrives off | Automation is dropped |
+| `__enabled__` = true in the automation | Kept but ignored: off | Automation is dropped |
+| Setup question on the switch, preset to on | Shown on, **really off** | Not tried |
+| Setup question on the switch, no preset (3.3.0) | One tap on the Add screen: on | Question ignored, all 52 steps added, no automation |
+
+So it cannot arrive switched on. 3.3.0 puts the switch on the Add screen, under
+"Turn on this switch to record your transactions automatically". **Skip Setup**,
+or leaving it alone, adds the shortcut with tracking off, so the app's third
+step stays needed as a check. Never add `DefaultValue`: it shows a switch that
+is on while nothing is recorded. The text is English only. Not checked: whether
+the question survives **Copy iCloud Link**, and a real iPhone.
+
+On iOS 26 and older the automation is still made by hand.
+
+**"Configure Sender".** In the editor, **Add Filter** sits just above the
+Automation switch. Tapping it adds an empty "Sender is Sender" row; the switch
+can still look green while iOS says the row must be filled in to enable the
+automation. To fix it: tap the minus, then **Delete**.
+
+When 3.3.0 is published, change the app's three steps and the acted-out
+walkthrough to match the new Add screen.
 
 Order: deploy the server, try 3.3.0 on an iPhone by AirDrop with a real bank
 message, check that `sender_provider` is filled in, then publish and change the links.

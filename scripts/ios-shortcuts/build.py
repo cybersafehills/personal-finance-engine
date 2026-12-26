@@ -46,8 +46,8 @@ def message_trigger():
     building it. Apple's definition (WorkflowKit, WFMessageTrigger): subject
     "Message", operator 1 ("contains"), value under "Text". The first row must
     not be left as Apple's default empty "Sender" row, which blocks the
-    automation with "Configure Sender". No on/off value is written: whether it
-    starts switched off is Apple's choice on import.
+    automation with "Configure Sender". It always arrives switched off: iOS 27.2 keeps an
+    "__enabled__" value written here but ignores it. See setup_question().
     """
     return {
         'WFTriggerIdentifier': 'WFMessageTrigger',
@@ -63,6 +63,16 @@ def message_trigger():
             'WFSerializationType': 'WFContentPredicateTableTemplate',
         }},
     }
+
+def setup_question():
+    """Puts the automation's own switch on the "Add Shortcut" screen (iOS 27).
+
+    One tap there turns tracking on, so nobody has to find it afterwards.
+    Never add a DefaultValue: iOS 27.2 then shows the switch as already on, but
+    leaves the automation off unless the person moves it.
+    """
+    return {'Category':'Trigger','TriggerUUID':uid('message-trigger'),'ParameterKey':'__enabled__',
+            'Text':'Turn on this switch to record your transactions automatically'}
 
 def sender_action():
     """The name at the top of the thread ("EQUITYBANK"), as text.
@@ -149,6 +159,7 @@ def unified():
     actions.append(action('nothing','no-output'))
     result = workflow('OneLedger Capture', actions, 0x067A4DFF)
     result['WFWorkflowTriggers'] = [message_trigger()]
+    result['WFWorkflowImportQuestions'] = [setup_question()]
     for a in actions:
         params = a['WFWorkflowActionParameters']
         if 'WFJSONValues' in params:

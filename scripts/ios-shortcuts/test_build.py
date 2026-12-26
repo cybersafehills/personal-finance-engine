@@ -129,6 +129,13 @@ class BuiltInAutomationTest(unittest.TestCase):
         self.assertEqual([{'Operator': 1, 'Property': 'Message', 'Removable': False, 'Values': {'Text': 'RWF'}}], rows)
         self.assertNotIn('__enabled__', parameters)
 
+    def test_the_add_screen_offers_the_switch_and_never_claims_it_is_on(self):
+        result = unified()
+        question, = result['WFWorkflowImportQuestions']
+        self.assertEqual(('Trigger', '__enabled__'), (question['Category'], question['ParameterKey']))
+        self.assertEqual(result['WFWorkflowTriggers'][0]['WFTriggerUUID'], question['TriggerUUID'])
+        self.assertNotIn('DefaultValue', question)
+
     def test_release_version_is_sent_everywhere(self):
         text = str(unified())
         self.assertIn(RELEASE, text)

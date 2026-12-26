@@ -30,7 +30,18 @@
 	<key>WFWorkflowHasShortcutInputVariables</key>
 	<true/>
 	<key>WFWorkflowImportQuestions</key>
-	<array/>
+	<array>
+		<dict>
+			<key>Category</key>
+			<string>Trigger</string>
+			<key>TriggerUUID</key>
+			<string>D9DAAA30-AFBA-59C3-825E-B5BE474CA7C2</string>
+			<key>ParameterKey</key>
+			<string>__enabled__</string>
+			<key>Text</key>
+			<string>Turn on this switch to record your transactions automatically</string>
+		</dict>
+	</array>
 	<key>WFWorkflowTypes</key>
 	<array/>
 	<key>WFQuickActionSurfaces</key>
