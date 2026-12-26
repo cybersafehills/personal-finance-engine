@@ -24,6 +24,7 @@ register D1 is closed.**
 | Photos | Yes (profile photo) | No | Optional | App functionality |
 | App interactions | Yes | No | Optional | App functionality, Analytics |
 | Device or other IDs | Yes | No | Optional | App functionality |
+| Crash logs (only once a build has `EXPO_PUBLIC_SENTRY_DSN`) | Yes | No | Required | App functionality |
 | Personal info > Other info (gender) | Yes | No | Optional | App functionality, Personalization |
 
 The gender row is for the first Android build that asks the question (build 4

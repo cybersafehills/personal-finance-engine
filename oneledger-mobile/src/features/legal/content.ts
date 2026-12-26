@@ -76,7 +76,12 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Usage sharing (optional):",
-          "text": " if you agree during setup or in Settings, we record when you open the app, when you create and confirm your account, which setup and plan screens you see, finish, skip or close, which version of a screen you were shown, and which plan options you choose. This is linked to your account. It does not include your transactions, balances, messages or contacts."
+          "text": " if you agree during setup or in Settings, we record when you open the app, when you create and confirm your account, which setup and plan screens you see, finish, skip or close, which version of a screen you were shown, and which plan options you choose. We also record that you added your first transaction, and that you started a trial or subscription and to which plan. This is linked to your account. It does not include the details of any transaction, or your balances, messages or contacts."
+        },
+        {
+          "kind": "bullet",
+          "term": "Error reports:",
+          "text": " when the website, the apps or our servers hit an error, we may receive a report with the type of error, where in our code it happened, the app or browser version and the type of phone. It does not include the error’s message, the address of the page, your name or account, or any of your records. Sending it uses your internet connection, so the provider’s servers see your IP address; we ask them not to store it."
         },
         {
           "kind": "bullet",
@@ -134,7 +139,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "",
-          "text": "If you agree to usage sharing, to learn how people use setup and come back to the app, and to improve it."
+          "text": "If you agree to usage sharing, to learn how people use setup, start keeping records, choose a plan and come back to the app, and to improve it."
         },
         {
           "kind": "bullet",
@@ -222,7 +227,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Service providers",
-          "text": " who process data for us: Supabase (database, sign-in and files), Vercel (web hosting), Resend (email), Pindo (text messages in Rwanda: your number and the code), and Expo, Apple and Google (alerts)."
+          "text": " who process data for us: Supabase (database, sign-in and files), Vercel (web hosting), Resend (email), Pindo (text messages in Rwanda: your number and the code), Sentry (error reports), and Expo, Apple and Google (alerts)."
         },
         {
           "kind": "bullet",

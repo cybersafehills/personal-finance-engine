@@ -3,7 +3,7 @@ import { connectFakeStore } from "@/test/fake-store";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { act } from "react";
 import { router } from "expo-router";
-import { Alert, Keyboard, Platform, StyleSheet } from "react-native";
+import { Alert, Keyboard, Linking, Platform, StyleSheet } from "react-native";
 
 import Setup from "@/app/setup";
 import SignUp from "@/app/sign-up";
@@ -137,6 +137,15 @@ const fromCamp = async () => { await press("Continue"); await header(TRACKING.jo
 /** The last page of setup. */
 const skipWallets = async () => { await header("Add your wallets"); await press("Skip for now"); };
 const offered = () => ({ userId: "u1", answers: { intent: "household" }, selection: { plan: "vip", interval: "monthly" }, source: "recommended", paywallSeen: false, acquisition: {}, analyticsConsent: false });
+
+it.each([["en", en], ["fr", fr]] as const)("opens the Terms of Use from the journey's account step (%s)", async (locale, messages) => {
+  const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  setLocale(locale);
+  await render(<SignUp />);
+  await fireEvent.press(screen.getByText(messages.common.termsOfUse));
+  expect(openURL).toHaveBeenCalledWith(expect.stringMatching(/\/legal\/terms$/));
+  openURL.mockRestore();
+});
 
 test("creates the account and asks for the code", async () => {
   await render(<SignUp />);

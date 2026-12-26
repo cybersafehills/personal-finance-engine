@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Device pairing v2 cleanup tick (ADR 0008, docs/device-pairing.md).
 //
@@ -23,10 +24,12 @@ export async function POST(request: NextRequest) {
     const { data, error } = await db.rpc("expire_stale_pairing_sessions");
     if (error) {
       console.error("expire-pairing-sessions: rpc failed", error.message);
+      await reportServerError(new Error("sweep failed"), { where: "cron:expire-pairing-sessions" });
       return NextResponse.json({ error: "sweep failed" }, { status: 500 });
     }
     return NextResponse.json({ expired: data ?? 0 });
   } catch (err) {
+    await reportServerError(err, { where: "cron:expire-pairing-sessions" });
     console.error("expire-pairing-sessions: tick failed", err);
     return NextResponse.json({ error: "sweep failed" }, { status: 500 });
   }

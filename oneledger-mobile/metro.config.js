@@ -1,4 +1,8 @@
-const { getDefaultConfig } = require('expo/metro-config');
+// Only a build that uploads source maps needs Sentry's version, which marks each bundle for matching.
+const uploadsMaps = process.env.SENTRY_ORG && process.env.SENTRY_PROJECT_MOBILE && process.env.SENTRY_AUTH_TOKEN;
+const getDefaultConfig = uploadsMaps
+  ? require('@sentry/react-native/metro').getSentryExpoConfig
+  : require('expo/metro-config').getDefaultConfig;
 const path = require('path');
 const config = getDefaultConfig(__dirname);
 // This repository has separate lockfiles rather than npm workspaces. Expose

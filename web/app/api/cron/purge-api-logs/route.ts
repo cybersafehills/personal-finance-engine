@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Retention purge for the developer API request log (Integrations Phase 4).
 // Drops api_request_log rows older than the window and prunes stale
@@ -26,6 +27,7 @@ export async function POST(request: NextRequest) {
     .lt("created_at", logCutoff);
   if (logErr) {
     console.error("purge-api-logs: log delete failed", logErr.message);
+    await reportServerError(new Error("purge failed"), { where: "cron:purge-api-logs" });
     return NextResponse.json({ error: "purge failed" }, { status: 500 });
   }
 

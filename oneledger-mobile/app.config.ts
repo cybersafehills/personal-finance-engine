@@ -16,7 +16,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     (existsSync("./google-services.json") ? "./google-services.json" : undefined);
 
   const systemActions = process.env.ONELEDGER_IOS_ACTIONS === "1";
-  const plugins = (config.plugins ?? []).map(plugin =>
+  // Uploads source maps so error reports are readable; the build is unchanged without all three.
+  const { SENTRY_ORG, SENTRY_PROJECT_MOBILE, SENTRY_AUTH_TOKEN } = process.env;
+  const sentry: NonNullable<ExpoConfig["plugins"]> = SENTRY_ORG && SENTRY_PROJECT_MOBILE && SENTRY_AUTH_TOKEN
+    ? [["@sentry/react-native/expo", { organization: SENTRY_ORG, project: SENTRY_PROJECT_MOBILE }]]
+    : [];
+  const plugins = [...(config.plugins ?? []), ...sentry].map(plugin =>
     systemActions && plugin === "./plugins/with-native-actions.cjs"
       ? [plugin, { iosAppIntents: true, iosWidgets: true }] as [string, Record<string, boolean>]
       : plugin
@@ -24,8 +29,20 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const eas = config.extra?.eas;
   // Loaded only when used: the plain build does not need it.
   const budget = systemActions ? require("./plugins/ios-budget-widget.cjs") : null;
+  // Declared only in a build that sends error reports (src/features/recovery/report-error.ts).
+  const manifests = config.ios?.privacyManifests;
+  const crashData = {
+    NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeCrashData",
+    NSPrivacyCollectedDataTypeLinked: false,
+    NSPrivacyCollectedDataTypeTracking: false,
+    NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+  };
+  const ios = process.env.EXPO_PUBLIC_SENTRY_DSN
+    ? { ...config.ios, privacyManifests: { ...manifests, NSPrivacyCollectedDataTypes: [...(manifests?.NSPrivacyCollectedDataTypes ?? []), crashData] } }
+    : config.ios;
   return {
     ...(config as ExpoConfig),
+    ...(ios ? { ios } : {}),
     plugins,
     ...(systemActions ? {
       // One French InfoPlist file: the permission texts plus the icon menu's titles.

@@ -3,6 +3,7 @@ import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
 import { runExportJob } from "../../../../lib/integrations/export/run";
 import { computeNextRun } from "../../../../lib/integrations/schedule";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Runs export jobs that were left queued (row estimate above the inline
 // limit) and re-claims jobs stuck in `processing` past the lease. Also
@@ -34,6 +35,7 @@ export async function POST(request: NextRequest) {
     .limit(BATCH);
   if (error) {
     console.error("run-export-jobs: candidate query failed", error.message);
+    await reportServerError(new Error("query failed"), { where: "cron:run-export-jobs" });
     return NextResponse.json({ error: "query failed" }, { status: 500 });
   }
 

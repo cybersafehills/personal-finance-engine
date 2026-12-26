@@ -16,6 +16,7 @@
 // (a self-contained audit table). It never touches transactions.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withErrorReports } from "../_shared/error-report.ts";
 import {
   buildBalanceReconciliationRows,
   chunk,
@@ -149,7 +150,7 @@ async function reconcileAccount(
   return { checkpoints: rows.length };
 }
 
-Deno.serve(async (req: Request) => {
+const handle = async (req: Request) => {
   if (!ENABLED) return json({ ok: false, error: "not_found" }, 404);
   if (req.method !== "POST") {
     return json({ ok: false, error: "method_not_allowed" }, 405);
@@ -202,4 +203,6 @@ Deno.serve(async (req: Request) => {
     );
     return json({ ok: false, error: "reconcile_failed" }, 500);
   }
-});
+};
+
+Deno.serve(withErrorReports("reconcile-balances", handle));

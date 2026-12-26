@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { reportClientError } from "../lib/errors/client";
+
 export default function GlobalError({
   error,
   reset,
@@ -14,6 +16,7 @@ export default function GlobalError({
     // internal error detail, stack trace, or infrastructure information is
     // ever exposed in the UI.
     console.error("Unhandled UI error:", error);
+    reportClientError(error, "page", error.digest);
   }, [error]);
 
   return (

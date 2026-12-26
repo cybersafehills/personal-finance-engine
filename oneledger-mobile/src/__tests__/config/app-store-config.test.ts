@@ -155,6 +155,24 @@ describe("privacy manifest", () => {
     }
   });
 
+  it("declares crash data only in a build that sends error reports, and leaves Sentry's native code out", () => {
+    const types = () => (appConfig({ config: app } as unknown as Parameters<typeof appConfig>[0]).ios!.privacyManifests!.NSPrivacyCollectedDataTypes ?? [])
+      .filter((r) => r.NSPrivacyCollectedDataType.endsWith("CrashData"));
+    const before = process.env.EXPO_PUBLIC_SENTRY_DSN;
+    try {
+      delete process.env.EXPO_PUBLIC_SENTRY_DSN;
+      expect(types()).toEqual([]);
+      process.env.EXPO_PUBLIC_SENTRY_DSN = "https://key@example.test/1";
+      expect(types()).toMatchObject([{ NSPrivacyCollectedDataTypeLinked: false, NSPrivacyCollectedDataTypeTracking: false }]);
+    } finally {
+      if (before === undefined) delete process.env.EXPO_PUBLIC_SENTRY_DSN;
+      else process.env.EXPO_PUBLIC_SENTRY_DSN = before;
+    }
+    expect(jest.requireActual("../../../react-native.config.js").dependencies["@sentry/react-native"].platforms).toEqual({ ios: null, android: null });
+    // Expo links Android modules from its own list.
+    expect(read("package.json").expo.autolinking.android.exclude).toContain("@sentry/react-native");
+  });
+
   it("does not claim tracking", () => {
     expect(app.ios.privacyManifests.NSPrivacyTracking).toBeUndefined();
   });

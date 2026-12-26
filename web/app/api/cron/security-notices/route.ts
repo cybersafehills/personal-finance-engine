@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { type ResetNoticeKind, sendTwoStepResetNoticeEmail } from "../../../../lib/emails";
 import { supabaseServer } from "../../../../lib/supabase-server";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Emails customers about two-step resets staff requested, approved or withdrew.
 // The console cannot send mail, so it queues and this tick sends. Scheduled by
@@ -15,6 +16,7 @@ export async function POST(request: NextRequest) {
   const { data, error } = await supabase.rpc("claim_mfa_security_notices", { p_limit: 25 });
   if (error) {
     console.error("security-notices: claim failed", error.message);
+    await reportServerError(new Error("claim failed"), { where: "cron:security-notices" });
     return NextResponse.json({ error: "claim failed" }, { status: 500 });
   }
   let sent = 0;

@@ -53,6 +53,6 @@ build.
 | Type | Why |
 |---|---|
 | Advertising Data | Offers record no views or taps while counting is off. Add it **before** counting is ever switched on |
-| Crash or Performance Data | No crash or diagnostics service is in the app |
+| Crash or Performance Data | No crash or diagnostics service is in builds 4 and 5. A build with `EXPO_PUBLIC_SENTRY_DSN` set needs **Crash Data**: App Functionality, not linked, no tracking (`docs/error-reports.md`) |
 | Location, Health, Browsing, Search History | Not collected |
 | Sensitive Info | Apple's list does not include gender |

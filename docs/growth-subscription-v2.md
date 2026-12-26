@@ -53,7 +53,7 @@ All under `oneledger-mobile/src/features/growth/` unless noted. On unless a buil
   never re-enter the flow and their local answers are never merged); a new account saves it through one server-validated call
   and deletes it on success.
 - **`analytics.ts`**: closed event list and prop allow-list; unknown events/props are dropped; one send per event id; never throws.
-  UI events describe what was shown or chosen only. Purchase, trial and activation events must come from verified server state later.
+  UI events describe what was shown or chosen only. Purchase, trial and activation events come from the database: `first_transaction_recorded`, `trial_started` and `subscription_started` (migration `20270421000100`). They are not in `record_growth_events`, so an app cannot send them.
 - **`src/app/get-started.tsx`**: the question screens, personalised preview, summary with recommendation reason, plan/interval
   change and list price. States plainly that checkout is unavailable and nothing is charged. Reads `?plan=&interval=&utm_*` from
   an app link.

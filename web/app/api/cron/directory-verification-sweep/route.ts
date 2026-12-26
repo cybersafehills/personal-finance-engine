@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Directory verification-freshness sweep (master prompt section 15).
 //
@@ -96,6 +97,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ...summary, audited: hasSignal });
   } catch (err) {
+    await reportServerError(err, { where: "cron:directory-verification-sweep" });
     console.error("directory-verification-sweep: tick failed", err);
     return NextResponse.json({ error: "tick failed" }, { status: 500 });
   }

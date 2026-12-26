@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { recurringPaymentsScope } from "../../../../lib/recurring/gate";
 import { supabaseServer } from "../../../../lib/supabase-server";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Daily tick for recurring payment reminders ("Rent is due tomorrow"). The
 // database decides who is told and never sends the same alert twice
@@ -28,10 +29,12 @@ export async function POST(request: NextRequest) {
     });
     if (error) {
       console.error("recurring-reminders: rpc failed", error.code);
+      await reportServerError(new Error("reminder sweep failed"), { where: "cron:recurring-reminders" });
       return NextResponse.json({ error: "reminder sweep failed" }, { status: 500 });
     }
     return NextResponse.json(data ?? {});
   } catch (err) {
+    await reportServerError(err, { where: "cron:recurring-reminders" });
     console.error("recurring-reminders: tick failed", err instanceof Error ? err.message : "unknown");
     return NextResponse.json({ error: "tick failed" }, { status: 500 });
   }

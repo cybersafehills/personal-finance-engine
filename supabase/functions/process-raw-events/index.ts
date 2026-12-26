@@ -13,6 +13,7 @@
 
 import { ownerOfSender } from "../_shared/message-reader/sender.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withErrorReports } from "../_shared/error-report.ts";
 import { evaluatePolicies } from "../ingest-momo/policy-engine.ts";
 import {
   normalizeInboundMessage,
@@ -526,7 +527,7 @@ async function earlierOnesDone(
   return false;
 }
 
-Deno.serve(async (request: Request) => {
+const handle = async (request: Request) => {
   const auth = authorizeProcessorRequest(
     request,
     (k) => Deno.env.get(k) ?? undefined,
@@ -584,4 +585,6 @@ Deno.serve(async (request: Request) => {
     }));
     return json({ ok: false, error: "internal_error" }, 500);
   }
-});
+};
+
+Deno.serve(withErrorReports("process-raw-events", handle));

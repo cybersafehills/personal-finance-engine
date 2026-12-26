@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { reportServerError } from "../../../../../lib/errors/server";
 import { supabaseCreditPurchaseStore } from "../../../../../lib/credits/purchase-store";
 import { processIremboPayWebhook } from "../../../../../lib/credits/providers/irembo-pay";
 
@@ -18,7 +19,8 @@ export async function POST(request: NextRequest) {
     if (result.status === "not_configured") return NextResponse.json({ ok: false, error: "not_configured" }, { status: 503 });
     if (result.status === "not_granted" && result.reason === "bad_signature") return NextResponse.json({ ok: false, error: "bad_signature" }, { status: 401 });
     return NextResponse.json({ ok: true, status: result.status });
-  } catch {
+  } catch (error) {
+    await reportServerError(error, { where: "billing:irembo-credits" });
     return NextResponse.json({ ok: false, error: "temporary_failure" }, { status: 500 });
   }
 }

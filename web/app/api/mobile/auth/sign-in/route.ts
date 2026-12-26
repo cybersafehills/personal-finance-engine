@@ -5,6 +5,7 @@ import { prelaunchHoldActive } from "../../../../../lib/launch-state";
 import { isSignInHeld } from "../../../../../lib/prelaunch";
 import { passwordSignIn } from "../../../../../lib/auth/password-sign-in";
 import { clientIp } from "../../../../../lib/client-ip";
+import { reportServerError } from "../../../../../lib/errors/server";
 import { allowRequest } from "../../../../../lib/rate-limit-db";
 import { supabaseServer } from "../../../../../lib/supabase-server";
 import {
@@ -125,6 +126,7 @@ export async function POST(request: NextRequest) {
     }, result.lockedOut ? 429 : 401);
   }
   if (!result.session) {
+    await reportServerError(new Error("no session"), { where: "mobile-sign-in" });
     return json(request, {
       ok: false,
       error: "no_session",

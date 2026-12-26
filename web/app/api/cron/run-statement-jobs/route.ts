@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { runStatementJobsTick } from "../../../../lib/statement-generation";
 import { logEvent, withLoggedRun } from "../../../../lib/log";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Finalizes queued statements (status='generating') created by
 // createStatement's async path: fetches, computes, renders the snapshot
@@ -31,7 +32,8 @@ export async function POST(request: NextRequest) {
       });
     }
     return NextResponse.json(summary);
-  } catch {
+  } catch (err) {
+    await reportServerError(err, { where: "cron:run-statement-jobs" });
     return NextResponse.json({ error: "statement jobs tick failed" }, {
       status: 500,
     });

@@ -3,6 +3,10 @@
 **Wording approved by the owner and applied to `release/ios-1.0-rc`, 16 December 2026. Nothing here is
 live, and App Store Connect has not been changed.** It is not legal advice.
 
+**Update, 26 December 2026 (not live):** if the person agrees, our database also records that they added
+their first transaction, and that a trial or subscription started and its plan. No amount, name or
+transaction id. The policy text was changed to say so.
+
 #451 turns the new onboarding on in App Store builds. It includes a tick box, off by default: "Help
 improve onboarding by sharing product usage".
 

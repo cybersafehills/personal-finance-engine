@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
+import { reportServerError } from "../../../../lib/errors/server";
 
 // Operator/scheduler entry point for the balance-reconciliation sweep
 // (Integrations Phase 3, P3-PR2). The actual work - running the canonical
@@ -27,6 +28,7 @@ export async function POST(request: NextRequest) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) {
     console.error("run-balance-reconciliation: Supabase env not configured");
+    await reportServerError(new Error("not configured"), { where: "cron:run-balance-reconciliation" });
     return NextResponse.json({ error: "not configured" }, { status: 500 });
   }
 
@@ -50,6 +52,7 @@ export async function POST(request: NextRequest) {
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) {
       console.error("run-balance-reconciliation: function returned", res.status);
+      await reportServerError(new Error("reconcile function failed"), { where: "cron:run-balance-reconciliation" });
       return NextResponse.json(
         { error: "reconcile function failed", status: res.status, payload },
         { status: 502 },
@@ -57,6 +60,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json(payload);
   } catch (err) {
+    await reportServerError(err, { where: "cron:run-balance-reconciliation" });
     console.error("run-balance-reconciliation: invoke failed", err);
     return NextResponse.json({ error: "invoke failed" }, { status: 500 });
   }

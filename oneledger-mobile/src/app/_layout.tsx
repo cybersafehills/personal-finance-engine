@@ -36,7 +36,9 @@ import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate
 import { AppUpdatePrompt } from "@/features/app-update/AppUpdatePrompt";
 import { AppRecovery, FatalErrors, ScreenRecovery } from "@/features/recovery/Recovery";
 import { installFatalRecovery } from "@/features/recovery/fatal";
+import { startErrorReports } from "@/features/recovery/report-error";
 
+startErrorReports();
 installFatalRecovery();
 
 /** An error in any page shows the recovery page there; one in this layout replaces the whole app with it. */

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withErrorReports } from "../_shared/error-report.ts";
 import { EMAIL_ASSET_ORIGIN } from "../_shared/email-layout.ts";
 import {
   authorizeDrainRequest,
@@ -37,7 +38,7 @@ function json(body: Record<string, unknown>, status = 200): Response {
   });
 }
 
-Deno.serve(async (request: Request) => {
+const handle = async (request: Request) => {
   const getEnv = (key: string) => Deno.env.get(key) ?? undefined;
   const authorization = authorizeDrainRequest(request, getEnv);
   if (authorization === "method_not_allowed") {
@@ -152,4 +153,6 @@ Deno.serve(async (request: Request) => {
   }
 
   return json({ ok: true, ...summary });
-});
+};
+
+Deno.serve(withErrorReports("send-notifications", handle));
