@@ -18,6 +18,12 @@ export type MessageOwner = {
   provider: MessageProvider;
   /** The bank, for bank_sms (a key of BANKS). Null: a bank, but it does not say which. */
   institution: string | null;
+  /**
+   * Read from HOW it is written, not from a name or a bank's own reference: an
+   * institution, most likely a bank. Enough to read it, never enough on its own
+   * to choose a wallet.
+   */
+  unsigned?: true;
 };
 
 /**
@@ -97,10 +103,10 @@ export function withoutSenderNote(message: string): string {
 /** Does the message open with this brand as its heading? The strongest sign. */
 function headedBy(message: string, brand: string): boolean {
   const name =
-    `(?:${brand})(?: (?:rwanda|mobile|app|plc|ltd|css|imf|sacco|international))*`;
+    `(?:${brand})(?: (?:rwanda|mobile|app|plc|ltd|css|imf|sacco|international))*(?: ?\\(rwanda\\))?`;
   return [
     // "Airtel Money: ...", "[BK] ...", "KCB Bank Rwanda. ..."
-    `^\\W*(?:from\\s+)?${name}\\s*(?:[:.|\\]>!-]|(?:debit |credit |txn |transaction |e-?)?alerte?\\b|notification\\b)`,
+    `^\\W*(?:from\\s+)?${name}\\s*(?:[:.|\\]>!-]|(?:debit |credit |txn |transaction |e-?)?alerte?\\b|notification\\b|notice\\b)`,
     // "Dear customer, Equity Bank: ..."
     `^\\W*(?:dear|hello|hi|cher|chere|bonjour|muraho|mukiriya)[^.:!?]{0,40}[,:]\\s*${name}\\s*[:.!-]`,
     // "Airtel Money balance: RWF 500": nobody else reports that balance.
@@ -164,12 +170,65 @@ const OWN_ACCOUNT_MOVED = new RegExp(
   "i",
 );
 
+/**
+ * The general case, for any institution and any wording. A person who writes
+ * about a payment does not also print its reference, the balance it left, the
+ * charge, the minute it happened and a partly hidden number. An institution
+ * prints several of them, whatever words it puts between.
+ */
+const PRINTED_REFERENCE =
+  /\b(?:ref(?:erence|[ée]rence)?|r[ée]f|txn|trans(?:action)?|trx|receipt|re[çc]u|tid|trace|nimero|numero)\b\.?\s*(?:id|no|num(?:ber|[ée]ro)?|ref(?:erence)?|y['’]\w+)?\s*[.:#-]*\s*(?=[A-Z0-9/-]*\d[A-Z0-9/-]*\d)[A-Z0-9][A-Z0-9/-]{5,}/i;
+const PRINTED_BALANCE =
+  /\b(?:balance|bal|solde|avail(?:able)?|asigaye(?:ho)?|hasigaye(?:ho)?|usigaranye|disponible)\b\.?[^\d.;]{0,30}\d/i;
+// "Fee 0" costs a stranger nothing to type.
+const PRINTED_CHARGE =
+  /\b(?:charges?|chgs?|fees?|frais|commission|ikiguzi)\b[^\d.;]{0,20}[1-9]/i;
+const PRINTED_MINUTE =
+  /\b\d{1,4}[-/. ](?:\d{1,2}|[a-zéû]{3,9})[-/. ]\d{2,4}\b.{0,8}?\b\d{1,2}:\d{2}/i;
+const HIDDEN_NUMBER =
+  /(?:\d|\b|(?<=\s))[*xX]{2,}\d{2,}|\b(?:ending|irangira|(?:se )?terminant|finissant)\s+(?:in |with |by |na |par )?\d{3,}/i;
+/** Your own account or card, by its partly hidden number: only its bank says that. */
+const ENDING =
+  "(?:ending|irangira|(?:se )?terminant|finissant)\\s+(?:in |with |by |na |par )?\\d{3,}";
+const HIDDEN =
+  `(?!${PHONE_NUMBER})(?:\\d+-?)?(?:[*xX]{2,}|\\*|\\.{2,3})[ -]?\\d{2,}`;
+const OWN_NUMBER_SHOWN = new RegExp(
+  `(?<!\\p{L})(?:(?:your|votre)\\s+(?:[\\p{L}-]+\\s+){0,2}(?:account|a/?c|acct|card|compte|carte)|konti yawe|ikarita yawe)(?!\\p{L})\\s*(?:no\\.?|number)?\\s*(?:${HIDDEN}|${ENDING})`,
+  "iu",
+);
+/** The wordings providers.ts gives to MTN when no brand is named. */
+const MTN_WORDING =
+  /mobile\s?money|\bTxId:|\bdial\s+\*\d|\b(?:payment of|you have received|a transaction of|transaction with amount)\s+[\d,]+\s+RWF|[\d,]+\s+RWF\s+transferred to\b/i;
+
+/** An account or card shown by its partly hidden number, whoever's it is. */
+const LABELLED_NUMBER = new RegExp(
+  `(?<!\\p{L})(?:account|acct?|a/c|card|compte|carte|konti)(?!\\p{L})(?:\\s+n[°o]?\\.)?[^\\d*xX.;]{0,20}(?:${HIDDEN}|${ENDING})`,
+  "iu",
+);
+
+function writtenByInstitution(message: string): boolean {
+  if (MTN_WORDING.test(message)) return false;
+  const balance = PRINTED_BALANCE.test(message);
+  const others = [PRINTED_CHARGE, PRINTED_MINUTE, HIDDEN_NUMBER]
+    .filter((r) => r.test(message)).length;
+  // Money in, typed by a stranger, is the fraud to fear: it must show a balance.
+  if (INCOMING.test(message) && !balance) return false;
+  if (OWN_NUMBER_SHOWN.test(message)) return true;
+  if (LABELLED_NUMBER.test(message) && (balance || others >= 2)) return true;
+  return PRINTED_REFERENCE.test(message)
+    ? others + (balance ? 1 : 0) >= 2
+    : balance && others >= 2;
+}
+
 function unnamedBank(message: string): MessageOwner | null {
   if (BK_REFERENCE.test(message)) {
     return { provider: "bank_sms", institution: "bank_of_kigali" };
   }
-  return BANK_REFERENCE.test(message) || OWN_ACCOUNT_MOVED.test(message)
-    ? { provider: "bank_sms", institution: null }
+  if (BANK_REFERENCE.test(message) || OWN_ACCOUNT_MOVED.test(message)) {
+    return { provider: "bank_sms", institution: null };
+  }
+  return writtenByInstitution(message)
+    ? { provider: "bank_sms", institution: null, unsigned: true }
     : null;
 }
 
@@ -218,6 +277,12 @@ export function identifyOwner(rawMessage: string): MessageOwner | null {
       second.push({ provider: "bank_sms", institution: key });
     }
   }
+  // The one that is named only stands at the other end ("Sender JANE DOE,
+  // Cogebanque a/c ..."). Who is writing can still show, without a name.
+  // Not when it is MTN or Airtel: those messages are often the wallet's own.
+  if (second.length === 0 && named[0] !== MTN && named[0] !== AIRTEL) {
+    return unnamedBank(message);
+  }
   return second.length === 1 ? second[0] : null;
 }
 
@@ -228,7 +293,7 @@ export function identifyOwner(rawMessage: string): MessageOwner | null {
  */
 const HAS_AMOUNT = /(?:\b(?:RWF|FRW|RF)\s?[:.]?\s?\d|\d\s?(?:RWF|FRW|RF)\b)/i;
 const REPORTS_MOVEMENT =
-  /\b(?:sent|paid|payment|purchased?|bought|received|transferred|transfer|debit|credit|withdrawn|withdrew|withdrawal|deposit|charged|envoy|pay|retir|re[çc]u|transf[ée]r|d[ée]bit|cr[ée]dit|yakiriye|wohereje|wakiriye|wishyuye|wabikuje|wabikije)/i;
+  /\b(?:sent|paid|payment|purchased?|bought|received|transferred|transfer|debit|credit|withdrawn|withdrew|withdrawal|deposit|charged|envoy|pay|retir|re[çc]u|transf[ée]r|d[ée]bit|cr[ée]dit|yakiriye|wohereje|wakiriye|wishyuye|wabikuje|wabikije|spent|executed|recovered|deducted|wdl|moved|retrait|pr[ée]l[èe]vement|virement|chq|cash|interest|inward|money in|paiement|vers[ée]|yashyizwe|washyizwe|ashyizwe|yakuwe|yoherejwe|yabikijwe|havuyeho|hashyizweho|mwakiriye|mwohereje|mwishyuye|mwabikuje|mubikuje|mwabikije|withdr[ae]wn?|yishyuwe)/i;
 const NEVER_KEPT =
   /\b(?:otp|one[- ]time|verification code|code is|do not share|promo|promotion|win|winner|congratulations|jackpot|loan|inguzanyo|overdue|eligible|statement is ready)\b/i;
 

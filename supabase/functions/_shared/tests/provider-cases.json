@@ -168,6 +168,34 @@
     {
       "message": "RWF 5,000 sent to TEST PERSON. Reference: 26001TEST9",
       "provider": null
+    },
+    {
+      "message": "5000.00 RWF has been successfully sent to Test PERSON 0*****1234 . Ref. XE11A111B1E11 on 16/12/2026 at 12:21 CAT. Balance: RWF 641.92 Charges RWF 20.00, SMS alert charge RWF 4.00",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "You have received 5000.00 RWF from TEST&PARTNERS LTD 4********2222 to your Equity account 4********1111. Ref. XFE11CAEDF111 on 22 Dec 2026 at 07:21 CAT",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "ATM withdrawal RWF 40,000 on 21-Dec-2026 14:02. Trace 00418822. Available RWF 12,400",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "You have received RWF 50,000 from TEST PERSON 07*****123. Ref AB12345678 on 19/12/2026 at 10:00",
+      "provider": null
+    },
+    {
+      "message": "RWF 50,000 received. Fee 0. Balance RWF 50,000. Ref 88120044",
+      "provider": null
+    },
+    {
+      "message": "RWF 82,000 credited to a/c ...5947. Sender TEST PERSON, Cogebanque a/c XXXX1806. Bal. RWF 90,310",
+      "provider": "bank_sms"
+    },
+    {
+      "message": "Kuri konti yawe ***6095 hashyizweho 22,000 RWF na TEST PERSON. Asigaye kuri konti ni 24,080 RWF.",
+      "provider": "bank_sms"
     }
   ]
 }

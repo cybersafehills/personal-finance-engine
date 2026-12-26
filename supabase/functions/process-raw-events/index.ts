@@ -75,8 +75,8 @@ type ClaimedRow = {
 
 function buildDeps(): PipelineDeps {
   return {
-    chooseWallet: (boundAccountId, owner, accountDigits) =>
-      findWalletFor(supabase, boundAccountId, owner, accountDigits),
+    chooseWallet: (boundAccountId, owner, clues) =>
+      findWalletFor(supabase, boundAccountId, owner, clues),
     findActiveAccount: async (accountId) => {
       const { data } = await supabase
         .from("accounts")

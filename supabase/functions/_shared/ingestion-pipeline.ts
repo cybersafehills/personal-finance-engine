@@ -25,7 +25,8 @@ import {
 } from "./message-reader/triage.ts";
 import {
   ADAPTIVE_READER_VERSION,
-  ownAccountDigits,
+  cluesOf,
+  type WalletClues,
 } from "./message-reader/fields.ts";
 import type { MessageOwner } from "./message-reader/identity.ts";
 import type { WalletChoice } from "./message-reader/wallet.ts";
@@ -123,7 +124,7 @@ export type PipelineDeps = {
   chooseWallet: (
     boundAccountId: string,
     owner: MessageOwner,
-    accountDigits: string | null,
+    clues: WalletClues,
   ) => Promise<WalletChoice>;
   /** Live re-check of the routed account (never trust a stale route). */
   findActiveAccount: (accountId: string) => Promise<ActiveAccount | null>;
@@ -276,7 +277,7 @@ export async function normalizeInboundMessage(
     choice = await deps.chooseWallet(
       route.accountId,
       owner,
-      ownAccountDigits(input.rawMessage),
+      cluesOf(input.rawMessage, parsed),
     );
   } catch {
     return { status: "db_error" };
@@ -286,7 +287,11 @@ export async function normalizeInboundMessage(
     await deps.markMomoMessage(refs.momoMessageId, "needs_review");
     // Several wallets fit: the person can say which. None fits: we stay silent,
     // or every message of an unconnected provider would raise a question.
-    if (code === "SEVERAL_MATCHING_WALLETS") await ask(whichWallet(reading));
+    // Unless nobody signed it and money left: it was kept to be asked about.
+    if (
+      code === "SEVERAL_MATCHING_WALLETS" ||
+      (owner.unsigned && parsed.direction === "out")
+    ) await ask(whichWallet(reading));
     await bestEffort(
       "finalize_rejected",
       () =>

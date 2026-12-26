@@ -28,7 +28,7 @@ import {
   identifyOwner,
   type MessageOwner,
 } from "../_shared/message-reader/identity.ts";
-import { ownAccountDigits } from "../_shared/message-reader/fields.ts";
+import { cluesOf, type WalletClues } from "../_shared/message-reader/fields.ts";
 import type { WalletChoice } from "../_shared/message-reader/wallet.ts";
 import type { ReadResult } from "../_shared/message-reader/read.ts";
 import { movesNoMoney, questionFor } from "../_shared/message-reader/triage.ts";
@@ -301,7 +301,7 @@ export type CaptureDeps = {
   chooseWallet: (
     route: CaptureRoute,
     owner: MessageOwner,
-    accountDigits: string | null,
+    clues: WalletClues,
   ) => Promise<WalletChoice>;
   recordEvent: (event: PairingEvent) => Promise<void>;
   /**
@@ -398,9 +398,15 @@ export async function handleCapture(
     const choice = await deps.chooseWallet(
       route,
       owner,
-      ownAccountDigits(message),
+      cluesOf(message, null),
     );
-    if (!choice.ok && choice.reason !== "SEVERAL_MATCHING_WALLETS") {
+    // Known only by how it is written, and no bank wallet: it may belong to a
+    // provider we do not know. A payment out is kept so the person can be asked.
+    const asked = owner.unsigned === true &&
+      questionFor(message, UNSIGNED, envelope.value.received_at) !== null;
+    if (
+      !choice.ok && choice.reason !== "SEVERAL_MATCHING_WALLETS" && !asked
+    ) {
       await deps.recordEvent({
         event: "capture_rejected",
         reasonCode: choice.reason,

@@ -1,0 +1,3216 @@
+{
+  "_comment": "Invented bank messages, written without sight of the reader. expect null: must never be recorded. Not every movement is read; none may be read wrong.",
+  "received_at": "2026-12-26T09:00:00Z",
+  "cases": [
+    {
+      "id": "heldout-p01a",
+      "message": "Dear Customer, RWF 150,000 has been debited from your account 4********1234 in favour of MUKESHA ALINE, A/C 1********8807 on 21/12/2026 14:05. Ref: FT26355K7Q2M. Available balance: RWF 412,300.",
+      "expect": {
+        "direction": "out",
+        "amount": 150000,
+        "fee": 0,
+        "balance": 412300,
+        "own_ending": "1234",
+        "other_ending": "8807"
+      }
+    },
+    {
+      "id": "heldout-p01b",
+      "message": "Dear MUKESHA ALINE, your A/C 1********8807 was credited with RWF 150,000 by HABIMANA ERIC (4********1234) on 21/12/2026 14:05. Ref: FT26355K7Q2M. Bal: RWF 163,940",
+      "expect": {
+        "direction": "in",
+        "amount": 150000,
+        "fee": 0,
+        "balance": 163940,
+        "own_ending": "8807",
+        "other_ending": "1234"
+      }
+    },
+    {
+      "id": "heldout-p02a",
+      "message": "Txn alert! DR Frw75000 | A/C XXXX6620 | 19-DEC-26 09:12 | TRF TO GASANA PATRICK XXXX3391 | Chg Frw500 | Bal Frw88420",
+      "expect": {
+        "direction": "out",
+        "amount": 75000,
+        "fee": 500,
+        "balance": 88420,
+        "own_ending": "6620",
+        "other_ending": "3391"
+      }
+    },
+    {
+      "id": "heldout-p02b",
+      "message": "Txn alert! CR Frw75000 | A/C XXXX3391 | 19-DEC-26 09:12 | TRF FROM INGABIRE CLAUDINE XXXX6620 | Bal Frw102775",
+      "expect": {
+        "direction": "in",
+        "amount": 75000,
+        "fee": 0,
+        "balance": 102775,
+        "own_ending": "3391",
+        "other_ending": "6620"
+      }
+    },
+    {
+      "id": "heldout-p03a",
+      "message": "You have moved RWF 200,000.00 from your current account **4471 to your savings account **9026. 2026-12-22 18:40:11. Transaction no. 8830192745. Current account balance RWF 61,250.00.",
+      "expect": {
+        "direction": "out",
+        "amount": 200000,
+        "fee": 0,
+        "balance": 61250,
+        "own_ending": "4471",
+        "other_ending": "9026"
+      }
+    },
+    {
+      "id": "heldout-p03b",
+      "message": "Your savings account **9026 has received RWF 200,000.00 from your current account **4471. 2026-12-22 18:40:11. Transaction no. 8830192745. Savings balance RWF 1,740,000.00.",
+      "expect": {
+        "direction": "in",
+        "amount": 200000,
+        "fee": 0,
+        "balance": 1740000,
+        "own_ending": "9026",
+        "other_ending": "4471"
+      }
+    },
+    {
+      "id": "heldout-p04a",
+      "message": "Equity Bank: Your bank to wallet transfer of RWF 40,000 from account 4********5512 to 07*****318 was successful. Charge RWF 300. Ref 635410982211 on 20-12-2026 at 11:27.",
+      "expect": {
+        "direction": "out",
+        "amount": 40000,
+        "fee": 300,
+        "balance": null,
+        "own_ending": "5512",
+        "other_ending": "318"
+      }
+    },
+    {
+      "id": "heldout-p04b",
+      "message": "You have received 40,000 RWF from EQUITY BANK on your mobile money account 07*****318 at 2026-12-20 11:27:40. Your new balance: 47,150 RWF. External transaction id: 635410982211.",
+      "expect": {
+        "direction": "in",
+        "amount": 40000,
+        "fee": 0,
+        "balance": 47150,
+        "own_ending": "318",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-p05a",
+      "message": "Votre compte XXXX7745 a été débité de 120.000,00 RWF le 23/12/2026. Bénéficiaire : NIYONZIMA CHANTAL, compte XXXX2058. Frais : 1.000,00 RWF. Solde disponible : 305.400,00 RWF. Réf. VIR-2312-00917",
+      "expect": {
+        "direction": "out",
+        "amount": 120000,
+        "fee": 1000,
+        "balance": 305400,
+        "own_ending": "7745",
+        "other_ending": "2058"
+      }
+    },
+    {
+      "id": "heldout-p05b",
+      "message": "Votre compte XXXX2058 a été crédité de 120.000,00 RWF le 23/12/2026. Donneur d'ordre : BIZIMANA OLIVIER, compte XXXX7745. Réf. VIR-2312-00917. Nouveau solde : 131.260,00 RWF",
+      "expect": {
+        "direction": "in",
+        "amount": 120000,
+        "fee": 0,
+        "balance": 131260,
+        "own_ending": "2058",
+        "other_ending": "7745"
+      }
+    },
+    {
+      "id": "heldout-p06a",
+      "message": "Mukiriya mwiza, konti yawe irangira na 4410 yakuweho 35,000 Frw yoherejwe kuri UWASE DIANE, konti irangira na 1973, ku wa 24/12/2026 saa 08:15. Ikiguzi: 200 Frw. Asigayeho: 96,300 Frw. Nimero: TX7K20931.",
+      "expect": {
+        "direction": "out",
+        "amount": 35000,
+        "fee": 200,
+        "balance": 96300,
+        "own_ending": "4410",
+        "other_ending": "1973"
+      }
+    },
+    {
+      "id": "heldout-p06b",
+      "message": "Mukiriya mwiza, konti yawe irangira na 1973 yashyizweho 35,000 Frw avuye kuri NSENGIMANA FAUSTIN, konti irangira na 4410, ku wa 24/12/2026 saa 08:15. Asigayeho: 51,870 Frw. Nimero: TX7K20931.",
+      "expect": {
+        "direction": "in",
+        "amount": 35000,
+        "fee": 0,
+        "balance": 51870,
+        "own_ending": "1973",
+        "other_ending": "4410"
+      }
+    },
+    {
+      "id": "heldout-p07a",
+      "message": "I&M Bank: RTGS payment of RWF 3,500,000 to KIREHE HARDWARE LTD (a/c ending 6604) has been processed from your a/c ending 1187. Value date 22 Dec 2026. RTGS fee RWF 3,000, VAT RWF 540. Our ref: RT/2212/4478.",
+      "expect": {
+        "direction": "out",
+        "amount": 3500000,
+        "fee": 3540,
+        "balance": null,
+        "own_ending": "1187",
+        "other_ending": "6604"
+      }
+    },
+    {
+      "id": "heldout-p07b",
+      "message": "Inward RTGS received. Amount: RWF 3,500,000. By order of: UMUCYO BUILDERS LTD. Credited to a/c ending 6604 on 22 Dec 2026. Remitter ref: RT/2212/4478. Book bal: RWF 9,018,455. Avail bal: RWF 8,918,455.",
+      "expect": {
+        "direction": "in",
+        "amount": 3500000,
+        "fee": 0,
+        "balance": 8918455,
+        "own_ending": "6604",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-p08a",
+      "message": "Transfer sent. RWF 18,500 from your acct ending 3056 to Mutoni Sandrine, acct ending 7214, today at 7:42 PM. Reason: birthday cake. No fee. Conf. code Q9ZT-41BD",
+      "expect": {
+        "direction": "out",
+        "amount": 18500,
+        "fee": 0,
+        "balance": null,
+        "own_ending": "3056",
+        "other_ending": "7214"
+      }
+    },
+    {
+      "id": "heldout-p08b",
+      "message": "Money in: Kamanzi Robert sent you RWF 18,500. It is now in your acct ending 7214. Note: birthday cake. Conf. code Q9ZT-41BD. You have RWF 20,115 available.",
+      "expect": {
+        "direction": "in",
+        "amount": 18500,
+        "fee": 0,
+        "balance": 20115,
+        "own_ending": "7214",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-p09a",
+      "message": "You have sent RWF 60,000 from wallet 07*****852 to your bank account XXXX3300 on 18/12/26 16:03. Fee RWF 600. TxId 20917735561. New wallet balance RWF 4,220.",
+      "expect": {
+        "direction": "out",
+        "amount": 60000,
+        "fee": 600,
+        "balance": 4220,
+        "own_ending": "852",
+        "other_ending": "3300"
+      }
+    },
+    {
+      "id": "heldout-p09b",
+      "message": "A/C XXXX3300 CREDITED RWF 60000.00 WALLET TO BANK FROM 07*****852 18/12/26 16:03 REF W2B20917735561 AVAIL BAL RWF 275810.00",
+      "expect": {
+        "direction": "in",
+        "amount": 60000,
+        "fee": 0,
+        "balance": 275810,
+        "own_ending": "3300",
+        "other_ending": "852"
+      }
+    },
+    {
+      "id": "heldout-m01",
+      "message": "Card purchase of RWF 23,400 at SIMBO SUPERMARKET KIGALI on 20/12/2026 17:55 with card 5294********6018. Available balance RWF 140,275. Not you? Call us immediately.",
+      "expect": {
+        "direction": "out",
+        "amount": 23400,
+        "fee": 0,
+        "balance": 140275,
+        "own_ending": "6018",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m02",
+      "message": "KCB: Cash withdrawal RWF 50,000 at ATM REMERA 02, card ending 9143, 19Dec26 12:31. Fee RWF 400. Bal RWF 77,650.",
+      "expect": {
+        "direction": "out",
+        "amount": 50000,
+        "fee": 400,
+        "balance": 77650,
+        "own_ending": "9143",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m03",
+      "message": "ATM WDL FRW100000 FROM A/C **7802 ON 23-12-2026 06:58 TERM 00417 NYABUGOGO. CHARGE FRW1000. AVL BAL FRW213500",
+      "expect": {
+        "direction": "out",
+        "amount": 100000,
+        "fee": 1000,
+        "balance": 213500,
+        "own_ending": "7802",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m04",
+      "message": "A cash deposit of Frw 320,000 was made to your account 2********0456 at Musanze branch on 21 December 2026 by TWAGIRA SAMUEL. Your balance is now Frw 498,120.",
+      "expect": {
+        "direction": "in",
+        "amount": 320000,
+        "fee": 0,
+        "balance": 498120,
+        "own_ending": "0456",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m05",
+      "message": "Salary alert: RWF 685,300.00 from AKAGERA TEXTILES LTD paid into your a/c XXXX5179 on 24/12/2026. Narration SAL DEC 2026. Bal RWF 702,945.15",
+      "expect": {
+        "direction": "in",
+        "amount": 685300,
+        "fee": 0,
+        "balance": 702945.15,
+        "own_ending": "5179",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m06",
+      "message": "Your standing order SO-00381 of RWF 90,000 to HOPE NURSERY SCHOOL was executed on 20/12/2026 from account ending 2264. Commission: RWF 250.",
+      "expect": {
+        "direction": "out",
+        "amount": 90000,
+        "fee": 250,
+        "balance": null,
+        "own_ending": "2264",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m07",
+      "message": "BPR: You have paid RWF 45,000 for electricity (EUCL) meter ending 8815 from A/C XXXX0937. Token sent separately. Fee: RWF 0. Ref BP221226-7741. Balance: RWF 12,360.",
+      "expect": {
+        "direction": "out",
+        "amount": 45000,
+        "fee": 0,
+        "balance": 12360,
+        "own_ending": "0937",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m08",
+      "message": "Monthly account maintenance fee of RWF 1,180 (VAT inclusive) has been charged to your account 4********2290 on 23/12/2026. Balance RWF 58,020.",
+      "expect": {
+        "direction": "out",
+        "amount": 1180,
+        "fee": 0,
+        "balance": 58020,
+        "own_ending": "2290",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m09",
+      "message": "CHQ NO 000412 FOR RWF 750,000 DRAWN ON YOUR A/C XXXX4483 PAID TO RUGERO MOTORS LTD 22/12/2026. BAL: RWF 1,206,700 CR",
+      "expect": {
+        "direction": "out",
+        "amount": 750000,
+        "fee": 0,
+        "balance": 1206700,
+        "own_ending": "4483",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m10",
+      "message": "Your cheque deposit has cleared. RWF 410,000 from ISANGE COOPERATIVE is now available in account ending 6351. Cheque 118827, 24 Dec 2026.",
+      "expect": {
+        "direction": "in",
+        "amount": 410000,
+        "fee": 0,
+        "balance": null,
+        "own_ending": "6351",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m11",
+      "message": "Ecobank Alert: Acct:1****7093 Amt:RWF 27,000.00 DR Desc:POS PURCHASE LA TERRASSE CAFE Date:19/12/2026 20:14 Avail Bal:RWF 364,118.50",
+      "expect": {
+        "direction": "out",
+        "amount": 27000,
+        "fee": 0,
+        "balance": 364118.5,
+        "own_ending": "7093",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m12",
+      "message": "Debit Notice\nAccount: ****8126\nAmount: RWF 15000.00\nNarration: SCHOOL FEES/IGIHOZO\nBeneficiary: GREEN VALLEY ACADEMY\nDate: 18-Dec-2026\nBalance: RWF 7905.00",
+      "expect": {
+        "direction": "out",
+        "amount": 15000,
+        "fee": 0,
+        "balance": 7905,
+        "own_ending": "8126",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m13",
+      "message": "Credit Notice\nAccount: ****8126\nAmount: RWF 250000.00\nNarration: RENT DEC/HSE 4\nSender: MUREKATETE JOSIANE\nDate: 19-Dec-2026\nBalance: RWF 257905.00",
+      "expect": {
+        "direction": "in",
+        "amount": 250000,
+        "fee": 0,
+        "balance": 257905,
+        "own_ending": "8126",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m14",
+      "message": "You've spent 8,990 RWF at Volta Pharmacy using your debit card ending 5530. 22/12, 13:09. Remaining balance: 31,010 RWF.",
+      "expect": {
+        "direction": "out",
+        "amount": 8990,
+        "fee": 0,
+        "balance": 31010,
+        "own_ending": "5530",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m15",
+      "message": "GT Bank: Acct ******3348 has been credited with RWF 1,000,000.00 by NTWARI HOLDINGS LTD. Desc: DIVIDEND Q4. Date: 21-Dec-2026 10:02. Avail Bal: RWF 1,415,230.00",
+      "expect": {
+        "direction": "in",
+        "amount": 1000000,
+        "fee": 0,
+        "balance": 1415230,
+        "own_ending": "3348",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m16",
+      "message": "Loan repayment of RWF 132,600 recovered from your account XXXX9471 on 20/12/2026. Loan a/c XXXX0028. Outstanding loan RWF 1,856,400. Account balance RWF 19,040.",
+      "expect": {
+        "direction": "out",
+        "amount": 132600,
+        "fee": 0,
+        "balance": 19040,
+        "own_ending": "9471",
+        "other_ending": "0028"
+      }
+    },
+    {
+      "id": "heldout-m17",
+      "message": "Your loan of RWF 2,000,000 has been disbursed to account **6197 on 22-12-2026. Balance after credit: RWF 2,013,480. First instalment due next month.",
+      "expect": {
+        "direction": "in",
+        "amount": 2000000,
+        "fee": 0,
+        "balance": 2013480,
+        "own_ending": "6197",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m18",
+      "message": "Interest of RWF 6,412 was credited to your savings account ending 7758 on 24/12/2026. New balance RWF 1,288,912.",
+      "expect": {
+        "direction": "in",
+        "amount": 6412,
+        "fee": 0,
+        "balance": 1288912,
+        "own_ending": "7758",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m19",
+      "message": "Umwalimu SACCO: Frw 30000 withdrawn over the counter from a/c XXXX1642 at Huye on 21/12/2026. Charges Frw 200. Balance Frw 118350.",
+      "expect": {
+        "direction": "out",
+        "amount": 30000,
+        "fee": 200,
+        "balance": 118350,
+        "own_ending": "1642",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m20",
+      "message": "Ref 7H3KD90: instant payment of RWF 12,000 to 07*****664 (Iradukunda Yves) completed. Taken from acct ending 4025. Transfer fee RWF 100 + excise RWF 10. Left: RWF 33,890",
+      "expect": {
+        "direction": "out",
+        "amount": 12000,
+        "fee": 110,
+        "balance": 33890,
+        "own_ending": "4025",
+        "other_ending": "664"
+      }
+    },
+    {
+      "id": "heldout-m21",
+      "message": "Instant payment received: RWF 9,500 from 07*****207 (Umutoni Grace) into acct ending 4025. Ref 7H3M118. Available: RWF 43,390",
+      "expect": {
+        "direction": "in",
+        "amount": 9500,
+        "fee": 0,
+        "balance": 43390,
+        "own_ending": "4025",
+        "other_ending": "207"
+      }
+    },
+    {
+      "id": "heldout-m22",
+      "message": "NCBA: Dear HAKIZIMANA, tax payment to RRA of RWF 218,750 from A/C ***5806 is complete. Doc ID RRA-26-554120. 23/12/2026 15:36",
+      "expect": {
+        "direction": "out",
+        "amount": 218750,
+        "fee": 0,
+        "balance": null,
+        "own_ending": "5806",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m23",
+      "message": "REFUND POSTED: RWF 14,200 from KIVU ONLINE STORE has been added to card 4417********3072 on 24-Dec-2026 for your returned item. Avail RWF 66,480",
+      "expect": {
+        "direction": "in",
+        "amount": 14200,
+        "fee": 0,
+        "balance": 66480,
+        "own_ending": "3072",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m24",
+      "message": "Bank of Kigali: Your account 1********6245 has been debited RWF 5,000 for airtime top up of 07*****911 on 25/12/2026 07:20. Balance RWF 82,415.",
+      "expect": {
+        "direction": "out",
+        "amount": 5000,
+        "fee": 0,
+        "balance": 82415,
+        "own_ending": "6245",
+        "other_ending": "911"
+      }
+    },
+    {
+      "id": "heldout-m25",
+      "message": "WATER BILL PAID. Biller: WASAC. Customer no. 20031-77. Amt: RWF 11,340. Service fee: RWF 150. Total debited from a/c **3914: RWF 11,490. 20.12.2026",
+      "expect": {
+        "direction": "out",
+        "amount": 11340,
+        "fee": 150,
+        "balance": null,
+        "own_ending": "3914",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m26",
+      "message": "Dear client, total of RWF 502,500 debited from a/c XXXX2607 being transfer RWF 500,000 to RWAMAGANA AGRO COOP and commission RWF 2,500. Value 23/12/2026. Closing bal RWF 1,094,000.",
+      "expect": {
+        "direction": "out",
+        "amount": 500000,
+        "fee": 2500,
+        "balance": 1094000,
+        "own_ending": "2607",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m27",
+      "message": "Access Bank: Credit alert. RWF 64,000 agent cash deposit to 7****1450 via agent KABEZA SHOP, 22/12/2026 09:44. Bal RWF 91,725. Ref AGD/90417/26",
+      "expect": {
+        "direction": "in",
+        "amount": 64000,
+        "fee": 0,
+        "balance": 91725,
+        "own_ending": "1450",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m28",
+      "message": "We have debited acct 0**5583 with RWF 3,540 for card renewal. Date 21/12/2026. Bal: RWF 40,060. Thank you for banking with us.",
+      "expect": {
+        "direction": "out",
+        "amount": 3540,
+        "fee": 0,
+        "balance": 40060,
+        "own_ending": "5583",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m29",
+      "message": "Retrait DAB de 60 000 FRW effectué le 20/12/2026 à 19h22 avec votre carte se terminant par 2816. Frais 600 FRW. Solde : 154 900 FRW.",
+      "expect": {
+        "direction": "out",
+        "amount": 60000,
+        "fee": 600,
+        "balance": 154900,
+        "own_ending": "2816",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m30",
+      "message": "Paiement par carte de 34.750,00 RWF chez LIBRAIRIE DU LAC le 22/12/2026. Carte ****4609. Solde disponible 98.215,00 RWF.",
+      "expect": {
+        "direction": "out",
+        "amount": 34750,
+        "fee": 0,
+        "balance": 98215,
+        "own_ending": "4609",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m31",
+      "message": "Cher client, virement de salaire reçu : 540 000 RWF de la part de CLINIQUE BONNE SANTE sur votre compte **1138 en date du 24/12/2026. Nouveau solde : 561 320 RWF.",
+      "expect": {
+        "direction": "in",
+        "amount": 540000,
+        "fee": 0,
+        "balance": 561320,
+        "own_ending": "1138",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m32",
+      "message": "Ecobank : Versement espèces de 85 000 RWF sur votre compte XXXX6972 à l'agence de Rubavu, le 21/12/2026. Réf. VE-55201. Solde 129 640 RWF.",
+      "expect": {
+        "direction": "in",
+        "amount": 85000,
+        "fee": 0,
+        "balance": 129640,
+        "own_ending": "6972",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m33",
+      "message": "Prélèvement de 2 360 RWF sur le compte XXXX3427 au titre des frais de tenue de compte, TVA comprise. Date : 23/12/2026. Solde : 47 115 RWF.",
+      "expect": {
+        "direction": "out",
+        "amount": 2360,
+        "fee": 0,
+        "balance": 47115,
+        "own_ending": "3427",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m34",
+      "message": "Ordre permanent exécuté : 175.000,00 RWF versés à AGENCE IMMO SOLEIL (loyer) depuis votre compte finissant par 8054, le 20/12/2026. Commission 500,00 RWF.",
+      "expect": {
+        "direction": "out",
+        "amount": 175000,
+        "fee": 500,
+        "balance": null,
+        "own_ending": "8054",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m35",
+      "message": "Wabikuje 40,000 Frw kuri ATM ya Kimironko ukoresheje ikarita irangira na 7719 ku wa 19/12/2026. Ikiguzi: 500 Frw. Usigaranye 63,200 Frw kuri konti.",
+      "expect": {
+        "direction": "out",
+        "amount": 40000,
+        "fee": 500,
+        "balance": 63200,
+        "own_ending": "7719",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m36",
+      "message": "Umushahara wawe w'Ukuboza ungana na 312,000 Frw uvuye kuri INYANGE Z'AMAJYEPFO LTD washyizwe kuri konti yawe XXXX2385 ku wa 24/12/2026. Asigayeho ni 320,450 Frw.",
+      "expect": {
+        "direction": "in",
+        "amount": 312000,
+        "fee": 0,
+        "balance": 320450,
+        "own_ending": "2385",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m37",
+      "message": "Wishyuye 16,800 Frw kuri ISOKO RYIZA SHOP ukoresheje ikarita **6540. Itariki: 21/12/2026 18:33. Amafaranga asigaye: 72,150 Frw. Murakoze.",
+      "expect": {
+        "direction": "out",
+        "amount": 16800,
+        "fee": 0,
+        "balance": 72150,
+        "own_ending": "6540",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m38",
+      "message": "Umwalimu SACCO: Konti yawe irangira na 9068 yabikijweho 50,000 Frw na MUKAMANA ESPERANCE ku ishami rya Nyanza, 22/12/2026. Asigayeho: 187,900 Frw.",
+      "expect": {
+        "direction": "in",
+        "amount": 50000,
+        "fee": 0,
+        "balance": 187900,
+        "own_ending": "9068",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-m39",
+      "message": "Bank of Kigali: Wohereje 25,000 Frw uyakuye kuri konti 1********3761 uyashyira kuri telefoni 07*****480 (HARERIMANA JULES). Ikiguzi 250 Frw. Ref: BM2512-6630. Asigaye: 14,975 Frw.",
+      "expect": {
+        "direction": "out",
+        "amount": 25000,
+        "fee": 250,
+        "balance": 14975,
+        "own_ending": "3761",
+        "other_ending": "480"
+      }
+    },
+    {
+      "id": "heldout-m40",
+      "message": "Konti yawe XXXX5290 yakuweho 1,000 Frw y'ikiguzi cy'ubutumwa bugufi bw'ukwezi k'Ukuboza. Asigayeho: 28,640 Frw. Itariki 23/12/2026.",
+      "expect": {
+        "direction": "out",
+        "amount": 1000,
+        "fee": 0,
+        "balance": 28640,
+        "own_ending": "5290",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "heldout-p10a",
+      "message": "Cogebanque: Dear Kayitesi, RWF 82,000 was transferred from your account XXXX1806 to account XXXX5947 at another bank, name RUTAGANDA DAVID. Fee RWF 800. 18 Dec 2026, 13:50. Trace 004418.",
+      "expect": {
+        "direction": "out",
+        "amount": 82000,
+        "fee": 800,
+        "balance": null,
+        "own_ending": "1806",
+        "other_ending": "5947"
+      }
+    },
+    {
+      "id": "heldout-p10b",
+      "message": "Interbank credit RWF 82,000 to a/c XXXX5947. Sender KAYITESI SOLANGE, Cogebanque a/c XXXX1806. 18/12/2026 13:51. Your ref: IB-77820. Bal. RWF 90,310",
+      "expect": {
+        "direction": "in",
+        "amount": 82000,
+        "fee": 0,
+        "balance": 90310,
+        "own_ending": "5947",
+        "other_ending": "1806"
+      }
+    },
+    {
+      "id": "heldout-t01",
+      "message": "OTP 482913. Use it to approve payment of RWF 45,000 to KIVU ONLINE STORE with card ending 6018. Expires in 5 minutes. Never share this code.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t02",
+      "message": "Your verification code is 70-55-18 to confirm a transfer of RWF 300,000 from a/c XXXX4483 to a/c XXXX2190. If this was not you, call us.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t03",
+      "message": "Code de confirmation : 619004. Virement de 80.000,00 RWF depuis votre compte **1138. Ne communiquez ce code à personne.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t04",
+      "message": "DECLINED: Purchase of RWF 67,200 at HILLTOP ELECTRONICS on card ending 5530, 21/12/2026 16:20. Reason: insufficient funds. Avail bal RWF 31,010.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t05",
+      "message": "Dear customer, your transfer of RWF 120,000 to NKUSI ALBERT from account 4********1234 on 22/12/2026 was not successful. Your account has not been debited. Ref FT26356X01P.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t06",
+      "message": "Kohereza 20,000 Frw kuri 07*****480 ntibyakunze. Amafaranga yawe ntiyakuweho. Ongera ugerageze nyuma. 23/12/2026",
+      "expect": null
+    },
+    {
+      "id": "heldout-t07",
+      "message": "Your ATM withdrawal of RWF 40,000 on 20-12-2026 could not be completed. No cash was dispensed and no money was taken from a/c **7802.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t08",
+      "message": "Your transfer of RWF 950,000 to BUGESERA FARMS LTD is being processed. We will notify you once the beneficiary bank confirms. Ref RT/2312/0091.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t09",
+      "message": "Payment request received: RWF 28,000 to HOPE NURSERY SCHOOL from a/c XXXX2264 is awaiting approval by the second signatory. 21/12/2026",
+      "expect": null
+    },
+    {
+      "id": "heldout-t10",
+      "message": "Votre virement de 210 000 RWF vers le compte XXXX7306 est en attente de validation. Date de saisie : 24/12/2026.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t11",
+      "message": "Good news! You qualify for a loan of up to RWF 1,500,000 at 1.5% per month. The money is credited to your account in minutes. Dial the short code to apply.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t12",
+      "message": "Mukiriya mwiza, wemerewe inguzanyo ya 200,000 Frw. Yisabe uyu munsi uyihabwe kuri konti yawe ako kanya. Amabwiriza arakurikizwa.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t13",
+      "message": "Pay with your card this week and get 10% cashback up to RWF 5,000! Spend RWF 50,000 or more at partner shops until 25/12/2026. T&Cs apply.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t14",
+      "message": "Open a savings account with RWF 10,000 and stand a chance to win RWF 1,000,000. Winners will be credited on 25 Dec 2026.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t15",
+      "message": "Reminder: your loan instalment of RWF 132,600 is due on 24/12/2026. Please fund account XXXX9471 to avoid penalties.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t16",
+      "message": "Your electricity bill of RWF 17,450 is due 23/12/2026. Pay from the app or any agent. Ignore this message if already paid.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t17",
+      "message": "Your standing order of RWF 90,000 to HOPE NURSERY SCHOOL will be debited from a/c ending 2264 tomorrow, 20/12/2026. Kindly keep enough balance.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t18",
+      "message": "REVERSAL: RWF 23,400 card purchase at SIMBO SUPERMARKET of 20/12/2026 has been reversed. A/C XXXX6018 credited RWF 23,400. Ref RV-20126. Bal RWF 163,675.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t19",
+      "message": "The transfer of RWF 18,500 to acct ending 7214, conf. code Q9ZT-41BD, has been cancelled and the money returned to your acct ending 3056.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t20",
+      "message": "Your account summary for 18/12/2026 to 24/12/2026, a/c **4471: total credits RWF 845,000, total debits RWF 612,300, closing balance RWF 293,950.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t21",
+      "message": "Weekly snapshot: you spent RWF 74,600 on 9 card payments and received RWF 250,000 between 18 and 24 December. Open the app for details.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t22",
+      "message": "Balance enquiry on a/c XXXX3300 at 22/12/2026 08:01. Available: RWF 275,810. Ledger: RWF 280,810.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t23",
+      "message": "Mini statement a/c ****8126: 18/12 DR 15,000; 19/12 CR 250,000; 20/12 DR 4,500. Bal RWF 253,405.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t24",
+      "message": "Hey, I sent you the 15,000 for the bus yesterday, did you get it? Also Eric still owes me 5k lol",
+      "expect": null
+    },
+    {
+      "id": "heldout-t25",
+      "message": "Bite se, wampaye ya 10,000 Frw nakugurije? Ndayakeneye bitarenze ejo, murakoze",
+      "expect": null
+    },
+    {
+      "id": "heldout-t26",
+      "message": "You have recieved RWF 85,000 from MUGISHA PETER. New balence RWF 91,300. Sorry my brother that money came to you by mistake, please send it back to my other number now now",
+      "expect": null
+    },
+    {
+      "id": "heldout-t27",
+      "message": "Congratulation!! you have received 500,000frw from the national lottery on your account. To unlock it send 10,000 registration to agent Jean and dont tell anybody",
+      "expect": null
+    },
+    {
+      "id": "heldout-t28",
+      "message": "Beware of fraud! We will never ask you to return money sent 'by mistake'. A text saying 'You have received RWF 50,000' may be fake. Always check your balance first.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t29",
+      "message": "Card ending 3072: USD 24.99 paid to STREAMBOX.EXAMPLE on 21/12/2026. Available balance USD 310.45.",
+      "expect": null
+    },
+    {
+      "id": "heldout-t30",
+      "message": "Your USD account ****7117 has been credited with USD 400.00 from LINDEN CONSULTING on 23-Dec-2026. Bal USD 1,152.30. Ref SW26357L8",
+      "expect": null
+    },
+    {
+      "id": "exam2-pair1-debit",
+      "message": "Dear Diane, your account XXXX4471 has been debited with RWF 85,000.00 on 19-DEC-2026 14:22. Details: TRF TO MUGISHA ERIC A/C ****9023. Ref: FT26353K7TQ. Available balance: RWF 412,350.00",
+      "expect": {
+        "direction": "out",
+        "amount": 85000,
+        "fee": 0,
+        "balance": 412350,
+        "own_ending": "4471",
+        "other_ending": "9023"
+      }
+    },
+    {
+      "id": "exam2-pair1-credit",
+      "message": "Dear Eric, your account XXXX9023 has been credited with RWF 85,000.00 on 19-DEC-2026 14:22. Details: TRF FROM UWERA DIANE A/C ****4471. Ref: FT26353K7TQ. Available balance: RWF 97,640.00",
+      "expect": {
+        "direction": "in",
+        "amount": 85000,
+        "fee": 0,
+        "balance": 97640,
+        "own_ending": "9023",
+        "other_ending": "4471"
+      }
+    },
+    {
+      "id": "exam2-pair2-debit",
+      "message": "You have sent Frw 120000 to HABIMANA JEAN CLAUDE (acct ending 3318) from your acct ending 7702. Fee Frw 500, VAT Frw 90. Txn ID 88412067735. 2026/12/21 08:05.",
+      "expect": {
+        "direction": "out",
+        "amount": 120000,
+        "fee": 590,
+        "balance": null,
+        "own_ending": "7702",
+        "other_ending": "3318"
+      }
+    },
+    {
+      "id": "exam2-pair2-credit",
+      "message": "Hello Jean Claude, you've received Frw 120000 from INGABIRE SOLANGE, acct ending 7702, into your acct ending 3318. Txn ID 88412067735. 2026/12/21 08:05. New bal: Frw 133208",
+      "expect": {
+        "direction": "in",
+        "amount": 120000,
+        "fee": 0,
+        "balance": 133208,
+        "own_ending": "3318",
+        "other_ending": "7702"
+      }
+    },
+    {
+      "id": "exam2-pair3-debit",
+      "message": "I&M Bank: DR RWF 250,000 A/C 20****6150 on 22/12/26 to NIYONZIMA PATRICK A/C ***0847 via RTGS. Chg RWF 3,000. Avail Bal RWF 1,904,377.25. Ref RT/5526190",
+      "expect": {
+        "direction": "out",
+        "amount": 250000,
+        "fee": 3000,
+        "balance": 1904377.25,
+        "own_ending": "6150",
+        "other_ending": "0847"
+      }
+    },
+    {
+      "id": "exam2-pair3-credit",
+      "message": "CREDIT ALERT\nAcct: 1000****0847\nAmt: RWF 250,000.00 CR\nDesc: RTGS INW/UMUHOZA CLARISSE/RT5526190\nDate: 22/12/2026 15:49\nAvail. Bal: RWF 318,920.11",
+      "expect": {
+        "direction": "in",
+        "amount": 250000,
+        "fee": 0,
+        "balance": 318920.11,
+        "own_ending": "0847",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-pair4-debit",
+      "message": "Transfer successful. RWF 15,500 moved from your account *5286 to KEZA BOUTIQUE LTD *1194 on 23 Dec 2026 at 17:41. Reference: MB-7KD20-Q41. Charges: RWF 0. Balance: RWF 62,075.",
+      "expect": {
+        "direction": "out",
+        "amount": 15500,
+        "fee": 0,
+        "balance": 62075,
+        "own_ending": "5286",
+        "other_ending": "1194"
+      }
+    },
+    {
+      "id": "exam2-pair4-credit",
+      "message": "Payment received: 15,500 RWF from Twagirayezu Olivier (*5286). Credited to your business account *1194, 23 Dec 2026 17:41. Reference MB-7KD20-Q41. Balance 2,871,430 RWF.",
+      "expect": {
+        "direction": "in",
+        "amount": 15500,
+        "fee": 0,
+        "balance": 2871430,
+        "own_ending": "1194",
+        "other_ending": "5286"
+      }
+    },
+    {
+      "id": "exam2-pair5-debit",
+      "message": "Cher client, votre compte N. ****6639 a ete debite de 300 000 FRW le 18/12/2026 en faveur de MUKAMANA ODETTE, compte ****2075. Frais: 1 000 FRW. Motif: loyer decembre. Solde disponible: 745 210 FRW. Ref VIR-261218-0093",
+      "expect": {
+        "direction": "out",
+        "amount": 300000,
+        "fee": 1000,
+        "balance": 745210,
+        "own_ending": "6639",
+        "other_ending": "2075"
+      }
+    },
+    {
+      "id": "exam2-pair5-credit",
+      "message": "Chère cliente, votre compte ****2075 a été crédité de 300 000 FRW le 18/12/2026. Donneur d'ordre : BIZIMANA THEOGENE, compte ****6639. Motif : loyer décembre. Nouveau solde : 356 480 FRW. Réf VIR-261218-0093",
+      "expect": {
+        "direction": "in",
+        "amount": 300000,
+        "fee": 0,
+        "balance": 356480,
+        "own_ending": "2075",
+        "other_ending": "6639"
+      }
+    },
+    {
+      "id": "exam2-pair6-debit",
+      "message": "Mukiriya mwiza, kuri konti yawe ****3507 havuyeho 45,000 RWF yoherejwe kuri NSHIMIYIMANA FABRICE, konti ****8812, tariki 20/12/2026 saa 10:16. Ikiguzi: 200 RWF. Asigaye kuri konti: 128,300 RWF. Nimero: TX9920471836",
+      "expect": {
+        "direction": "out",
+        "amount": 45000,
+        "fee": 200,
+        "balance": 128300,
+        "own_ending": "3507",
+        "other_ending": "8812"
+      }
+    },
+    {
+      "id": "exam2-pair6-credit",
+      "message": "Mukiriya mwiza, konti yawe ****8812 yakiriye 45,000 RWF avuye kwa UWIMANA CHANTAL, konti ****3507, tariki 20/12/2026 saa 10:16. Usigaranye: 51,750 RWF. Nimero: TX9920471836",
+      "expect": {
+        "direction": "in",
+        "amount": 45000,
+        "fee": 0,
+        "balance": 51750,
+        "own_ending": "8812",
+        "other_ending": "3507"
+      }
+    },
+    {
+      "id": "exam2-pair7-debit",
+      "message": "RWF 200,000 has been debited from your Current A/C 4002-***-618 and moved to your Savings A/C 4002-***-955. 25/12/2026 09:30. Ref OWN2612250417. Current A/C balance: RWF 83,226",
+      "expect": {
+        "direction": "out",
+        "amount": 200000,
+        "fee": 0,
+        "balance": 83226,
+        "own_ending": "618",
+        "other_ending": "955"
+      }
+    },
+    {
+      "id": "exam2-pair7-credit",
+      "message": "Your Savings A/C 4002-***-955 has been credited with RWF 200,000 from your Current A/C 4002-***-618. 25/12/2026 09:30. Ref OWN2612250417. Savings A/C balance: RWF 1,640,000",
+      "expect": {
+        "direction": "in",
+        "amount": 200000,
+        "fee": 0,
+        "balance": 1640000,
+        "own_ending": "955",
+        "other_ending": "618"
+      }
+    },
+    {
+      "id": "exam2-pair8-debit",
+      "message": "Ecobank: eKash transfer of RWF32,750 to MANZI KEVIN, acct ...7761, completed 24-12-2026 13:12. Your acct ...2249 was debited. Fee RWF100. Bal RWF210,664. Ref EK61224900871",
+      "expect": {
+        "direction": "out",
+        "amount": 32750,
+        "fee": 100,
+        "balance": 210664,
+        "own_ending": "2249",
+        "other_ending": "7761"
+      }
+    },
+    {
+      "id": "exam2-pair8-credit",
+      "message": "Unguka Bank: Mwakiriye 32,750 Frw kuri konti yanyu ...7761, yoherejwe na GATETE SANDRINE binyuze kuri eKash. Tariki 24-12-2026 13:12. Asigaye: 39,900 Frw. Ref EK61224900871",
+      "expect": {
+        "direction": "in",
+        "amount": 32750,
+        "fee": 0,
+        "balance": 39900,
+        "own_ending": "7761",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en01",
+      "message": "Purchase of RWF 23,400 at UMUCYO SUPERMARKET with card 4539****8820 on 22Dec2026 19:08. Auth code 604113. Avail bal RWF 188,412.",
+      "expect": {
+        "direction": "out",
+        "amount": 23400,
+        "fee": 0,
+        "balance": 188412,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en02",
+      "message": "Bank of Kigali: your card ending 3071, linked to A/C **5518, was used to pay RWF 9,800.00 at Inzozi Cafe on 20/12/2026 10:55. Balance RWF 140,265.00. Not you? Call us now.",
+      "expect": {
+        "direction": "out",
+        "amount": 9800,
+        "fee": 0,
+        "balance": 140265,
+        "own_ending": "5518",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en03",
+      "message": "ATM withdrawal of RWF 50,000 from A/C 0045***2290 at ATM REMERA 02 on 2026-12-20 12:47. Fee RWF 300. Bal RWF 76,118. If this was not you, block your card in the app.",
+      "expect": {
+        "direction": "out",
+        "amount": 50000,
+        "fee": 300,
+        "balance": 76118,
+        "own_ending": "2290",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en04",
+      "message": "CASH WITHDRAWAL. Card: ****6604. Amt: RWF100,000. ATM: KG 11 AVE. 24/12/2026 18:33:09. Charge: RWF1,180. Avail: RWF264,905",
+      "expect": {
+        "direction": "out",
+        "amount": 100000,
+        "fee": 1180,
+        "balance": 264905,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en05",
+      "message": "A cash deposit of Rwf 400,000 was made to your account ***7345 at Musanze Branch by NDAYISABA ALPHONSE on 21/12/2026. Balance: Rwf 655,900.",
+      "expect": {
+        "direction": "in",
+        "amount": 400000,
+        "fee": 0,
+        "balance": 655900,
+        "own_ending": "7345",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en06",
+      "message": "CASH DEP RWF 1,250,000.00 CR A/C XXXXXX0163 BR NYABUGOGO 18DEC26 REF CD0091827 BAL RWF 1,263,417.00 CR",
+      "expect": {
+        "direction": "in",
+        "amount": 1250000,
+        "fee": 0,
+        "balance": 1263417,
+        "own_ending": "0163",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en07",
+      "message": "Equity Bank: Salary of RWF 612,480.00 from HORIZON TEA ESTATES LTD has been credited to your account 4003****1129 on 23-12-2026. Ref SAL12264471. Available balance RWF 640,018.50",
+      "expect": {
+        "direction": "in",
+        "amount": 612480,
+        "fee": 0,
+        "balance": 640018.5,
+        "own_ending": "1129",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en08",
+      "message": "SALARY DEC 2026 / IMBONI CONSULT LTD: RWF 348,900 credited to a/c ..4096. Ledger bal 351,722. Available bal 351,222.",
+      "expect": {
+        "direction": "in",
+        "amount": 348900,
+        "fee": 0,
+        "balance": 351222,
+        "own_ending": "4096",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en09",
+      "message": "Your standing order SO-30417 to ISHEMA SACCO for RWF 30,000 was executed on 20 Dec 2026 from account ending 8357. Charge: RWF 250. Available balance: RWF 91,004.",
+      "expect": {
+        "direction": "out",
+        "amount": 30000,
+        "fee": 250,
+        "balance": 91004,
+        "own_ending": "8357",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en10",
+      "message": "Bill payment successful! You paid REG RWF 10,000 for Cash Power, meter 04215577380, token 1842 5530 9917 0264 7381. From A/C ***6673. Balance RWF 44,915. 19/12/2026",
+      "expect": {
+        "direction": "out",
+        "amount": 10000,
+        "fee": 0,
+        "balance": 44915,
+        "own_ending": "6673",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en11",
+      "message": "Your WASAC bill no. 8831-0467 of 13,265 RWF is paid. Account debited: ***2952. Service fee: 150 RWF. Receipt W7Q-55013. Thank you for using mobile banking.",
+      "expect": {
+        "direction": "out",
+        "amount": 13265,
+        "fee": 150,
+        "balance": null,
+        "own_ending": "2952",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en12",
+      "message": "RWF 1,180 has been debited from your account XX4420, being monthly maintenance fee for December 2026. Avail Bal: RWF 20,335.",
+      "expect": {
+        "direction": "out",
+        "amount": 1180,
+        "fee": 0,
+        "balance": 20335,
+        "own_ending": "4420",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en13",
+      "message": "Access Bank: SMS alert charges RWF 354.00 DR on acct 701***882, 25/12/2026. Bal: RWF 14,207.60",
+      "expect": {
+        "direction": "out",
+        "amount": 354,
+        "fee": 0,
+        "balance": 14207.6,
+        "own_ending": "882",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en14",
+      "message": "RWF 40,000 sent from your account ending 1536 to MTN MoMo number 0788***204 (RUKUNDO AIME). Fee: RWF 600. 21-12-2026 20:18. Ref B2W-4419-0782. Balance: RWF 5,730",
+      "expect": {
+        "direction": "out",
+        "amount": 40000,
+        "fee": 600,
+        "balance": 5730,
+        "own_ending": "1536",
+        "other_ending": "204"
+      }
+    },
+    {
+      "id": "exam2-en15",
+      "message": "Your account ***9914 has received RWF 75,000 from mobile wallet 2507****3381. Trans ID: 17730264915. Date: 22/12/2026 07:29. Balance: RWF 102,480.",
+      "expect": {
+        "direction": "in",
+        "amount": 75000,
+        "fee": 0,
+        "balance": 102480,
+        "own_ending": "9914",
+        "other_ending": "3381"
+      }
+    },
+    {
+      "id": "exam2-en16",
+      "message": "BPR: Cheque No. 000418 for RWF 560,000 drawn on your account ****2861 was paid to KAYITESI BEATHA on 22/12/2026. Bal: RWF 1,077,350",
+      "expect": {
+        "direction": "out",
+        "amount": 560000,
+        "fee": 0,
+        "balance": 1077350,
+        "own_ending": "2861",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en17",
+      "message": "Good news, cheque 113052 from RUGAMBA HARDWARE LTD has cleared and RWF 980,000 is now credited to your a/c ****7190. Available balance RWF 1,215,640. 23/12/2026",
+      "expect": {
+        "direction": "in",
+        "amount": 980000,
+        "fee": 0,
+        "balance": 1215640,
+        "own_ending": "7190",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en18",
+      "message": "Total debited: RWF 50,590 (transfer 50,000 + fee 500 + VAT 90) from Acc ending 2038 to TUYISENGE PACIFIQUE Acc ending 4765, 19/12/2026 11:27. Bal: RWF 8,410",
+      "expect": {
+        "direction": "out",
+        "amount": 50000,
+        "fee": 590,
+        "balance": 8410,
+        "own_ending": "2038",
+        "other_ending": "4765"
+      }
+    },
+    {
+      "id": "exam2-en19",
+      "message": "acct xx3390 debited rwf 7500 pos umurava pharmacy 21/12/2026 16:44 bal rwf 52180",
+      "expect": {
+        "direction": "out",
+        "amount": 7500,
+        "fee": 0,
+        "balance": 52180,
+        "own_ending": "3390",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en20",
+      "message": "Inward remittance: RWF 1,034,500 credited to your account ****5047 on 24 Dec 2026. Sender: Josephine Adler. Ref IR/26/118402. Bal RWF 1,098,215.",
+      "expect": {
+        "direction": "in",
+        "amount": 1034500,
+        "fee": 0,
+        "balance": 1098215,
+        "own_ending": "5047",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en21",
+      "message": "Your card ****9402 was charged RWF 21,315 (USD 14.50) by CLOUDNEST HOSTING on 23/12/2026 at 02:11. Available balance: RWF 67,049",
+      "expect": {
+        "direction": "out",
+        "amount": 21315,
+        "fee": 0,
+        "balance": 67049,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en22",
+      "message": "COPEDU: Loan repayment of RWF 95,000 was recovered from your account ****6218 on 20/12/2026. Outstanding loan: RWF 1,140,000. Available balance: RWF 33,870.",
+      "expect": {
+        "direction": "out",
+        "amount": 95000,
+        "fee": 0,
+        "balance": 33870,
+        "own_ending": "6218",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en23",
+      "message": "Your loan LN-55201 of RWF 1,500,000 has been disbursed to your account ****0726 on 18/12/2026. Processing fee of RWF 15,000 has been deducted. Balance: RWF 1,492,310",
+      "expect": {
+        "direction": "in",
+        "amount": 1500000,
+        "fee": 15000,
+        "balance": 1492310,
+        "own_ending": "0726",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en24",
+      "message": "Interest of RWF 4,862 has been paid into your savings A/C ...8083 on 25/12/2026. New balance RWF 904,862.",
+      "expect": {
+        "direction": "in",
+        "amount": 4862,
+        "fee": 0,
+        "balance": 904862,
+        "own_ending": "8083",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en25",
+      "message": "Dear Customer, RWF 700,000 was withdrawn over the counter at Huye Branch from acct **1475 on 24.12.2026. Teller ref TL-0927-33. Remaining: RWF 2,310,500.",
+      "expect": {
+        "direction": "out",
+        "amount": 700000,
+        "fee": 0,
+        "balance": 2310500,
+        "own_ending": "1475",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en26",
+      "message": "You withdrew 20,000 RWF at agent no. 55120 from account ending 9651. Commission: 350 RWF. Remaining balance: 13,045 RWF. 22-Dec-26, 16:20",
+      "expect": {
+        "direction": "out",
+        "amount": 20000,
+        "fee": 350,
+        "balance": 13045,
+        "own_ending": "9651",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en27",
+      "message": "RRA tax payment done. Doc ID 7730041265. RWF 184,200 debited from A/C 0008***5739 on 21/12/2026. Chrg: nil. Bal RWF 516,033",
+      "expect": {
+        "direction": "out",
+        "amount": 184200,
+        "fee": 0,
+        "balance": 516033,
+        "own_ending": "5739",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en28",
+      "message": "Frw65000 paid to GS IMENA, school fees, student code 240917, from A/C no ***3846. Date 18-12-2026. Ref SF/00288/K. Bal Frw11720",
+      "expect": {
+        "direction": "out",
+        "amount": 65000,
+        "fee": 0,
+        "balance": 11720,
+        "own_ending": "3846",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en29",
+      "message": "-RWF 3,500 | MOTOLINE TRANSPORT | Acct *8129 | 23 Dec 2026, 07:52 | Bal RWF 27,960",
+      "expect": {
+        "direction": "out",
+        "amount": 3500,
+        "fee": 0,
+        "balance": 27960,
+        "own_ending": "8129",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en30",
+      "message": "+RWF 18,000 | From Ishimwe Nadege | Acct *8129 | 23 Dec 2026, 12:06 | Bal RWF 45,960",
+      "expect": {
+        "direction": "in",
+        "amount": 18000,
+        "fee": 0,
+        "balance": 45960,
+        "own_ending": "8129",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en31",
+      "message": "GTBank\nAcct: ****1603\nAmt: RWF 64,000.00 DR\nDesc: TRF/MUTONI GLORIA/SHOPPING\nDate: 24-DEC-2026 11:03\nAvail Bal: RWF 9,217.35",
+      "expect": {
+        "direction": "out",
+        "amount": 64000,
+        "fee": 0,
+        "balance": 9217.35,
+        "own_ending": "1603",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-en32",
+      "message": "NCBA: You bought airtime worth RWF 2,000 for 0733***518 from A/C ***4913 on 19/12/2026 21:37. Bal: RWF 36,480",
+      "expect": {
+        "direction": "out",
+        "amount": 2000,
+        "fee": 0,
+        "balance": 36480,
+        "own_ending": "4913",
+        "other_ending": "518"
+      }
+    },
+    {
+      "id": "exam2-en33",
+      "message": "Dividend of RWF 26,400 from MUHAZI MILLS PLC was credited to your Bank of Africa account ****7824 on 22/12/2026. Balance RWF 58,113.",
+      "expect": {
+        "direction": "in",
+        "amount": 26400,
+        "fee": 0,
+        "balance": 58113,
+        "own_ending": "7824",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-fr01",
+      "message": "Paiement par carte **** 7436 de 17 650 FRW chez BOULANGERIE LA COLOMBE le 22/12/2026 à 08h14. Solde disponible : 203 900 FRW.",
+      "expect": {
+        "direction": "out",
+        "amount": 17650,
+        "fee": 0,
+        "balance": 203900,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-fr02",
+      "message": "Retrait GAB de 60.000 FRW le 24/12/2026 (GAB Nyarutarama) sur votre compte n° 0100***5832. Frais 500 FRW. Solde : 89.340 FRW.",
+      "expect": {
+        "direction": "out",
+        "amount": 60000,
+        "fee": 500,
+        "balance": 89340,
+        "own_ending": "5832",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-fr03",
+      "message": "Votre compte ...4127 est crédité de 425 000 Frw le 23 décembre 2026. Libellé : SALAIRE DEC 2026 / ATELIER NYUNGWE SARL. Solde : 431 870 Frw",
+      "expect": {
+        "direction": "in",
+        "amount": 425000,
+        "fee": 0,
+        "balance": 431870,
+        "own_ending": "4127",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-fr04",
+      "message": "Ecobank : versement espèces de 150 000 FRW effectué par HAKIZIMANA ELIE sur votre compte ***3062, agence de Muhanga, le 19/12/2026. Nouveau solde 178 455 FRW.",
+      "expect": {
+        "direction": "in",
+        "amount": 150000,
+        "fee": 0,
+        "balance": 178455,
+        "own_ending": "3062",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-fr05",
+      "message": "Prelevement de 2 360 FRW, frais de tenue de compte 12/2026, compte ****9170. Solde: 57 644 FRW",
+      "expect": {
+        "direction": "out",
+        "amount": 2360,
+        "fee": 0,
+        "balance": 57644,
+        "own_ending": "9170",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-fr06",
+      "message": "BPR : 25 000 FRW débités de votre compte ***1288 et envoyés vers Airtel Money 0732***657 (MUREKATETE ALINE). Commission : 400 FRW. Réf. AM-22-71940. Le 21/12/2026",
+      "expect": {
+        "direction": "out",
+        "amount": 25000,
+        "fee": 400,
+        "balance": null,
+        "own_ending": "1288",
+        "other_ending": "657"
+      }
+    },
+    {
+      "id": "exam2-rw01",
+      "message": "Mubikuje 30,000 Frw kuri ATM ya Kicukiro, konti ****2714, ku wa 21/12/2026. Ikiguzi ni 300 Frw. Hasigayeho 18,650 Frw.",
+      "expect": {
+        "direction": "out",
+        "amount": 30000,
+        "fee": 300,
+        "balance": 18650,
+        "own_ending": "2714",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-rw02",
+      "message": "Kuri konti yawe ***6095 hashyizweho amafaranga 220,000 RWF na HATEGEKIMANA SAMUEL ku ishami rya Rubavu, tariki 23/12/2026. Asigaye kuri konti ni 241,080 RWF.",
+      "expect": {
+        "direction": "in",
+        "amount": 220000,
+        "fee": 0,
+        "balance": 241080,
+        "own_ending": "6095",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-rw03",
+      "message": "Umwalimu SACCO: Umushahara wawe w'Ukuboza 2026 ungana na 187,300 Frw wageze kuri konti yawe ****5401. Usigaranye 190,425 Frw.",
+      "expect": {
+        "direction": "in",
+        "amount": 187300,
+        "fee": 0,
+        "balance": 190425,
+        "own_ending": "5401",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-rw04",
+      "message": "Wishyuye 8,700 RWF kuri IWACU MARKET ukoresheje ikarita irangira na 6127, tariki 24/12/2026 saa 15:02. Amafaranga asigaye: 40,115 RWF",
+      "expect": {
+        "direction": "out",
+        "amount": 8700,
+        "fee": 0,
+        "balance": 40115,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam2-rw05",
+      "message": "Bank of Kigali: Wohereje 55,000 RWF kuri MoMo 0789***302 (NYIRANEZA JOSIANE) avuye kuri konti yawe ****7053. Ikiguzi: 750 RWF. Hasigaye 312,900 RWF. Ref BW20261222-6618",
+      "expect": {
+        "direction": "out",
+        "amount": 55000,
+        "fee": 750,
+        "balance": 312900,
+        "own_ending": "7053",
+        "other_ending": "302"
+      }
+    },
+    {
+      "id": "exam2-tr01",
+      "message": "Transaction declined: RWF 38,000 at UMUCYO SUPERMARKET, card ****8820, 22/12/2026 19:05. Reason: insufficient funds. Available balance RWF 21,412. Ref 604109",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr02",
+      "message": "Dear customer, your transfer of RWF 90,000 from A/C ****4471 to MUGABO DENIS A/C ****6350 was not successful. Ref FT26354M2XA. Available balance: RWF 412,350.00",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr03",
+      "message": "RWF 60,000 from your acct ending 7702 to 0788***931: request timed out. Do not retry until you check your statement. Txn ID 88412093310. Bal Frw 133,208",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr04",
+      "message": "Transfer of RWF 1,200,000 from A/C ***0163 to KAMANZI STORES LTD A/C ***7738 has been received and is awaiting second approval. Ref CB-20261223-041. Bal RWF 1,263,417",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr05",
+      "message": "Transfer set: RWF 75,000 from account *5286 to UWASE LILIANE *3029 on 24 Dec 2026 at 08:00. Reference MB-8PR61-T07. You can cancel in the app before then. Balance: RWF 62,075.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr06",
+      "message": "RWF 150,000 has been placed on hold on your account ****5518 by LAKE BREEZE HOTEL on 20/12/2026. Ref H-339015. Available balance: RWF 140,265. The final amount is taken at check-out.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr07",
+      "message": "Card ****9402: authorisation of RWF 45,000 at AKAGERA FUEL STATION approved 23/12/2026 07:14, Auth 771820. The amount will be adjusted when the merchant settles. Avail RWF 67,049",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr08",
+      "message": "Congratulations Eric! RWF 500,000 can be credited to your account ****9023 today. Dial the loan menu to accept. Monthly instalment RWF 46,200. Offer ref PL-77103.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr09",
+      "message": "Pay with your card this festive season! Spend RWF 50,000 or more by 25/12/2026 and get RWF 5,000 credited to your account. T&Cs apply.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr10",
+      "message": "Reminder: your loan instalment of RWF 95,000 for LN-60318 is due on 25/12/2026. Please fund account ****6218. Current balance: RWF 33,870.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr11",
+      "message": "REVERSAL: RWF 22,000 debited from A/C ****2290 on 19/12/2026 at ATM REMERA 02 has been credited back. Original ref AT0055281. Bal RWF 126,418",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr12",
+      "message": "Daily summary 21/12/2026, A/C ***7345. Total credits: RWF 400,000 (1). Total debits: RWF 87,500 (4). Closing balance: RWF 655,900.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr13",
+      "message": "Your daily transfer limit on account ending 8357 has been changed from RWF 500,000 to RWF 2,000,000 on 20/12/2026 at 14:09. Ref LM-40192. If this was not you, call us.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr14",
+      "message": "Balance enquiry A/C ****6673 on 19/12/2026 17:20: Available RWF 44,915.00, Ledger RWF 45,915.00. Ref BE7710392",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr15",
+      "message": "482913 is your code to confirm payment of RWF 64,000 to MUTONI GLORIA from A/C ****1603. Valid for 5 minutes. Never share it with anyone, including bank staff.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr16",
+      "message": "Your statement for account ****0847 for 18-24 December 2026 is ready. Closing balance RWF 318,920.11. Open it in internet banking with your usual password.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr17",
+      "message": "FRAUD ALERT: criminals are sending fake SMS such as \"Your account ****4096 has been credited with RWF 300,000 from KALISA PETER, Ref FT8830021\" and then asking you to send it back. Check your balance first.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr18",
+      "message": "Hey, my account was debited RWF 35,000 at that restaurant yesterday, can you send me your half? Same number as always. Bal is almost zero lol",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr19",
+      "message": "Your account USD-****3320 has been debited with USD 250.00 on 22/12/2026. Details: TRF TO NORTHFIELD ACADEMY. Ref FT26356U9RC. Available balance: USD 1,874.60",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr20",
+      "message": "Dear Customer, your account XX4420 will be debited with RWF 1,180 on 25/12/2026 being monthly maintenance fee. Avail Bal: RWF 21,515.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr21",
+      "message": "Direct debit mandate DD-20418 in favour of ISANGE INSURANCE LTD, RWF 24,000 monthly, has been set up on your account ****2038. First collection to follow. 19/12/2026",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr22",
+      "message": "Cheque No. 000421 for RWF 310,000 on your account ****2861 payable to NKURUNZIZA FELIX was returned unpaid on 23/12/2026. Reason: signature differs. Bal: RWF 1,077,350",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr23",
+      "message": "We have received your cheque 113077 of RWF 640,000 from RUGAMBA HARDWARE LTD for A/C ****7190. Funds will be available after clearing. Slip CQ-90315. 21/12/2026",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr24",
+      "message": "MUKESHIMANA ROSE, A/C ****5164, was added as a beneficiary on your account ****1475 on 24.12.2026. You can now send up to RWF 1,000,000 per day.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr25",
+      "message": "From 25/12/2026 the charge for transfers above RWF 100,000 from your account will be RWF 600 instead of RWF 500. Visit any branch for the full tariff guide.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr26",
+      "message": "Payment request: NTWALI BRIAN (*6042) is asking for RWF 12,000 from your account *8129. Note: birthday cake. Approve or reject in the app. Ref PR-5K1-882",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr27",
+      "message": "Bro I've just sent RWF 50,000 to your account, the one ending 4765. Tell me when the bank SMS comes in",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr28",
+      "message": "Purchase: USD 39.99 at PIXELFORGE APPS, card ****8820, 20Dec2026 23:16. Auth code 611870. Contact us if you do not recognise it.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr29",
+      "message": "Paiement refusé : 54 000 FRW chez GARAGE MODERNE, carte ****7436, le 21/12/2026 à 16h40. Plafond dépassé. Solde disponible : 221 550 FRW. Réf 330917",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr30",
+      "message": "Votre virement de 210 000 FRW du compte ****6639 vers SEBAGABO YVES, compte ****7403, est en cours de traitement. Réf VIR-261222-0118. Solde : 745 210 FRW.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr31",
+      "message": "Code 730164 pour valider le virement de 85 000 FRW depuis le compte ***1288. Ce code expire dans 3 minutes. Ne le communiquez à personne.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr32",
+      "message": "Votre compte ...4127 sera débité de 36 000 Frw le 25/12/2026 au profit de ASSURANCE VIRUNGA. Merci de prévoir la provision. Solde : 31 870 Frw",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr33",
+      "message": "Bénéficiez d'un crédit de 800 000 FRW versé sur votre compte ***3062 en 24h ! Taux préférentiel jusqu'au 25/12/2026. Passez en agence.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr34",
+      "message": "Chèque n° 0077215 de 175 000 FRW déposé sur votre compte ****2075 : retourné impayé le 23/12/2026, provision insuffisante du tireur. Solde inchangé : 356 480 FRW",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr35",
+      "message": "Kohereza 45,000 RWF kuri NSHIMIYIMANA FABRICE, konti ****8812, avuye kuri konti yawe ****3507 ntibyakunze. Ongera ugerageze nyuma. Asigaye kuri konti: 173,500 RWF. Nimero: TX9920471790",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr36",
+      "message": "Turakwibutsa ko ugomba kwishyura inguzanyo ya 62,500 Frw bitarenze tariki 25/12/2026. Shyira amafaranga kuri konti yawe ****5401. Usigaranye 12,425 Frw.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr37",
+      "message": "Umubare w'ibanga wawe ni 295048 wo kwemeza kwishyura 8,700 RWF kuri IWACU MARKET. Ntukawuhe undi muntu. Urarangira mu minota 5.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr38",
+      "message": "MWIRINDE ABATEKAMUTWE: Hari ubutumwa bw'ibinyoma buvuga ngo \"Konti yawe ****6095 yakiriye 500,000 RWF avuye kwa KAREKEZI JOHN\". Ntimusubize amafaranga mutarareba kuri konti yanyu.",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr39",
+      "message": "Mukiriya mwiza, ejo tariki 24/12/2026 konti yawe ****2714 izakurwaho 15,000 Frw yo kwizigamira. Ubu ufiteho 18,650 Frw. Ref SV-30288",
+      "expect": null
+    },
+    {
+      "id": "exam2-tr40",
+      "message": "Muraho neza! Ya mafaranga 20,000 narayohereje kuri konti yawe ejo, wayabonye? Umbwire niba yagezeho.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t01",
+      "message": "Dear Customer, a transfer of RWF 85,000 from your account ****4127 to MUKANDORI JEANNE, account ****7730, was successfully scheduled for 24-12-2026. Available balance RWF 402,115. Ref SCH26353118.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t02",
+      "message": "Standing order created: RWF 150,000 from A/C xx2296 to A/C xx8035 (Kabuga Rentals Ltd), monthly, first debit 25/12/2026. Bal RWF 571,700. Ref SO44871.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t03",
+      "message": "Your standing order SO30219 was amended on 20-12-2026. RWF 60,000 (previously RWF 50,000) from acct *6158 to acct *9043 NDAHIRO SAMUEL. Balance: RWF 238,400.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t04",
+      "message": "RWF 33,500 will be debited from your account ending 7016 on 23/12/2026 in favour of KIGALI FIBRE LTD, account ending 2284. Current balance RWF 91,260. Ref BP7710342.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t05",
+      "message": "Direct debit mandate DD-558120 registered on your a/c ***3349 in favour of UMURAVA INSURANCE, a/c ***6601. Maximum RWF 45,000 per month. Bal RWF 187,900.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t06",
+      "message": "Beneficiary added: NSHIMIYIMANA OLIVE, account 4009****517, was linked to your account 4009****286 on 19/12/2026 with a transfer limit of RWF 1,000,000. Ref BEN90127.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t07",
+      "message": "Mandate accepted. IGISUBIZO SACCO can now collect up to RWF 25,000 from your acct ...8420 into acct ...1175. Available balance RWF 64,300. Ref MND2612204.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t08",
+      "message": "Transfer of RWF 720,000 from A/C **5503 to HIRWA CONSTRUCTION LTD, A/C **1948, was submitted on 21/12/2026 and is awaiting approval by the second signatory. Avail bal RWF 3,204,550. Ref FT26355PQ7.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t09",
+      "message": "We have received your instruction to pay RWF 48,000 from account ending 9912 to account ending 3067, Uwamahoro Denise. It has been queued and you will be notified once completed. Balance RWF 155,020.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t10",
+      "message": "RWF 260,000 sent from acct xx7485 to acct xx0632 (MANZI YVAN) is still processing at the receiving bank. Do not send again. Ref TX8840917, 22-12-2026.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t11",
+      "message": "Incoming transfer of RWF 415,000 from BYIRINGIRO FELIX, a/c *2239, to your a/c *8054 has been received for verification. Funds will be credited after compliance review. Bal RWF 12,780.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t12",
+      "message": "Your transfer of RWF 95,000 from account ****6271 to KAMIKAZI LILIANE, account ****4108, was declined on 18/12/2026: insufficient funds. Available balance RWF 41,330. Ref FT26352ZX1.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t13",
+      "message": "Txn FAILED: DR RWF 20,000 | A/C xx1384 | Benef 078****655 TUYISENGE MARC | Chg RWF 0 | Bal RWF 58,415 | 23DEC26 | Ref MW118204",
+      "expect": null
+    },
+    {
+      "id": "exam3-t14",
+      "message": "Payment of RWF 17,300 to WASAC from your account *3790 timed out. Your account was not debited. Balance RWF 76,900. Ref BL5520163.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t15",
+      "message": "Card **** 5836 purchase of RWF 64,200 at UBUMWE ELECTRONICS on 20/12/2026 was not completed: daily limit exceeded. Available balance RWF 318,000. Auth 007216.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t16",
+      "message": "RWF 120,000 has been authorised on your card ending 2468 at LAKE KIVU SERENE HOTEL on 21-12-2026. This amount is on hold and has not been charged. Available balance RWF 276,450. Auth 551908.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t17",
+      "message": "Pre-authorisation: RWF 50,000 reserved on a/c **9175 (card **3302) by ENGEN FUEL REMERA. Final amount will be posted later. Ledger bal RWF 210,000, available bal RWF 160,000.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t18",
+      "message": "Reversal: RWF 40,000 debited from your account ****5620 to account ****8813 (GATETE HERVE) on 19/12/2026 has been reversed. Balance RWF 133,075. Ref RV26353044.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t19",
+      "message": "The credit of RWF 210,000 from acct xx6047 KARANGWA PIUS to your acct xx1931 was posted in error and has been cancelled. Available bal RWF 28,640. Ref CX77105.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t20",
+      "message": "Your transfer of RWF 75,000 from A/C ...4482 to A/C ...7359, MUREKATETE ANGE, was cancelled at your request on 22-12-2026 before settlement. Bal RWF 309,900. Ref FT26356LM.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t21",
+      "message": "Good news! You have been pre-approved for a loan of RWF 500,000 payable straight into your account ****2715. Fee RWF 5,000. Your current balance is RWF 19,240. Reply YES before 25/12/2026.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t22",
+      "message": "Reminder: your loan repayment of RWF 92,400 is due on 24-12-2026 and will be collected from acct *8369. Available balance RWF 51,070. Loan ref LN330781.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t23",
+      "message": "Weekly summary for a/c xx3594, 18/12/2026 to 24/12/2026: total debited RWF 184,300, total credited RWF 260,000, charges RWF 1,400. Closing balance RWF 347,115.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t24",
+      "message": "Your monthly statement for account ending 6820 is ready. Money in: RWF 890,000. Money out: RWF 742,650. Balance RWF 201,385. Largest payment: RWF 300,000 to account ending 1147.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t25",
+      "message": "Your daily transfer limit on account ***7268 was changed from RWF 500,000 to RWF 2,000,000 on 23/12/2026. Balance RWF 1,115,800. Ref LM60418.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t26",
+      "message": "Balance enquiry on A/C **4056, 20-12-2026 16:41. Ledger balance RWF 98,700. Available balance RWF 93,700. Ref BE118093.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t27",
+      "message": "418062 is your code to confirm RWF 135,000 from account ****9384 to NKUSI BRIAN, account ****2016. Valid for 5 minutes. Never share this code.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t28",
+      "message": "Use OTP 770153 to authorise the payment of RWF 27,990 to INZOZI BOOKSHOP with card ending 6194. Ref ECM40022, 21/12/2026.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t29",
+      "message": "MUTABAZI CEDRIC (acct xx5271) has requested RWF 38,000 from your acct xx8906. Open the app to pay or decline. Balance RWF 104,550. Ref RQ20931.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t30",
+      "message": "Invoice INV-0672 from TERIMBERE PRINTERS: RWF 56,000 to be paid to account ****3118. You can pay from your account ****7045. Available balance RWF 88,200.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t31",
+      "message": "Your cheque book of 25 leaves for a/c *1629 has been issued and is ready at Huye branch. Collection fee RWF 5,000 payable on pick-up. Bal RWF 460,380.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t32",
+      "message": "Cheque no. 000427 for RWF 280,000 drawn on your account ...3873 payable to RUBAVU TIMBER LTD was stopped on 19/12/2026 as instructed. Balance RWF 905,600.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t33",
+      "message": "Cheque 001155 for RWF 175,000 from SEBAHIRE ALPHONSE, a/c xx7702, deposited to your a/c xx4965 was returned unpaid on 22-12-2026. Reason: refer to drawer. Available bal RWF 33,910.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t34",
+      "message": "Pay with your card ending 8027 at any supermarket until 25/12/2026 and get RWF 5,000 cashback credited to your account ****6493. Minimum spend RWF 50,000.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t35",
+      "message": "Customers who sent RWF 100,000 from their account were credited RWF 2,000 last week. Your account *5148 qualifies too! Send any amount by 24-12-2026 to win.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t36",
+      "message": "FRAUD ALERT: Beware of fake SMS such as \"Your account ****1234 has been credited with RWF 300,000 from UWINEZA SANDRINE. Bal RWF 312,000. Ref FT99120\". We never ask you to send money back.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t37",
+      "message": "Hey, the bank just texted me: \"RWF 65,000 debited from A/C xx3027 to A/C xx9581 KEZA NADINE, Bal RWF 14,200, 23/12/2026\". Did you get it on your side?",
+      "expect": null
+    },
+    {
+      "id": "exam3-t38",
+      "message": "I sent the RWF 40,000 for the rent from my account ending 2873 to your account ending 6350 this morning, ref FT26357. Check your balance and tell me. Aline",
+      "expect": null
+    },
+    {
+      "id": "exam3-t39",
+      "message": "Your USD account ****7196 was credited with USD 450.00 from HORIZON TRANSLATIONS LLC, account ****3825, on 21/12/2026. Available balance USD 1,310.25. Ref SW26355018.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t40",
+      "message": "EUR 120.00 debited from A/C xx5064 to A/C xx9938, LEROY CAMILLE. Charges EUR 4.50. Balance EUR 702.80. 18-12-2026 Ref SP118265",
+      "expect": null
+    },
+    {
+      "id": "exam3-t41",
+      "message": "Virement de 90 000 RWF du compte ****3716 vers le compte ****8250 (NIYIBIZI CLAUDE) programmé avec succès pour le 23/12/2026. Solde disponible : 344 500 RWF. Réf VP26352.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t42",
+      "message": "Ordre permanent enregistré : 45 000 RWF par mois de votre compte xx6092 au profit de ECOLE LES PIONNIERS, compte xx1427. Solde : 129 300 RWF. Réf OP7781.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t43",
+      "message": "Votre virement de 310 000 RWF du compte *2584 vers le compte *7063, RWEMA DIDIER, a été soumis et est en attente de validation du deuxième signataire. Solde 1 502 000 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t44",
+      "message": "Paiement de 28 500 RWF à BOUTIQUE AMAHORO par carte ****9417 refusé le 20/12/2026 : solde insuffisant. Solde disponible 11 640 RWF. Réf CB40918.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t45",
+      "message": "L'opération de 52 000 RWF débitée de votre compte ...8135 en faveur du compte ...4690 (INEZA PAULINE) a été annulée et extournée le 22/12/2026. Solde : 176 820 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t46",
+      "message": "Rappel : votre échéance de crédit de 118 000 RWF est à régler le 25/12/2026 depuis le compte xx5307. Solde actuel 60 450 RWF. Dossier CR20817.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t47",
+      "message": "Relevé hebdomadaire du compte ****1978 : total débité 233 000 RWF, total crédité 410 000 RWF, frais 2 100 RWF. Solde au 24/12/2026 : 518 075 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t48",
+      "message": "Code 604917 pour valider le transfert de 70 000 RWF du compte *7842 vers SHEMA THIERRY, compte *3265. Ne le communiquez à personne.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t49",
+      "message": "Le chèque n° 000683 de 145 000 RWF remis sur votre compte ...9053 par GAKWAYA EMILE, compte ...2871, est revenu impayé le 21/12/2026. Solde 47 300 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t50",
+      "message": "Votre compte en devises ****4639 a été crédité de 300,00 EUR par MOREAU JULIE, compte ****7512, le 19/12/2026. Solde : 845,60 EUR. Réf SW90417.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t51",
+      "message": "Kohereza RWF 55,000 kuva kuri konti yawe ****7203 kuri konti ****1846 ya HAKIZIMANA Innocent byateganyijwe ku itariki 24/12/2026. Amafaranga usigaranye: RWF 203,600. Ref GT5519.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t52",
+      "message": "Ubusabe bwawe bwo kohereza RWF 340,000 kuva kuri konti *4918 kuri konti *6037 (UMUHOZA Carine) bwakiriwe, butegereje kwemezwa n'undi usinya. Asigaye: RWF 1,270,000.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t53",
+      "message": "Kohereza RWF 25,000 kuri MUKARUGWIZA Esther, konti xx8571, ntibyakunze kuko amafaranga ari kuri konti yawe xx2390 adahagije. Asigaye: RWF 8,450. 21/12/2026",
+      "expect": null
+    },
+    {
+      "id": "exam3-t54",
+      "message": "RWF 62,000 yari yakuwe kuri konti yawe ****5846 yoherezwa kuri konti ****3179 (NDAYISABA Vincent) yasubijwe, igikorwa cyahagaritswe ku itariki 20/12/2026. Asigaye: RWF 151,900.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t55",
+      "message": "Turakwibutsa ko inguzanyo yawe igomba kwishyurwa RWF 73,500 bitarenze 23/12/2026. Azakurwa kuri konti yawe *9620. Ubu ufiteho RWF 40,115. Ref LN77402.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t56",
+      "message": "Umubare w'ibanga 295730 wo kwemeza kohereza RWF 80,000 kuva kuri konti xx6715 kuri ISHIMWE Kevine, konti xx1082. Ntuwuhe undi muntu.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t57",
+      "message": "NIYOMUGABO Jules aragusaba kumwishyura RWF 18,000 kuri konti ye ****4753. Emeza cyangwa wange muri porogaramu. Konti yawe ****8926 ifiteho RWF 95,300.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t58",
+      "message": "Incamake y'icyumweru kuri konti *3508: ayinjiye RWF 320,000, ayasohotse RWF 275,400, ikiguzi RWF 1,800. Asigaye ku itariki 24/12/2026: RWF 166,250.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t59",
+      "message": "Itonde! Abatekamutwe bohereza ubutumwa ngo \"Konti yawe ****5511 yakiriye RWF 200,000 avuye kuri UWASE Joselyne, asigaye RWF 214,000\". Ntugasubize amafaranga utabanje kureba konti yawe.",
+      "expect": null
+    },
+    {
+      "id": "exam3-t60",
+      "message": "Muraho, nakohereje RWF 30,000 kuri konti yawe irangira na 7364 nyakuye ku yanjye irangira na 2059, ref FT8812. Reba niba yahageze umbwire. Claudine",
+      "expect": null
+    },
+    {
+      "id": "exam3-m01",
+      "message": "RWF 45,000 has left your account ****3381 for UWASE CLARISSE, account ****9027. Charges RWF 200. Balance RWF 312,450. Ref FT26352K81Q.",
+      "expect": {
+        "direction": "out",
+        "amount": 45000,
+        "fee": 200,
+        "balance": 312450,
+        "own_ending": "3381",
+        "other_ending": "9027"
+      }
+    },
+    {
+      "id": "exam3-m02",
+      "message": "Acct XX7714 (HABIMANA ERIC) has been credited with RWF 120,000 from your acct XX2058. Fee: RWF 500. Avail bal: RWF 88,310. 19/12/2026 14:22",
+      "expect": {
+        "direction": "out",
+        "amount": 120000,
+        "fee": 500,
+        "balance": 88310,
+        "own_ending": "2058",
+        "other_ending": "7714"
+      }
+    },
+    {
+      "id": "exam3-m03",
+      "message": "Transfer complete. To: Ingabire Solange, A/C ...6643. From: your A/C ...1190. Amount: 250,000 RWF. Commission 1,000 RWF, VAT 180 RWF. New balance 1,042,775 RWF.",
+      "expect": {
+        "direction": "out",
+        "amount": 250000,
+        "fee": 1180,
+        "balance": 1042775,
+        "own_ending": "1190",
+        "other_ending": "6643"
+      }
+    },
+    {
+      "id": "exam3-m04",
+      "message": "Card ending 4471 used at SIMBA CORNER KIMIRONKO for RWF 18,650 on 20-12-2026. Purchase completed. Available balance RWF 203,900.",
+      "expect": {
+        "direction": "out",
+        "amount": 18650,
+        "fee": 0,
+        "balance": 203900,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m05",
+      "message": "Dear Customer, your a/c 4002****815 was debited RWF 75,000.00 on 21-DEC-2026 in favour of a/c 1000****332 NIYONZIMA PATRICK. Ledger bal RWF 510,220.00, available bal RWF 490,220.00.",
+      "expect": {
+        "direction": "out",
+        "amount": 75000,
+        "fee": 0,
+        "balance": 490220,
+        "own_ending": "815",
+        "other_ending": "332"
+      }
+    },
+    {
+      "id": "exam3-m06",
+      "message": "Cash withdrawal of RWF 60,000 from your a/c *5529 at an ATM on 22/12/2026 18:07. Charge RWF 300. Bal RWF 17,045.",
+      "expect": {
+        "direction": "out",
+        "amount": 60000,
+        "fee": 300,
+        "balance": 17045,
+        "own_ending": "5529",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m07",
+      "message": "You moved RWF 30,000 from your account ending 8846 to mobile wallet 078****219 (Mukamana Josiane). Fee RWF 250. Remaining balance RWF 64,120.",
+      "expect": {
+        "direction": "out",
+        "amount": 30000,
+        "fee": 250,
+        "balance": 64120,
+        "own_ending": "8846",
+        "other_ending": "219"
+      }
+    },
+    {
+      "id": "exam3-m08",
+      "message": "Bank of Kigali: RWF 500,000 sent from your account ***7320 to ***4418, KAGABO JEAN BOSCO. Fee RWF 0. Bal RWF 2,315,600. Txn 26355091.",
+      "expect": {
+        "direction": "out",
+        "amount": 500000,
+        "fee": 0,
+        "balance": 2315600,
+        "own_ending": "7320",
+        "other_ending": "4418"
+      }
+    },
+    {
+      "id": "exam3-m09",
+      "message": "Payment of RWF 22,000 to REG CASH POWER from your account *6107 was successful. Token 4417 0926 3380 1752 6049. Balance RWF 140,005.",
+      "expect": {
+        "direction": "out",
+        "amount": 22000,
+        "fee": 0,
+        "balance": 140005,
+        "own_ending": "6107",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m10",
+      "message": "EQUITY BANK. Confirmed: account 40**661 received RWF 90,000 from your account 40**203 on 22/12/2026 09:14. Beneficiary: Mutesi Diane. Cost RWF 150.",
+      "expect": {
+        "direction": "out",
+        "amount": 90000,
+        "fee": 150,
+        "balance": null,
+        "own_ending": "203",
+        "other_ending": "661"
+      }
+    },
+    {
+      "id": "exam3-m11",
+      "message": "Standing order executed 24-12-2026: RWF 150,000 paid from your acct ...2296 to acct ...8035 (KABUGA RENTALS LTD). Balance RWF 421,700. Ref SO44871.",
+      "expect": {
+        "direction": "out",
+        "amount": 150000,
+        "fee": 0,
+        "balance": 421700,
+        "own_ending": "2296",
+        "other_ending": "8035"
+      }
+    },
+    {
+      "id": "exam3-m12",
+      "message": "Loan instalment of RWF 84,300 was collected from your account xx3952 on 23-12-2026. Balance after collection: RWF 36,480. Loan ref LN208845.",
+      "expect": {
+        "direction": "out",
+        "amount": 84300,
+        "fee": 0,
+        "balance": 36480,
+        "own_ending": "3952",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m13",
+      "message": "DR RWF 12,500 | Acct **0974 | Benef acct **5586 TWIZERE AIMABLE | Chg RWF 100 | Bal RWF 9,830 | 18DEC26 | Ref 7710-226",
+      "expect": {
+        "direction": "out",
+        "amount": 12500,
+        "fee": 100,
+        "balance": 9830,
+        "own_ending": "0974",
+        "other_ending": "5586"
+      }
+    },
+    {
+      "id": "exam3-m14",
+      "message": "I&M Bank: your card **** 2093 was charged RWF 37,400 by KIVU STAY LODGE on 21/12/2026. Available balance: RWF 265,000.",
+      "expect": {
+        "direction": "out",
+        "amount": 37400,
+        "fee": 0,
+        "balance": 265000,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m15",
+      "message": "Hi Olivier, your transfer to Umutoni Grace (acct ending 3379) went through. We took RWF 200,000 from your acct ending 6412, plus RWF 600 in charges. You now have RWF 733,150.",
+      "expect": {
+        "direction": "out",
+        "amount": 200000,
+        "fee": 600,
+        "balance": 733150,
+        "own_ending": "6412",
+        "other_ending": "3379"
+      }
+    },
+    {
+      "id": "exam3-m16",
+      "message": "Cheque no. 000318 for RWF 310,000 drawn on your account ##4790 was paid to BUGESERA HARDWARE LTD on 22-12-2026. Balance RWF 1,180,400.",
+      "expect": {
+        "direction": "out",
+        "amount": 310000,
+        "fee": 0,
+        "balance": 1180400,
+        "own_ending": "4790",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m17",
+      "message": "Your RTGS payment has settled. Beneficiary: VIRUNGA SUPPLIES LTD, a/c xxxx7243. Ordering a/c: xxxx1865. RWF 3,400,000. Charges: RWF 3,000. Available balance: RWF 6,052,900. Ref RT2635714.",
+      "expect": {
+        "direction": "out",
+        "amount": 3400000,
+        "fee": 3000,
+        "balance": 6052900,
+        "own_ending": "1865",
+        "other_ending": "7243"
+      }
+    },
+    {
+      "id": "exam3-m18",
+      "message": "School fees of RWF 165,000 paid to GS RUGANDO, acct *2281, out of your acct *9306. No fee charged. 19 Dec 2026, receipt SF55017.",
+      "expect": {
+        "direction": "out",
+        "amount": 165000,
+        "fee": 0,
+        "balance": null,
+        "own_ending": "9306",
+        "other_ending": "2281"
+      }
+    },
+    {
+      "id": "exam3-m19",
+      "message": "RWF 80,000 has arrived in your account ****2750 from account ****6198, NSENGIYUMVA FABRICE. Balance RWF 97,600.",
+      "expect": {
+        "direction": "in",
+        "amount": 80000,
+        "fee": 0,
+        "balance": 97600,
+        "own_ending": "2750",
+        "other_ending": "6198"
+      }
+    },
+    {
+      "id": "exam3-m20",
+      "message": "Acct XX4409 (MUKESHIMANA ALINE) was debited RWF 55,000 and your acct XX8137 was credited. Your bal: RWF 201,340. 20/12/2026 11:35",
+      "expect": {
+        "direction": "in",
+        "amount": 55000,
+        "fee": 0,
+        "balance": 201340,
+        "own_ending": "8137",
+        "other_ending": "4409"
+      }
+    },
+    {
+      "id": "exam3-m21",
+      "message": "BPR Bank: salary of RWF 640,000 from RUHANGO TEA COOPERATIVE posted to your a/c **3018 on 24/12/2026. Avail. bal RWF 652,275.",
+      "expect": {
+        "direction": "in",
+        "amount": 640000,
+        "fee": 0,
+        "balance": 652275,
+        "own_ending": "3018",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m22",
+      "message": "Funds received. From: Bizimana Theogene, A/C ...5062. To: your A/C ...7791. Amount: 1,200,000 RWF. New balance: 1,263,480 RWF. 23-12-2026.",
+      "expect": {
+        "direction": "in",
+        "amount": 1200000,
+        "fee": 0,
+        "balance": 1263480,
+        "own_ending": "7791",
+        "other_ending": "5062"
+      }
+    },
+    {
+      "id": "exam3-m23",
+      "message": "Cash deposit of RWF 100,000 made by IRADUKUNDA KEVIN into your account *6634 at Musanze branch. Balance RWF 148,920. Slip 009914.",
+      "expect": {
+        "direction": "in",
+        "amount": 100000,
+        "fee": 0,
+        "balance": 148920,
+        "own_ending": "6634",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m24",
+      "message": "You received RWF 15,000 from 073****804 (Nyirahabimana Rose) in your account ending 1527. Your balance is RWF 22,410.",
+      "expect": {
+        "direction": "in",
+        "amount": 15000,
+        "fee": 0,
+        "balance": 22410,
+        "own_ending": "1527",
+        "other_ending": "804"
+      }
+    },
+    {
+      "id": "exam3-m25",
+      "message": "Ecobank: A/C ****9640 credited with RWF 275,000 on 21/12/2026. Sender: MUSONI TRADING LTD, A/C ****0358. Ledger balance RWF 1,018,300. Available balance RWF 998,300.",
+      "expect": {
+        "direction": "in",
+        "amount": 275000,
+        "fee": 0,
+        "balance": 998300,
+        "own_ending": "9640",
+        "other_ending": "0358"
+      }
+    },
+    {
+      "id": "exam3-m26",
+      "message": "CR RWF 47,250 | Acct **6283 | By order of acct **1709 DUSABE YVETTE | Bal RWF 51,900 | 25DEC26 | Ref 8816-403",
+      "expect": {
+        "direction": "in",
+        "amount": 47250,
+        "fee": 0,
+        "balance": 51900,
+        "own_ending": "6283",
+        "other_ending": "1709"
+      }
+    },
+    {
+      "id": "exam3-m27",
+      "message": "Interest of RWF 3,815 has been credited to your savings account xx5478. Balance RWF 764,215. 24-12-2026",
+      "expect": {
+        "direction": "in",
+        "amount": 3815,
+        "fee": 0,
+        "balance": 764215,
+        "own_ending": "5478",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m28",
+      "message": "Your account 2100****946 has been credited by 2100****058 MUGISHA ARNAUD with RWF 350,000. Incoming transfer charge RWF 200. Available: RWF 402,660. Ref IN26354772.",
+      "expect": {
+        "direction": "in",
+        "amount": 350000,
+        "fee": 200,
+        "balance": 402660,
+        "own_ending": "946",
+        "other_ending": "058"
+      }
+    },
+    {
+      "id": "exam3-m29",
+      "message": "Your loan of RWF 800,000 was disbursed to your account *7157 on 18/12/2026. Balance RWF 811,350. Loan ref LN415520.",
+      "expect": {
+        "direction": "in",
+        "amount": 800000,
+        "fee": 0,
+        "balance": 811350,
+        "own_ending": "7157",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m30",
+      "message": "Uwimana Beatrice sent you RWF 25,000. Paid from acct ending 7408 into your acct ending 3685. You now have RWF 39,075.",
+      "expect": {
+        "direction": "in",
+        "amount": 25000,
+        "fee": 0,
+        "balance": 39075,
+        "own_ending": "3685",
+        "other_ending": "7408"
+      }
+    },
+    {
+      "id": "exam3-m31",
+      "message": "Votre compte ****2947 a été débité de 85 000 RWF en faveur de RUTAGANDA ERIC, compte ****6815, le 20/12/2026. Frais : 400 RWF. Solde : 219 750 RWF.",
+      "expect": {
+        "direction": "out",
+        "amount": 85000,
+        "fee": 400,
+        "balance": 219750,
+        "own_ending": "2947",
+        "other_ending": "6815"
+      }
+    },
+    {
+      "id": "exam3-m32",
+      "message": "Achat de 23 700 RWF effectué avec votre carte ****7031 chez PHARMACIE UBUZIMA le 22/12/2026. Solde disponible : 94 180 RWF.",
+      "expect": {
+        "direction": "out",
+        "amount": 23700,
+        "fee": 0,
+        "balance": 94180,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m33",
+      "message": "Access Bank : le compte xx8402 de KAYITESI NADIA a reçu 140 000 RWF depuis votre compte xx5196. Commission 500 RWF, TVA 90 RWF. Nouveau solde 377 010 RWF. Réf VT88120.",
+      "expect": {
+        "direction": "out",
+        "amount": 140000,
+        "fee": 590,
+        "balance": 377010,
+        "own_ending": "5196",
+        "other_ending": "8402"
+      }
+    },
+    {
+      "id": "exam3-m34",
+      "message": "Virement reçu : 430 000 RWF de SOCIETE MUHAZI SARL, compte ...1538, sur votre compte ...9274 le 23/12/2026. Solde : 498 600 RWF.",
+      "expect": {
+        "direction": "in",
+        "amount": 430000,
+        "fee": 0,
+        "balance": 498600,
+        "own_ending": "9274",
+        "other_ending": "1538"
+      }
+    },
+    {
+      "id": "exam3-m35",
+      "message": "Versement d'espèces de 65 000 RWF effectué sur votre compte *4813 à l'agence de Rubavu le 19/12/2026. Solde : 83 225 RWF. Reçu 20461.",
+      "expect": {
+        "direction": "in",
+        "amount": 65000,
+        "fee": 0,
+        "balance": 83225,
+        "own_ending": "4813",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m36",
+      "message": "RWF 35,000 yakuwe kuri konti yawe ****2217 yoherezwa kuri konti ****8864 ya MUNYANEZA Alexis. Ikiguzi: RWF 200. Usigaranye RWF 118,700. 21/12/2026",
+      "expect": {
+        "direction": "out",
+        "amount": 35000,
+        "fee": 200,
+        "balance": 118700,
+        "own_ending": "2217",
+        "other_ending": "8864"
+      }
+    },
+    {
+      "id": "exam3-m37",
+      "message": "Konti *5173 ya UWERA Chantal yakiriye RWF 70,000 avuye kuri konti yawe *3946. Ikiguzi: RWF 300. Amafaranga asigaye: RWF 46,520. Ref KH20418.",
+      "expect": {
+        "direction": "out",
+        "amount": 70000,
+        "fee": 300,
+        "balance": 46520,
+        "own_ending": "3946",
+        "other_ending": "5173"
+      }
+    },
+    {
+      "id": "exam3-m38",
+      "message": "Bank of Kigali: Wabikuje RWF 50,000 kuri konti yawe xx7689 ku itariki 24/12/2026. Ikiguzi RWF 250. Asigaye RWF 132,400.",
+      "expect": {
+        "direction": "out",
+        "amount": 50000,
+        "fee": 250,
+        "balance": 132400,
+        "own_ending": "7689",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam3-m39",
+      "message": "Konti yawe ****1362 yakiriye RWF 95,000 avuye kuri NTAWUKURIRYAYO Joseph, konti ****4725. Amafaranga ufite ubu: RWF 160,840.",
+      "expect": {
+        "direction": "in",
+        "amount": 95000,
+        "fee": 0,
+        "balance": 160840,
+        "own_ending": "1362",
+        "other_ending": "4725"
+      }
+    },
+    {
+      "id": "exam3-m40",
+      "message": "MUKAMUSONI Florence yakohereje RWF 28,000 avuye kuri konti xx9087, yageze kuri konti yawe xx6341 ku itariki 22/12/2026. Asigaye: RWF 33,615.",
+      "expect": {
+        "direction": "in",
+        "amount": 28000,
+        "fee": 0,
+        "balance": 33615,
+        "own_ending": "6341",
+        "other_ending": "9087"
+      }
+    },
+    {
+      "id": "exam4-trap-rw-01",
+      "message": "BK: RWF 150,000 azoherezwa kuri konti ****4471 ya UWASE Diane ku wa 24/12/2026 saa 08:00, avuye kuri konti yawe ****9021. Ref: SCH88213. Asigaye kuri konti: RWF 612,400.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-02",
+      "message": "Kohereza RWF 85,000 uvana kuri konti ****3316 ujya kwa BIZIMANA Claude (****7702) birategereje ko ubyemeza muri app. Ref: AP240551, 21/12/2026 16:40. Usigaranye RWF 233,900.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-03",
+      "message": "Equity Bank: Turacyatunganya ihererekanya rya RWF 320,000 riva kuri konti yawe ****5528 rijya kuri konti ****1043 ya MUKAMANA Alice. Ref: EQ7719320. 20/12/2026 11:05. Amafaranga ariho: RWF 890,150. Tuzakumenyesha nibirangira.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-04",
+      "message": "Ubusabe bwawe bwo kohereza RWF 1,200,000 kuri konti ****6690 ya NSENGIYUMVA Patrick bwanzwe na banki ku wa 22/12/2026 saa 09:14. Nta mafaranga yakuwe kuri konti yawe ****2805. Ref: RJ559102. Asigaye: RWF 1,345,000.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-05",
+      "message": "I&M Bank: Kwishyura RWF 27,600 kuri KIGABIRO SUPERMARKET ukoresheje konti ****8134 ntibyakunze ku wa 19/12/2026 18:52. Ref: IM40028817. Asigaye kuri konti ni RWF 104,300. Ongera ugerageze.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-06",
+      "message": "Wahagaritse ihererekanya rya RWF 70,000 ryari kujya kuri konti ****3951 ya INGABIRE Solange. Konti yawe ****6407 ntiyakozweho. Ref: CN100482, 23/12/2026 07:31. Asigaye: RWF 158,020.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-07",
+      "message": "RWF 60,000 wageragezaga koherereza TUYISENGE Jado kuri konti ****9917 yagaruwe na banki yakira kuko nimero ya konti atari yo. Ntiyigeze ava kuri konti yawe ****4260. Ref: RT30916, 18/12/2026 15:20. Usigaranye RWF 77,450.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-08",
+      "message": "Ecobank: RWF 48,000 yabaye afatiriwe kuri konti yawe ****1172 kubera icyumba wafashe muri HOTEL AMAHUMBEZI ku wa 20/12/2026 13:08. Ntarakurwaho burundu. Ref: HD660218. Ayo wakoresha: RWF 301,500.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-09",
+      "message": "Itegeko rihoraho ryashyizweho: buri kwezi RWF 100,000 azajya ava kuri konti yawe ****7083 ajya kuri konti ****2549 ya UMUHOZA Grace. Ref: SO41127, 21/12/2026 10:10. Asigaye ubu: RWF 465,800.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-10",
+      "message": "BPR: HABIMANA Innocent, konti ****8026, yongewe ku rutonde rw'abo wohererezaho amafaranga avuye kuri konti ****3390. Ushobora kumwoherereza kugeza kuri RWF 2,000,000 ku munsi. Ref: BN77015, 22/12/2026 12:44.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-11",
+      "message": "Turakwibutsa gushyira RWF 25,000 kuri konti yawe y'ubwizigame ****5461 bitarenze ku wa 25/12/2026. Ubu iriho RWF 175,000. Ref: SV00932.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-12",
+      "message": "MUTONI Josiane (konti ****6178) aragusaba kumwishyura RWF 35,000. Emeza cyangwa uhakane muri app. Azava kuri konti yawe ****9540. Ref: RP820064, 19/12/2026 20:15. Asigaye: RWF 88,700.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-13",
+      "message": "BK: Mukiriya, wemerewe inguzanyo ya RWF 500,000 ishobora guhita ishyirwa kuri konti yawe ****2093. Kuyakira, kanda *334#. Ref: LO55810. Birangira 25/12/2026. Asigaye kuri konti: RWF 12,350.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-14",
+      "message": "Ubwishyu bw'inguzanyo LN****7714 bungana na RWF 92,400 bugomba kuba bwageze kuri konti ****4038 ku wa 24/12/2026. Nibutaboneka, uzacibwa amande. Asigaye kuri konti: RWF 41,000.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-15",
+      "message": "Incamake ya konti ****6852 kuva 18/12/2026 kugeza 24/12/2026: hinjiye RWF 740,000, hasohotse RWF 512,300, ibikorwa 14. Asigaye: RWF 398,650. Ref: ST90117.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-16",
+      "message": "Equity Bank: Umubare ntarengwa w'amafaranga wohereza ku munsi kuri konti ****1927 wahinduwe uva kuri RWF 500,000 ugera kuri RWF 1,500,000 ku wa 23/12/2026 saa 08:26. Ref: LM20483. Asigaye: RWF 267,900.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-17",
+      "message": "Sheki No 002218 ya RWF 430,000 wari watanze kuri konti ****7349 yagarutse itishyuwe kuko uwayisinye NDAYISABA Felix nta mafaranga ahagije afite. Ref: CQ11827, 21/12/2026. Asigaye: RWF 96,200.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-18",
+      "message": "Wasabye ko sheki No 000764 ya RWF 180,000 yandikiwe GASANA Robert ihagarikwa. Ntizishyurwa ivuye kuri konti yawe ****5015. Ref: SP33094, 18/12/2026 09:47. Asigaye: RWF 520,000.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-19",
+      "message": "Kode yawe ni 604918. Yikoreshe wemeza kohereza RWF 65,000 uva kuri konti ****8263 ujya kuri konti ****3710 ya IRADUKUNDA Kevin. Imara iminota 5. Ntuyihe undi muntu. 22/12/2026 19:03.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-20",
+      "message": "I&M Bank iraburira: hari ababeshya ko RWF 200,000 yayobeye kuri konti yawe bakagusaba kuyasubiza kuri konti ****0000. Ntukohereze. Banza urebe amafaranga asigaye kuri konti yawe. 20/12/2026, Ref: SEC1182.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-21",
+      "message": "Muraho neza, ndi Aline. Nagushyiriye 50,000 kuri ya konti yawe irangira na 4825 ejo ku wa 19/12/2026 saa 17:30, reba niba yahageze umbwire. Bampaye ref FT99120.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-22",
+      "message": "BK: Konti yawe y'amadolari ****9306 yakiriye USD 250.00 avuye kwa KAYITESI Sandrine ku wa 21/12/2026 saa 14:09. Ref: FX71802. Asigaye: USD 1,140.35.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-23",
+      "message": "RWF 145,000 ntiyakuwe kuri konti yawe ****2671 kuko adahagije. Kwishyura ishuri ECOLE UMUCYO ntibyarangiye. Ref: NF48210, 23/12/2026 11:58. Asigaye: RWF 63,150.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-24",
+      "message": "Niwemeza, RWF 300,000 arakurwa kuri konti ****6943 ashyirwe kuri konti ****1508 ya RUKUNDO Olivier, ikiguzi RWF 1,000. Subiza YEGO cyangwa OYA. Ref: CF20731, 24/12/2026 10:22. Asigaye: RWF 715,000.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-25",
+      "message": "Umukoresha wawe IKIREZI COFFEE LTD yatumenyesheje ko umushahara wa RWF 285,000 uzashyirwa kuri konti yawe ****7436 ku wa 25/12/2026. Ref: PY60155. Ubu hariho RWF 9,800.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-26",
+      "message": "Ikarita yawe ****5589 yangiwe kubikuza RWF 80,000 ku cyuma cya Remera ku wa 19/12/2026 saa 21:36. Umubare w'ibanga wanditse nabi. Konti ntiyavuyeho amafaranga. Ref: ATM90344. Asigaye: RWF 214,600.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-27",
+      "message": "Ecobank: Twakiriye sheki No 001932 ya RWF 275,000 ivuye kwa MUGISHA Emmanuel. Amafaranga ntarajya kuri konti yawe ****3864; bizafata iminsi 3 y'akazi. Ref: CL50291, 22/12/2026. Asigaye: RWF 131,400.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-28",
+      "message": "Ushobora kurenza amafaranga ari kuri konti ****9152 ukabikuza kugeza kuri RWF 150,000. Iyi serivisi irakinguye kugeza ku wa 25/12/2026. Ref: OD17736. Asigaye kuri konti: RWF 3,200.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-29",
+      "message": "ISOKO ONLINE yemeye kugusubiza RWF 39,900 waguzemo ibintu. Azagera kuri konti yawe ****4617 mu minsi 5 y'akazi. Ref: RF28405, 20/12/2026 15:33. Asigaye: RWF 57,000.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-30",
+      "message": "Mukuru wanjye, dore ubutumwa banki yanyoherereje: 'Konti yawe ****2380 yakiriye RWF 410,000 avuye kuri konti ****7105. Asigaye RWF 455,000. Ref: FT61938, 23/12/2026.' Ubwo nzaguhaho make ejo.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-31",
+      "message": "RRA: Turakwibutsa kwishyura umusoro wa RWF 118,000 bitarenze ku wa 24/12/2026. Koresha inyandiko No 52****8841 kuri banki yawe. Niba utarishyura, uzacibwa inyongera ya 10%.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-32",
+      "message": "Bite Kalisa, ntiwibagirwe kunyoherereza ya 20,000 y'ikimina kuri konti yanjye ****6029. Abandi barayatanze ku wa 20/12/2026, hasigaye wowe gusa. Urakoze.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-33",
+      "message": "Ikarita yawe ****7291 yakoreshejwe kwishyura EUR 42.80 kuri LIBRAIRIE DU MIDI ku wa 18/12/2026 saa 12:17. Ref: CD830147. Ayo wakoresha asigaye: EUR 316.20.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-34",
+      "message": "BPR: Ejo ku wa 23/12/2026 tuzakura RWF 56,700 kuri konti yawe ****1846 yo kwishyura ubwishingizi bwa INEZA INSURANCE. Teganya amafaranga ahagije. Ref: DD40926. Asigaye: RWF 61,300.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-35",
+      "message": "Kode yo kubikuza RWF 40,000 udakoresheje ikarita ni 7719 0462. Ntirakoreshwa. Izarangira ku wa 21/12/2026 saa 18:00. Konti: ****5370. Ref: CW63118. Asigaye: RWF 149,900.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-36",
+      "message": "Igihe cyo kwemeza kohereza RWF 230,000 kuri konti ****8495 ya UWIMANA Chantal cyarangiye ku wa 24/12/2026 saa 13:00. Nta gikorwa cyabaye kuri konti ****2737. Ref: EX71540. Asigaye: RWF 366,000.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-37",
+      "message": "Ubwizigame bwawe bwa RWF 1,000,000 kuri konti ****6214 buzagera ku musozo ku wa 25/12/2026. Inyungu ya RWF 84,000 izongerwaho uwo munsi. Hitamo kububikuza cyangwa kubukomeza. Ref: TD15083.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-38",
+      "message": "Mwatsindiye RWF 750,000! Kugira ngo ashyirwe kuri konti yawe ****0193, banza wohereze RWF 5,000 y'amafaranga ya dosiye kuri 079****226. Ref: WIN20261222. Itariki: 22/12/2026.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-39",
+      "message": "Kuva ku wa 25/12/2026, kohereza amafaranga kuva kuri konti ****3582 ujya mu yindi banki bizajya bicibwa RWF 600 aho kuba RWF 500. Ref: TF00417. Asigaye kuri konti yawe: RWF 202,750.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-rw-40",
+      "message": "Inguzanyo ya RWF 2,500,000 wasabye iracyasuzumwa. Niyemezwa, izoherezwa kuri konti yawe ****9068. Ntacyo usabwa gukora ubu. Ref: LA66209, 19/12/2026 10:51. Asigaye: RWF 73,300.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-01",
+      "message": "BK: Votre virement de 175 000 RWF du compte ****4402 vers le compte ****9138 de UWERA Pascaline est programmé pour le 24/12/2026 à 07:00. Réf: PRG30418. Solde disponible: 628 000 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-02",
+      "message": "Le transfert de 540 000 RWF au débit de votre compte ****7156 en faveur de KAMANZI Eric est en attente de la deuxième signature. Réf: VAL22907, 21/12/2026 09:38. Solde: 2 310 400 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-03",
+      "message": "Ecobank: Votre paiement de 63 500 RWF à IMENA MOTORS depuis le compte ****3021 est en cours de traitement. Réf: ECO551907, 22/12/2026 17:12. Solde: 148 900 RWF. Un avis suivra.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-04",
+      "message": "Virement de 390 000 RWF vers le compte ****6684 de NIYIBIZI Marc rejeté le 20/12/2026 à 11:26: nom du bénéficiaire non conforme. Votre compte ****1879 n'a pas été débité. Réf: REJ71025. Solde: 455 600 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-05",
+      "message": "I&M Bank: Échec du retrait de 50 000 RWF avec votre carte ****2947 au GAB de Huye le 19/12/2026 à 19:44. Aucun montant n'a été prélevé. Réf: GAB80316. Solde: 187 250 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-06",
+      "message": "Vous avez annulé le virement de 82 000 RWF destiné à MUREKATETE Lydie, compte ****5503. Aucun débit sur votre compte ****8370. Réf: ANN14682, 23/12/2026 08:19. Solde: 95 700 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-07",
+      "message": "Le chèque n° 0003391 de 260 000 RWF remis sur votre compte ****6248 est revenu impayé le 18/12/2026. Tireur: SEMANA Thierry. Le montant ne sera pas crédité. Réf: IMP40277. Solde: 119 000 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-08",
+      "message": "Equity Bank: Une somme de 35 000 RWF est bloquée sur votre compte ****9715 à titre de caution par LAC LOCATION AUTO, le 21/12/2026 à 14:55. Débit non définitif. Réf: BLQ66104. Disponible: 271 300 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-09",
+      "message": "Ordre permanent créé: 120 000 RWF seront versés chaque mois depuis votre compte ****2063 au compte ****7491 de INGABO Denise. Réf: OP38815, 22/12/2026 10:03. Solde: 804 000 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-10",
+      "message": "BPR: RUTAYISIRE Alain, compte ****1357, a été ajouté à vos bénéficiaires le 20/12/2026 à 16:28. Plafond de virement: 1 000 000 RWF par jour. Compte source: ****8942. Réf: BEN50733.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-11",
+      "message": "Rappel: votre échéance de prêt de 134 800 RWF sera prélevée sur le compte ****5826 le 24/12/2026. Merci d'approvisionner le compte. Réf: PRT90461. Solde actuel: 76 500 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-12",
+      "message": "GAHONGAYIRE Yvonne vous demande de payer 28 000 RWF sur son compte ****3648. Pour accepter, ouvrez l'application. Compte à débiter: ****7209. Réf: DMP11954, 19/12/2026 12:31. Solde: 66 100 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-13",
+      "message": "BK: Un crédit de 800 000 RWF vous est accordé d'avance et peut être versé sur votre compte ****4587 dès votre accord, jusqu'au 25/12/2026. Réf: OFR27730. Solde: 21 450 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-14",
+      "message": "Relevé du compte ****9860 du 18/12/2026 au 23/12/2026: total crédité 965 000 RWF, total débité 702 150 RWF, frais 3 400 RWF. Solde: 511 900 RWF. Réf: REL60288.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-15",
+      "message": "Le plafond de paiement de votre carte ****6135 est passé de 200 000 RWF à 600 000 RWF le 22/12/2026 à 15:47. Réf: PLF83019. Solde du compte: 349 200 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-16",
+      "message": "Opposition enregistrée sur le chèque n° 0001076 de 310 000 RWF émis à l'ordre de BUGINGO Serge. Il ne sera pas payé depuis votre compte ****4793. Réf: OPP29540, 21/12/2026. Solde: 688 000 RWF.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-17",
+      "message": "Code 380572 pour valider votre virement de 47 000 RWF du compte ****1624 au compte ****8057. Valable 3 minutes, le 23/12/2026 à 20:06. Ne le partagez jamais, même avec la banque.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-18",
+      "message": "Alerte sécurité: de faux SMS annoncent un crédit de 500 000 RWF sur votre compte et demandent de renvoyer l'argent. Vérifiez toujours votre solde avant tout envoi. Ecobank, 20/12/2026, Réf: SEC4409.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-19",
+      "message": "Salut Hervé, je t'ai viré 90 000 RWF sur ton compte qui finit par 2718 ce matin 24/12/2026, réf VIR66310. Dis-moi quand tu l'as reçu, la banque m'a pris 500 de frais.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-fr-20",
+      "message": "I&M Bank: Votre compte devise ****5941 a été débité de 180,00 EUR le 18/12/2026 à 13:22 en faveur de ATELIER VERLAINE. Réf: DEV73128. Solde: 922,40 EUR.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-01",
+      "message": "BK: RWF 210,000 will be transferred from your account ****6317 to MANZI Peter, account ****4950, on 25/12/2026 at 06:00. Ref: SCD48120. Available balance: RWF 733,500.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-02",
+      "message": "Transfer of RWF 1,750,000 from account ****2486 to KEZA SUPPLIES LTD ****9031 is pending approval by the second signatory. Ref: PND61947, 21/12/2026 15:16. Balance: RWF 4,020,000.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-03",
+      "message": "Equity Bank: Your payment of RWF 52,300 to AKAGERA WATER from account ****7820 is being processed. Ref: EQP39058, 19/12/2026 08:43. Balance: RWF 186,700. We will confirm once completed.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-04",
+      "message": "Your transfer of RWF 640,000 to account ****1265 (SHEMA Brian) was declined on 22/12/2026 at 13:29. Reason: daily limit exceeded. Account ****5094 was not debited. Ref: DCL70836. Balance: RWF 905,250.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-05",
+      "message": "I&M Bank: Purchase of RWF 33,900 at UMURAVA ELECTRONICS with card ****8406 was unsuccessful on 20/12/2026 18:07. No funds were taken. Ref: POS21673. Balance: RWF 71,200.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-06",
+      "message": "You cancelled the transfer of RWF 98,000 to UMWALI Joan, account ****3579. Nothing has left your account ****6952. Ref: CXL54801, 23/12/2026 09:55. Balance: RWF 240,600.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-07",
+      "message": "RWF 115,000 addressed to account ****7038 of NKURUNZIZA Leo was returned by the receiving bank before settlement. Your account ****1490 was never debited. Ref: RTN38264, 18/12/2026 16:32. Balance: RWF 302,000.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-08",
+      "message": "Ecobank: A hold of RWF 76,000 has been placed on account ****4173 by VIRUNGA LODGE on 24/12/2026 at 11:11. This is not a final charge. Ref: HLD92507. Available: RWF 418,400.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-09",
+      "message": "Standing order set up: RWF 45,000 to be paid monthly from your account ****9628 to KABERA Rose, account ****2801. Ref: STO16390, 20/12/2026 14:04. Balance: RWF 327,100.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-10",
+      "message": "BPR: ISHIMWE Carine, account ****5746, was added as a beneficiary on account ****8315 on 19/12/2026 at 10:37. You can now send up to RWF 3,000,000 per day. Ref: BNF07482.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-11",
+      "message": "Reminder: your loan instalment of RWF 158,600 falls due on 23/12/2026 and will be taken from account ****3904. Ref: LNR85517. Current balance: RWF 112,000. Please top up your account.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-12",
+      "message": "MUHOZA Trevor has requested RWF 22,500 from you, to be paid to account ****6460. Approve in the app to pay from account ****1738. Ref: RTP43069, 22/12/2026 19:48. Balance: RWF 59,300.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-13",
+      "message": "BK: Congratulations! You qualify for RWF 1,000,000 credited instantly to your account ****7591. Dial *334# to accept by 25/12/2026. Ref: PLN64022. Balance: RWF 8,900.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-14",
+      "message": "Weekly summary for account ****2150, 18/12/2026 to 24/12/2026: money in RWF 620,000, money out RWF 487,900, fees RWF 2,600. Closing balance: RWF 274,300. Ref: WSM11805.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-15",
+      "message": "Your daily withdrawal limit on card ****4629 was changed from RWF 300,000 to RWF 800,000 on 21/12/2026 at 12:50. Ref: LMT57713. Account balance: RWF 561,000.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-16",
+      "message": "Cheque no. 000583 for RWF 365,000 paid into your account ****8097 on 20/12/2026 has been returned unpaid: signature differs. The amount was not credited. Ref: CHR30946. Balance: RWF 143,800.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-17",
+      "message": "Use 915027 to authorise RWF 130,000 from account ****5263 to account ****9974 (GATETE Simon). Expires in 5 minutes. Never share this code. 23/12/2026 17:21.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-18",
+      "message": "Equity Bank: Beware of SMS saying RWF 250,000 was sent to your account by mistake. Do not send it back. Check your balance first or call us. 19/12/2026, Ref: SEC7730.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-19",
+      "message": "Hey Nadia, I sent RWF 40,000 to your account ending 3185 at 14:10 today, 22/12/2026, ref FT50887. The bank charged me 500. Tell me when it shows on your balance.",
+      "expect": null
+    },
+    {
+      "id": "exam4-trap-en-20",
+      "message": "I&M Bank: Your account ****6871 was credited with USD 1,300.00 from HARBOR STUDIO INC on 18/12/2026 at 09:02. Ref: IFX20594. Balance: USD 2,815.60.",
+      "expect": null
+    },
+    {
+      "id": "exam4-move-rw-01",
+      "message": "BK: Kuri konti yawe ****3307 havuyeho RWF 45,000 yohererejwe NIYONZIMA Eric kuri konti ****8812 ku wa 21/12/2026 saa 14:22. Ikiguzi: RWF 500. Asigaye: RWF 318,750. Ref: FT55821K.",
+      "expect": {
+        "direction": "out",
+        "amount": 45000,
+        "fee": 500,
+        "balance": 318750,
+        "own_ending": "3307",
+        "other_ending": "8812"
+      }
+    },
+    {
+      "id": "exam4-move-rw-02",
+      "message": "Konti yawe ya I&M Bank irangira na 6054 yakiriye RWF 220,000 avuye kwa MUKASHEMA Beatrice, konti ****1198, ku wa 19/12/2026 saa 10:35. Ref: IM7730915. Usigaranye RWF 540,200.",
+      "expect": {
+        "direction": "in",
+        "amount": 220000,
+        "fee": 0,
+        "balance": 540200,
+        "own_ending": "6054",
+        "other_ending": "1198"
+      }
+    },
+    {
+      "id": "exam4-move-rw-03",
+      "message": "Wabikuje 30,000 Frw ku cyuma cya Nyabugogo ukoresheje ikarita yawe ****7745 ku wa 20/12/2026 saa 18:41. Amafaranga ya serivisi: 300 Frw. Hasigaye 92,150 Frw. Ref: ATM40682.",
+      "expect": {
+        "direction": "out",
+        "amount": 30000,
+        "fee": 300,
+        "balance": 92150,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-rw-04",
+      "message": "Equity Bank: Umushahara wa RWF 380,000 washyizwe kuri konti yawe ****2216 na KIVU TEA LTD ku wa 23/12/2026 saa 09:08. Ref: SAL20917. Amafaranga ariho ubu: RWF 401,600.",
+      "expect": {
+        "direction": "in",
+        "amount": 380000,
+        "fee": 0,
+        "balance": 401600,
+        "own_ending": "2216",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-rw-05",
+      "message": "Wohereje RWF 15,000 uyavanye kuri konti ****5093, agera kuri telefoni 078****412 ya UMUTONI Clarisse ku wa 22/12/2026 saa 12:16. Wakaswe RWF 250. Asigaye kuri konti: RWF 67,480. Ref: BW19034.",
+      "expect": {
+        "direction": "out",
+        "amount": 15000,
+        "fee": 250,
+        "balance": 67480,
+        "own_ending": "5093",
+        "other_ending": "412"
+      }
+    },
+    {
+      "id": "exam4-move-rw-06",
+      "message": "BPR: HAKIZIMANA Jean Bosco yabikije RWF 75,000 kuri konti yawe ****6620 ku ishami rya Musanze, 18/12/2026 11:29. Asigaye: RWF 129,300. Ref: DP83320.",
+      "expect": {
+        "direction": "in",
+        "amount": 75000,
+        "fee": 0,
+        "balance": 129300,
+        "own_ending": "6620",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-rw-07",
+      "message": "Ikarita yawe ****1580 yishyuye RWF 18,500 kuri MUHIRE PHARMACY ku wa 24/12/2026 saa 16:03. Nta kiguzi cyakuweho. Hasigaye RWF 203,940. Ref: POS66271.",
+      "expect": {
+        "direction": "out",
+        "amount": 18500,
+        "fee": 0,
+        "balance": 203940,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-rw-08",
+      "message": "Ecobank: RWF 100,000 yakuwe kuri konti yawe ****4739 yoherezwa kuri konti ****0826 ya BYIRINGIRO Samuel. Komisiyo RWF 1,000, TVA RWF 180, yose hamwe RWF 101,180. Asigaye: RWF 856,020. 21/12/2026 08:57. Ref: ECO30275.",
+      "expect": {
+        "direction": "out",
+        "amount": 100000,
+        "fee": 1180,
+        "balance": 856020,
+        "own_ending": "4739",
+        "other_ending": "0826"
+      }
+    },
+    {
+      "id": "exam4-move-rw-09",
+      "message": "RWF 12,000 yageze kuri konti yawe ****4418 avuye kuri telefoni 073****903 ya NYIRANEZA Odette, 20/12/2026 20:24. Ref: WB55170. Ubu ufiteho RWF 34,700.",
+      "expect": {
+        "direction": "in",
+        "amount": 12000,
+        "fee": 0,
+        "balance": 34700,
+        "own_ending": "4418",
+        "other_ending": "903"
+      }
+    },
+    {
+      "id": "exam4-move-rw-10",
+      "message": "BK: Twakuye RWF 64,300 kuri konti yawe ****7031 yishyura inguzanyo y'uku kwezi, ku wa 24/12/2026 saa 06:15. Ref: LNP48116. Asigaye: RWF 15,900.",
+      "expect": {
+        "direction": "out",
+        "amount": 64300,
+        "fee": 0,
+        "balance": 15900,
+        "own_ending": "7031",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-rw-11",
+      "message": "Wasubijwe RWF 23,400 na INZOZI FURNITURE; yamaze kugera kuri konti yawe ****9264 ku wa 19/12/2026 saa 15:50. Ref: RFD71408. Asigaye: RWF 88,150.",
+      "expect": {
+        "direction": "in",
+        "amount": 23400,
+        "fee": 0,
+        "balance": 88150,
+        "own_ending": "9264",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-rw-12",
+      "message": "I&M Bank: Sheki No 000417 ya RWF 250,000 yishyuwe KAREKEZI Paul, amafaranga ava kuri konti yawe ****3856 ku wa 22/12/2026. Ikiguzi: RWF 1,500. Ref: CHQ90563.",
+      "expect": {
+        "direction": "out",
+        "amount": 250000,
+        "fee": 1500,
+        "balance": null,
+        "own_ending": "3856",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-fr-01",
+      "message": "Equity Bank: Votre compte ****4180 a été débité de 96 000 RWF le 19/12/2026 à 10:07 en faveur de UMUTESI Claire, compte ****2759. Frais: 750 RWF. Solde: 403 250 RWF. Réf: EQ618204.",
+      "expect": {
+        "direction": "out",
+        "amount": 96000,
+        "fee": 750,
+        "balance": 403250,
+        "own_ending": "4180",
+        "other_ending": "2759"
+      }
+    },
+    {
+      "id": "exam4-move-fr-02",
+      "message": "Vous avez reçu 310 000 RWF de RWIGARA CONSTRUCTION SARL sur votre compte ****8593 le 23/12/2026 à 13:18. Réf: VRC29071. Nouveau solde: 477 800 RWF.",
+      "expect": {
+        "direction": "in",
+        "amount": 310000,
+        "fee": 0,
+        "balance": 477800,
+        "own_ending": "8593",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-fr-03",
+      "message": "Paiement de 41 700 RWF effectué avec votre carte ****6072 chez BOULANGERIE URUGO le 21/12/2026 à 07:52. Solde: 158 300 RWF. Réf: TPE84416.",
+      "expect": {
+        "direction": "out",
+        "amount": 41700,
+        "fee": 0,
+        "balance": 158300,
+        "own_ending": null,
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-fr-04",
+      "message": "BK: Retrait de 60 000 RWF au guichet de Rubavu sur votre compte ****2394, le 18/12/2026 à 14:46. Commission: 400 RWF. Solde restant: 221 850 RWF. Réf: RET37159.",
+      "expect": {
+        "direction": "out",
+        "amount": 60000,
+        "fee": 400,
+        "balance": 221850,
+        "own_ending": "2394",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-fr-05",
+      "message": "Ecobank: Votre compte ****7618 a été crédité de 145 000 RWF par virement de MUNYANEZA Didier, compte ****5307, le 20/12/2026 à 09:33. Réf: ECV90822. Solde: 689 000 RWF.",
+      "expect": {
+        "direction": "in",
+        "amount": 145000,
+        "fee": 0,
+        "balance": 689000,
+        "own_ending": "7618",
+        "other_ending": "5307"
+      }
+    },
+    {
+      "id": "exam4-move-fr-06",
+      "message": "Transfert réussi: 20 000 RWF envoyés de votre compte ****1946 au téléphone 079****658 de KANYANA Sylvie. Frais: 200 RWF. Solde: 53 600 RWF. 24/12/2026 18:25. Réf: B2W61380.",
+      "expect": {
+        "direction": "out",
+        "amount": 20000,
+        "fee": 200,
+        "balance": 53600,
+        "own_ending": "1946",
+        "other_ending": "658"
+      }
+    },
+    {
+      "id": "exam4-move-fr-07",
+      "message": "BPR: Versement en espèces de 185 000 RWF reçu sur votre compte ****9087 le 22/12/2026 à 10:59, déposé par TWAGIRAMUNGU Joseph. Solde: 246 500 RWF. Réf: VER52047.",
+      "expect": {
+        "direction": "in",
+        "amount": 185000,
+        "fee": 0,
+        "balance": 246500,
+        "own_ending": "9087",
+        "other_ending": null
+      }
+    },
+    {
+      "id": "exam4-move-fr-08",
+      "message": "Votre virement de 275 000 RWF à GISA Laurent, compte ****3423, a été exécuté le 21/12/2026. Compte débité: ****6509. Commission 1 200 RWF et TVA 216 RWF. Réf: VEX18836.",
+      "expect": {
+        "direction": "out",
+        "amount": 275000,
+        "fee": 1416,
+        "balance": null,
+        "own_ending": "6509",
+        "other_ending": "3423"
+      }
+    }
+  ]
+}

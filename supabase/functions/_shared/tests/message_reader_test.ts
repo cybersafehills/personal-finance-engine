@@ -1,6 +1,12 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { identifyOwner } from "../message-reader/identity.ts";
-import { ownAccountDigits } from "../message-reader/fields.ts";
+import {
+  accountsShown,
+  cluesOf,
+  NO_CLUES,
+  ownAccountDigits,
+  ownEnding,
+} from "../message-reader/fields.ts";
 import { readFinancialMessage } from "../message-reader/read.ts";
 import {
   chooseWallet,
@@ -158,6 +164,7 @@ function wallet(over: Partial<WalletCandidate>): WalletCandidate {
 const MTN = { provider: "mtn_momo", institution: null } as const;
 const AIRTEL = { provider: "airtel_money", institution: null } as const;
 const EQUITY = { provider: "bank_sms", institution: "equity" } as const;
+const account = (shown: string) => ({ ...NO_CLUES, account: shown });
 const mtnWallet = wallet({ id: "mtn" });
 
 Deno.test("wallet: the connected wallet takes its own provider's messages", () => {
@@ -212,14 +219,17 @@ Deno.test("wallet: banks are told apart by name, then by account number", () => 
     names: ["Equity"],
     maskedIdentifier: "•••• 0118",
   });
-  assertEquals(chooseWallet(mtnWallet, [bk, equity], EQUITY, "4002***0118"), {
-    ok: true,
-    walletId: "eq",
-    rerouted: true,
-  });
+  assertEquals(
+    chooseWallet(mtnWallet, [bk, equity], EQUITY, account("4002***0118")),
+    {
+      ok: true,
+      walletId: "eq",
+      rerouted: true,
+    },
+  );
   assertEquals(chooseWallet(mtnWallet, [bk], EQUITY).ok, false);
   assertEquals(
-    chooseWallet(mtnWallet, [equity], EQUITY, "4002***9999").ok,
+    chooseWallet(mtnWallet, [equity], EQUITY, account("4002***9999")).ok,
     false,
   );
 });
@@ -244,21 +254,27 @@ Deno.test("wallet: a bank that does not say which one it is needs the account nu
     maskedIdentifier: "•••• 0118",
   });
   const equity = wallet({ id: "eq", provider: "bank", names: ["Equity"] });
-  assertEquals(chooseWallet(mtnWallet, [bk, equity], unnamed, "1000****0118"), {
-    ok: true,
-    walletId: "bk",
-    rerouted: true,
-  });
+  assertEquals(
+    chooseWallet(mtnWallet, [bk, equity], unnamed, account("1000****0118")),
+    {
+      ok: true,
+      walletId: "bk",
+      rerouted: true,
+    },
+  );
   // One bank wallet and no number: the person is asked, never guessed for.
   assertEquals(chooseWallet(mtnWallet, [equity], unnamed), {
     ok: false,
     reason: "SEVERAL_MATCHING_WALLETS",
   });
   for (const others of [[], [bk]]) {
-    assertEquals(chooseWallet(mtnWallet, others, unnamed, "1000****9999"), {
-      ok: false,
-      reason: "NO_MATCHING_WALLET",
-    });
+    assertEquals(
+      chooseWallet(mtnWallet, others, unnamed, account("1000****9999")),
+      {
+        ok: false,
+        reason: "NO_MATCHING_WALLET",
+      },
+    );
   }
 });
 
@@ -281,5 +297,244 @@ Deno.test("reader: a declined payment in French or Kinyarwanda is never money sp
   ) {
     const r = readFinancialMessage(raw, "2026-12-01T10:00:00Z");
     assert(!r.ok || r.parsed.status === "failed", raw);
+  }
+});
+
+// ------------------------------------------------- banks that never sign
+
+const UNSIGNED = {
+  provider: "bank_sms",
+  institution: null,
+  unsigned: true,
+} as const;
+const bankWallet = (id: string, over: Partial<WalletCandidate> = {}) =>
+  wallet({ id, provider: "bank", ...over });
+const left = (before: number, over = {}) => ({
+  ...NO_CLUES,
+  before,
+  direction: "out" as const,
+  occurredAt: AT,
+  ...over,
+});
+
+Deno.test("reader: a payment is read whole when the bank is never named", () => {
+  const r = readFinancialMessage(
+    "6000.00 RWF has been successfully sent to TEST PERSON 4********1111. Ref. XFE11CAEDF111 on 19 Dec 2026 at 07:21 CAT. Balance: RWF 578.00 Transaction charge RWF 200.00, SMS alert charge RWF 4.00",
+    AT,
+  );
+  assert(r.ok);
+  assertEquals(r.owner, UNSIGNED);
+  assertEquals(
+    [
+      r.parsed.direction,
+      r.parsed.amount_rwf,
+      r.parsed.fee_rwf,
+      r.parsed.balance_after_rwf,
+      r.parsed.counterparty_name,
+      r.parsed.counterparty_reference,
+    ],
+    ["out", 6000, 204, 578, "TEST PERSON", "4********1111"],
+  );
+  assertEquals(cluesOf("", r.parsed), {
+    account: null,
+    otherAccount: "4********1111",
+    before: 6782,
+    direction: "out",
+    occurredAt: "2026-12-19T07:21:00+02:00",
+  });
+});
+
+Deno.test("reader: a stranger's 'you received' is not taken for a bank", () => {
+  for (
+    const typed of [
+      "You have received RWF 50,000 from TEST PERSON 07*****123. Ref AB12345678 on 19/12/2026 at 10:00",
+      "RWF 50,000 has been credited to you. Balance RWF 50,000",
+      "RWF 50,000 received. Fee 0. Balance RWF 50,000. Ref 88120044",
+    ]
+  ) assertEquals(identifyOwner(typed), null, typed);
+});
+
+Deno.test("reader: both messages of one transfer between own accounts keep their own id", () => {
+  const ref = "Ref XE66A212B0E35 on 19/12/2026 at 07:21.";
+  const out = readFinancialMessage(
+    `Equity Bank: RWF 5,000 sent to TEST PERSON 4********1111. ${ref} Balance RWF 578`,
+    AT,
+  );
+  const into = readFinancialMessage(
+    `Equity Bank: You have received RWF 5,000 from TEST LTD to your account 4********1111. ${ref}`,
+    AT,
+  );
+  assert(out.ok && into.ok);
+  assertEquals(out.parsed.external_transaction_id, "EQUITY:XE66A212B0E35");
+  assertEquals(into.parsed.external_transaction_id, "EQUITY:XE66A212B0E35:IN");
+});
+
+Deno.test("wallet: the running balance says which account an unsigned payment left", () => {
+  const personal = bankWallet("personal", { heldBefore: 52747 });
+  const company = bankWallet("company", { heldBefore: 5782 });
+  const both = [personal, company];
+  const pick = (before: number, wallets = both) =>
+    chooseWallet(mtnWallet, wallets, UNSIGNED, left(before));
+  assertEquals(pick(52747), { ok: true, walletId: "personal", rerouted: true });
+  assertEquals(pick(5781), { ok: true, walletId: "company", rerouted: true });
+  // A gap, a wallet with no known balance, or two that agree: the person says.
+  const asked = { ok: false, reason: "SEVERAL_MATCHING_WALLETS" } as const;
+  assertEquals(pick(9000), asked);
+  assertEquals(pick(52747, [bankWallet("new")]), asked);
+  assertEquals(
+    pick(52747, [personal, bankWallet("twin", { heldBefore: 52747 })]),
+    asked,
+  );
+});
+
+Deno.test("wallet: money typed as received on an empty wallet proves nothing", () => {
+  const empty = bankWallet("empty", { heldBefore: 0 });
+  const clues = { ...left(0), direction: "in" as const };
+  assertEquals(chooseWallet(mtnWallet, [empty], UNSIGNED, clues).ok, false);
+});
+
+Deno.test("wallet: money sent to your other account did not leave that one", () => {
+  const personal = bankWallet("personal", { knownEndings: ["4***1111"] });
+  const company = bankWallet("company", { knownEndings: ["4***2222"] });
+  const clues = left(5782, { otherAccount: "4********1111" });
+  assertEquals(chooseWallet(mtnWallet, [personal, company], EQUITY, clues), {
+    ok: true,
+    walletId: "company",
+    rerouted: true,
+  });
+  assertEquals(chooseWallet(mtnWallet, [personal], EQUITY, clues), {
+    ok: false,
+    reason: "NO_MATCHING_WALLET",
+  });
+});
+
+Deno.test("wallet: a learned account number places a message, and a different one asks", () => {
+  const equity = bankWallet("eq", { knownEndings: ["4********1111"] });
+  assertEquals(
+    chooseWallet(mtnWallet, [equity], UNSIGNED, account("4********1111")).ok,
+    true,
+  );
+  assertEquals(
+    chooseWallet(mtnWallet, [equity], EQUITY, account("4********2222")),
+    { ok: false, reason: "SEVERAL_MATCHING_WALLETS" },
+  );
+});
+
+Deno.test("clues: a card's number is not the account's", () => {
+  assertEquals(ownEnding("KCB: Your card 5111**1111 was used at SHOP"), null);
+  assertEquals(ownEnding("Your account 4***2222 was debited"), "4***2222");
+});
+
+const ARRIVED = "2026-12-20T15:00:00+02:00";
+
+Deno.test("reader: something set up or planned is not a payment, however real it looks", () => {
+  for (
+    const message of [
+      "Transfer set: RWF 75,000 from account *5286 to TEST PERSON *3029 on 19 Dec 2026 at 08:00. Reference MB-8PR61-T07. Balance: RWF 62,075.",
+      "Direct debit mandate DD-20418 in favour of TEST LTD, RWF 24,000 monthly, has been set up on your account ****2038. First collection to follow. 19/12/2026",
+      "Standing order of RWF 40,000 from a/c ****2038 to TEST PERSON has been registered. Ref SO-441802. Balance RWF 90,000",
+      "Konti yawe ****2714 izakurwaho 15,000 Frw. Nimero: SV3028811. Asigaye 18,650 Frw.",
+      // Dated after it arrived: it cannot have happened.
+      "RWF 9,000 sent from your account ****2714 to TEST PERSON on 20/12/2026 at 21:30. Ref AB1234567. Balance RWF 12,000",
+    ]
+  ) {
+    const r = readFinancialMessage(message, ARRIVED);
+    assertEquals(r.ok, false, message);
+  }
+});
+
+Deno.test("reader: with two accounts shown, each is on its own side", () => {
+  const cases: [string, "in" | "out", string | null, string | null][] = [
+    [
+      "Votre compte N. ****6639 a ete debite de 300 000 FRW en faveur de TEST PERSON, compte ****2075.",
+      "out",
+      "6639",
+      "2075",
+    ],
+    [
+      "Interbank credit RWF 82,000 to a/c XXXX5947. Sender TEST PERSON, Cogebanque a/c XXXX1806.",
+      "in",
+      "5947",
+      "1806",
+    ],
+    [
+      "RWF 18,500 from your acct ending 3056 to TEST PERSON, acct ending 7214.",
+      "out",
+      "3056",
+      "7214",
+    ],
+    // Nothing says whose the second one is: neither is taken for the person's.
+    ["A/C XXXX3391 | RWF 500 | TEST PERSON XXXX6620", "out", null, null],
+  ];
+  const end = (s: string | null) => s && s.replace(/\D/g, "");
+  for (const [message, direction, own, other] of cases) {
+    const shown = accountsShown(message, direction);
+    assertEquals([end(shown.own), end(shown.other)], [own, other], message);
+  }
+});
+
+Deno.test("reader: bank wordings it was not written for: never a trap, never wrong money", async () => {
+  const { received_at, cases } = JSON.parse(
+    await Deno.readTextFile(
+      new URL("./unseen-bank-cases.json", import.meta.url),
+    ),
+  ) as {
+    received_at: string;
+    cases: {
+      id: string;
+      message: string;
+      expect:
+        | {
+          direction: string;
+          amount: number;
+          fee: number;
+          balance: number | null;
+          own_ending: string | null;
+          other_ending: string | null;
+        }
+        | null;
+    }[];
+  };
+  const wrong: string[] = [];
+  let read = 0;
+  for (const { id, message, expect } of cases) {
+    const r = readFinancialMessage(message, received_at);
+    if (!r.ok || r.parsed.status !== "success") continue;
+    const p = r.parsed;
+    if (
+      expect && p.direction === expect.direction &&
+      p.amount_rwf === expect.amount && p.fee_rwf === expect.fee &&
+      p.balance_after_rwf ===
+        (expect.balance === null ? null : Math.round(expect.balance))
+    ) read++;
+    else wrong.push(id);
+    if (!expect) continue;
+    // The account number picks the wallet, so a swap is as bad as a wrong
+    // amount. Not knowing is allowed: the person is then asked.
+    const clues = cluesOf(message, p);
+    const end = (v: string | null) => v?.replace(/\D/g, "").slice(-3) ?? null;
+    const [own, other] = [end(expect.own_ending), end(expect.other_ending)];
+    if (clues.account && end(clues.account) !== own) {
+      wrong.push(`${id}: own account ${clues.account}`);
+    }
+    if (clues.otherAccount && own && end(clues.otherAccount) === own) {
+      wrong.push(`${id}: other account ${clues.otherAccount}`);
+    }
+    if (clues.otherAccount && other && end(clues.otherAccount) !== other) {
+      wrong.push(`${id}: other account ${clues.otherAccount}, not ${other}`);
+    }
+  }
+  assertEquals(wrong, []);
+  // 134 of 180 when written. A drop means wordings we used to read are lost.
+  assert(read >= 130, `only ${read} read`);
+});
+
+Deno.test("reader: a Kinyarwanda verb it does not know stops it", () => {
+  const with_ = (verb: string) =>
+    `RWF 55,000 ${verb} kuri konti yawe ****7203. Asigaye: RWF 203,600. Nimero: GT5519883.`;
+  assertEquals(readFinancialMessage(with_("yakuwe"), ARRIVED).ok, true);
+  for (const verb of ["byateganyijwe", "yasubijwe", "butegereje", "kohereza"]) {
+    const r = readFinancialMessage(with_(verb), ARRIVED);
+    assertEquals(r.ok ? "read" : r.reason, "unclear_status", verb);
   }
 });

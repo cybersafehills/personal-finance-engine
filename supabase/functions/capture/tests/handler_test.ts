@@ -1,3 +1,4 @@
+import { NO_CLUES } from "../../_shared/message-reader/fields.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   type CaptureDeps,
@@ -527,6 +528,28 @@ Deno.test("handleCapture: a bank message that never names its bank goes to the b
   assertEquals(res.body.status, "queued");
   assertEquals(asked, [[
     { provider: "bank_sms", institution: "bank_of_kigali" },
-    null,
+    NO_CLUES,
   ]]);
+});
+
+Deno.test("handleCapture: a bank payment in words never seen before is taken, with or without a bank wallet", async () => {
+  const message =
+    "20000.00 RWF has been successfully sent to Test PERSON 0*****1234 . Ref. XE11A111B1E11 on 16/12/2026 at 12:21 CAT. Balance: RWF 641.92 Charges RWF 20.00, SMS alert charge RWF 4.00";
+  for (
+    const choice of [
+      { ok: false, reason: "SEVERAL_MATCHING_WALLETS" },
+      { ok: false, reason: "NO_MATCHING_WALLET" },
+    ] as const
+  ) {
+    const { deps } = captureDeps({
+      chooseWallet: () => Promise.resolve(choice),
+    });
+    const res = await handleCapture(
+      SECRET,
+      { op: "capture", message, client_version: "1.0.0" },
+      deps,
+      NOW,
+    );
+    assertEquals(res.body.status, "queued");
+  }
 });

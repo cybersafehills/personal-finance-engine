@@ -48,10 +48,14 @@ is better than a wrong transaction.**
    is not enough, and the note a sender typed is removed first. Nobody, or two
    at once: no owner, nothing recorded. We receive the text only, never the
    sender's name, and many bank messages do not name the bank. When no provider
-   is named, a core-banking reference (`FT` + year + day + letters or digits) or
-   a movement of your own partly hidden account number means "a bank";
-   `FTCM...` is Bank of Kigali's eBank. That form comes from one real
-   screenshot, so confirm it with more messages.
+   is named, what the message prints says "an institution": a core-banking
+   reference (`FT` + year + day...; `FTCM...` is Bank of Kigali's eBank), your
+   own partly hidden account number, or several of reference, balance, charge,
+   time and hidden number together. The owner is then `bank_sms` with no
+   institution and `unsigned`. No bank has a template of its own. Money in must
+   also show a balance, because a stranger can type the rest. The Android copy
+   (`ProviderMatchers.kt`) must follow every change; `provider-cases.json`
+   checks both.
 2. **Exact MTN wordings** (`ingest-momo/parser.ts`), unchanged, always first.
 3. **Field reader** (`fields.ts`) for every other wording. It looks for the
    amount, fee, balance, direction, date, reference and other party by their
@@ -59,16 +63,35 @@ is better than a wrong transaction.**
    pending payments and reversals; two different amounts; a fee it cannot
    place; a balance that contradicts the amount. Money in needs two details a
    stranger would not have (reference, balance, own account); money out needs
-   the reference or the balance. Words for both directions, or any sign that
-   something went wrong, also stop it.
+   the reference, the balance or the own account. Words for both directions, any
+   sign that something went wrong, anything set up or planned (`ARRANGED`), and
+   a date later than the message itself also stop it. `accountsShown` puts each
+   account number on its side of the payment, or on neither.
+   In a Kinyarwanda bank message every verb must be one we know
+   (`KNOWN_VERB`): "planned" and "returned" are said inside the verb, in more
+   forms than a list of bad words can hold. `unseen-bank-cases.json` holds
+   390 invented bank messages written without sight of the reader: none may be
+   recorded falsely or put on the wrong account.
 4. **Which wallet** (`wallet.ts`). The connected wallet if it is of that
    provider, else the same person's only wallet of that provider in the same
-   Space. Banks are also told apart by the wallet's name and account number.
-   None, or several: not recorded. MTN messages that reach a bank wallet are no
-   longer recorded in it. Only a franc wallet takes a bank message. A bank that
-   does not say which one it is needs the account number to match; otherwise the
-   person is asked, even with one bank wallet. A wallet with no recorded owner
-   counts as the only member's, in a Space with one member.
+   Space. None, or several: not recorded. MTN messages that reach a bank wallet
+   are no longer recorded in it. Only a franc wallet takes a bank message. A
+   wallet with no recorded owner counts as the only member's, in a Space with
+   one member. Between bank wallets only evidence decides, in this order:
+   - the account number, as the owner entered it or as that wallet's earlier
+     messages showed it. A number that differs from a learned one is asked about;
+   - the running balance: the balance in the message, before the payment and its
+     charges, is what the wallet already held (to the franc). It starts from the
+     balance typed when the wallet was added, or from one answered question, and
+     a payment we never saw breaks it, so the next one is asked about;
+   - the bank's name, when the person has one wallet at that bank.
+   An account shown on the other side of the payment is never the source. A bank
+   that does not say which one it is, with none of this, is always asked about,
+   even with one bank wallet. An answer teaches the wallet its number and balance
+   (`wallet-lookup.ts` reads the last 40 entries; nothing extra is stored).
+
+A transfer between two own accounts gives two messages with one reference. Money
+in from a bank keeps its id with `:IN` added, so neither is dropped as a repeat.
 
 ### What happens with each message (`triage.ts`)
 
