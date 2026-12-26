@@ -141,7 +141,7 @@ export type PipelineDeps = {
     externalId: string,
     workspaceId: string,
   ) => Promise<{ id: string } | null>;
-  /** Bank transactions of the same wallet, amount and way, minutes apart (same-movement.ts). */
+  /** Bank transactions of the same wallet, amount and way, around that day (same-movement.ts). */
   findRecordedNear?: (near: {
     walletId: string;
     amountRwf: number;

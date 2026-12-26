@@ -103,10 +103,18 @@ in from a bank keeps its id with `:IN` added, so neither is dropped as a repeat.
 One payment can also give several messages: Bank of Kigali sends a receipt from
 its app (`FTCM...`) and alerts from its core system (`FT...`). The same
 reference is an exact repeat. With different references `same-movement.ts` looks
-at bank transactions of the same wallet, amount and direction within 15 minutes.
-The same balance after the payment means one payment: a second one would have
-left less. Two references from the same system are always two payments. When one
-of the two gives no balance, both are kept and shown as a possible repeat.
+at bank transactions of the same wallet, amount and direction within 15 minutes,
+or on the same day when one of the two gives no time. The same balance after the
+payment means one payment: a second one would have left less. When one of them
+gives no balance, two references from two systems within 15 minutes also mean one
+payment. Two references from the same system are always two payments. Without
+references both are kept, marked `possible_duplicate`; only the website shows
+that mark today, not the phone.
+
+This applies to every bank. It assumes both messages print the same balance: if a
+bank's receipt and alert disagree on it, the payment is recorded twice. Messages
+of one phone are read in the order they arrived (`earlierOnesDone`), so two that
+arrive together still see each other.
 
 ### Receipts printed as fields (`receipt.ts`)
 

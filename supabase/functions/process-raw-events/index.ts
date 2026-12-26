@@ -19,7 +19,7 @@ import {
   type PipelineDeps,
   type PipelineRoute,
 } from "../_shared/ingestion-pipeline.ts";
-import { SAME_MOVEMENT_MINUTES } from "../_shared/same-movement.ts";
+import { dayAround } from "../_shared/same-movement.ts";
 import {
   authorizeProcessorRequest,
   canReadAgain,
@@ -115,13 +115,11 @@ function buildDeps(): PipelineDeps {
       return data ? { id: data.id as string } : null;
     },
     findRecordedNear: async (near) => {
-      const at = Date.parse(near.occurredAt);
-      const edge = (sign: number) =>
-        new Date(at + sign * SAME_MOVEMENT_MINUTES * 60_000).toISOString();
+      const { from, to } = dayAround(near.occurredAt);
       const { data, error } = await supabase
         .from("transactions")
         .select(
-          "id, external_transaction_id, balance_after_rwf, dedupe_fingerprint",
+          "id, external_transaction_id, balance_after_rwf, dedupe_fingerprint, occurred_at, metadata",
         )
         .eq("account_id", near.walletId)
         .eq("source", "bank_sms")
@@ -129,8 +127,8 @@ function buildDeps(): PipelineDeps {
         .eq("direction", near.direction)
         .eq("amount_rwf", near.amountRwf)
         .neq("dedupe_state", "merged")
-        .gte("occurred_at", edge(-1))
-        .lte("occurred_at", edge(1));
+        .gte("occurred_at", from)
+        .lte("occurred_at", to);
       if (error) throw new Error("recorded_near_failed");
       return (data ?? []).map((t) => ({
         id: t.id as string,
@@ -139,6 +137,9 @@ function buildDeps(): PipelineDeps {
           ? null
           : Number(t.balance_after_rwf),
         fingerprint: t.dedupe_fingerprint as string | null,
+        occurredAt: t.occurred_at as string,
+        timeFrom: (t.metadata as { occurred_at_from?: string } | null)
+          ?.occurred_at_from ?? null,
       }));
     },
     classify: (input) => evaluatePolicies(supabase, input),
@@ -257,7 +258,15 @@ function buildDeps(): PipelineDeps {
 async function processRow(
   row: ClaimedRow,
   deps: PipelineDeps,
+  batch: ReadonlySet<string>,
 ): Promise<"processed" | "superseded" | "failed" | "retried"> {
+  if (
+    row.provider_key === "bank_sms" && !(await earlierOnesDone(row, batch))
+  ) {
+    await supabase.from("raw_financial_events")
+      .update({ parse_status: "pending" }).eq("id", row.id);
+    return "retried";
+  }
   const rawPayload = row.raw_payload ?? {};
   const rawMessage = typeof rawPayload.raw_message === "string"
     ? rawPayload.raw_message
@@ -449,6 +458,43 @@ async function processRow(
   return decision.bucket;
 }
 
+/**
+ * A bank's receipt and its alert reach the phone in the same second, and each
+ * starts its own run. Read at the same moment, neither would see the other. So
+ * the later one waits for the earlier ones of the same phone. Those in this
+ * run's own batch are read one after the other anyway.
+ *
+ * False when they are still not done: the message goes back in the queue, and
+ * the next run takes it. Never for more than two minutes, so that one stuck
+ * message cannot hold back the others.
+ */
+async function earlierOnesDone(
+  row: ClaimedRow,
+  batch: ReadonlySet<string>,
+): Promise<boolean> {
+  const { data: me } = await supabase.from("raw_financial_events")
+    .select("created_at").eq("id", row.id).single();
+  if (!me) return true;
+  const mine = Date.parse(me.created_at as string);
+  for (let tries = 0; tries < 20; tries++) {
+    if (Date.now() - mine > 120_000) return true;
+    const { data, error } = await supabase.from("raw_financial_events")
+      .select("id, created_at")
+      .eq("ingestion_connection_id", row.ingestion_connection_id)
+      .eq("provider_key", "bank_sms")
+      .in("parse_status", ["pending", "processing"])
+      .gte("created_at", new Date(mine - 60_000).toISOString())
+      .lte("created_at", me.created_at as string);
+    const waiting = (data ?? []).some((e) =>
+      !batch.has(e.id as string) &&
+      (e.created_at !== me.created_at || (e.id as string) < row.id)
+    );
+    if (error || !waiting) return true;
+    await new Promise((done) => setTimeout(done, 250));
+  }
+  return false;
+}
+
 Deno.serve(async (request: Request) => {
   const auth = authorizeProcessorRequest(
     request,
@@ -481,10 +527,11 @@ Deno.serve(async (request: Request) => {
 
     const claimed = (rows ?? []) as ClaimedRow[];
     const deps = buildDeps();
+    const batch = new Set(claimed.map((row) => row.id));
     const tally = { processed: 0, superseded: 0, failed: 0, retried: 0 };
     for (const row of claimed) {
       try {
-        tally[await processRow(row, deps)]++;
+        tally[await processRow(row, deps, batch)]++;
       } catch (err) {
         console.error(JSON.stringify({
           event: "process_row_threw",

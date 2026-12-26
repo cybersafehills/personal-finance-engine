@@ -221,12 +221,12 @@
     },
     {
       "id": "dollars",
-      "message": "TRANSFER - Umurava Bank Rwanda Credited account: 3000000001 Debited account: 100000007341 Amount: USD 432 Transaction Charge: USD 5 Event #: FTCM26341QWRD Status: COMPLETED Date: 12/7/26, 11:20 AM Channel:MOBILE Available Balance: USD 611.44 For enquiry call BK: 250780000000 / 0000",
+      "message": "TRANSFER - Umurava Bank Rwanda Credited account: 3000000001 Debited account: 100000007341 Amount: USD 275 Transaction Charge: USD 4 Event #: FTCM26341QWRD Status: COMPLETED Date: 12/7/26, 11:20 AM Channel:MOBILE Available Balance: USD 908.10 For enquiry call BK: 250780000000 / 0000",
       "expect": null
     },
     {
       "id": "dollars-charged-in-francs",
-      "message": "TRANSFER - Umurava Bank Rwanda Credited account: 3000000001 Debited account: 100000007341 Amount: 15.0USD Transaction Charge: RWF 500 Event #: FTCM26341QWRE Status: COMPLETED Date: 12/7/26, 11:20 AM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
+      "message": "TRANSFER - Umurava Bank Rwanda Credited account: 3000000001 Debited account: 100000007341 Amount: 22.5USD Transaction Charge: RWF 500 Event #: FTCM26341QWRE Status: COMPLETED Date: 12/7/26, 11:20 AM Channel:MOBILE Available Balance: RWF 61,450 For enquiry call BK: 250780000000 / 0000",
       "expect": null
     },
     {
@@ -236,12 +236,12 @@
     },
     {
       "id": "card",
-      "message": "KEZA,RWF5 400 Purchase approved with **7788 at Isoko on 16:02 06.12.26.Avail Bal RWF136 757.Queries?Call +250780000000.",
+      "message": "KEZA,RWF5 400 Purchase approved with **7788 at Isoko on 11:47 05.12.26.Avail Bal RWF212 340.Queries?Call +250780000000.",
       "expect": null
     },
     {
       "id": "card-abroad",
-      "message": "KEZA,EUR49 Purchase approved with **7788 at Dublin on 16:02 06.12.26.Avail Bal RWF136 757.Queries?Call +250780000000.",
+      "message": "KEZA,EUR73 Purchase approved with **7788 at Lisbon on 11:47 05.12.26.Avail Bal RWF212 340.Queries?Call +250780000000.",
       "expect": null
     }
   ]

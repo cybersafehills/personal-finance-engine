@@ -139,24 +139,50 @@ Deno.test("card alerts are not taken for the account's own", () => {
   assertEquals(senderKey("BK Cards"), null);
 });
 
+Deno.test("i&m: an account line with its charge is read, and only from its sender", () => {
+  const line = (way: string, charge: string) =>
+    `KEZA DIVINE ac 40***526 ${way} by 2,300.00 RWF on 08-12-26 ${charge}Ref:MB TRANSFER Bal= 17,650.00 RWF`;
+  const im = ownerOfSender(senderKey("IMBank RW"));
+  const out = read(line("DR", "SMS CHRG 50 "), im)!;
+  assertEquals(
+    [out.direction, out.amount_rwf, out.fee_rwf, out.balance_after_rwf],
+    ["out", 2300, 50, 17650],
+  );
+  assertEquals(cluesOf(line("DR", ""), out).account, "40***526");
+  assertEquals(
+    detectProvider(line("DR", "SMS CHRG 50 "), im)?.providerKey,
+    "bank_sms",
+  );
+  assertEquals(read(line("DR", "SMS CHRG 50 ")), null);
+  // Money in with a charge taken from it: not certain which one is the amount.
+  assertEquals(read(line("CR", "SMS CHRG 50 "), im), null);
+});
+
 const RECEIPT = "BANK_OF_KIGALI:FTCM26341QWRT";
 const recorded = (over: Partial<Recorded> = {}): Recorded => ({
   id: "first",
   externalId: "BANK_OF_KIGALI:FT26341ABCD",
   balanceAfter: 61450,
   fingerprint: "fp-first",
+  occurredAt: "2026-12-07T14:26:00Z",
+  timeFrom: "message",
   ...over,
 });
-const second = (id: string | null, balance: number | null) => ({
+const second = (
+  id: string | null,
+  balance: number | null,
+  at = "2026-12-07T16:27:00+02:00",
+  from = "message",
+) => ({
   external_transaction_id: id,
   balance_after_rwf: balance,
+  occurred_at: at,
+  metadata: { occurred_at_from: from },
 });
+const FIRST = { certain: true as const, id: "first" };
 
 Deno.test("same movement: a receipt and an alert that leave the same balance are one", () => {
-  assertEquals(sameMovement(second(RECEIPT, 61450), [recorded()]), {
-    certain: true,
-    id: "first",
-  });
+  assertEquals(sameMovement(second(RECEIPT, 61450), [recorded()]), FIRST);
 });
 
 Deno.test("same movement: two payments of the same amount stay two", () => {
@@ -172,10 +198,29 @@ Deno.test("same movement: two payments of the same amount stay two", () => {
     sameMovement(second(null, null), [recorded({ balanceAfter: null })]),
     null,
   );
+  // Both give the minute, hours apart.
+  assertEquals(
+    sameMovement(second(RECEIPT, 61450, "2026-12-07T19:27:00+02:00"), [
+      recorded(),
+    ]),
+    null,
+  );
 });
 
-Deno.test("same movement: with one balance missing, the person is asked", () => {
-  assertEquals(sameMovement(second(RECEIPT, null), [recorded()]), {
+Deno.test("same movement: a notice without a time belongs to its day", () => {
+  const late = (at: string, from: string) =>
+    sameMovement(second(RECEIPT, 61450, at, from), [recorded()]);
+  // The same evening, then the next morning (dated the day before, at noon).
+  assertEquals(late("2026-12-07T21:00:00+02:00", "received"), FIRST);
+  assertEquals(late("2026-12-07T12:00:00+02:00", "message_day"), FIRST);
+  assertEquals(late("2026-12-08T12:00:00+02:00", "message_day"), null);
+});
+
+Deno.test("same movement: one balance missing", () => {
+  // Two systems, two references: one payment told twice.
+  assertEquals(sameMovement(second(RECEIPT, null), [recorded()]), FIRST);
+  // No reference to go by: both are kept, marked as a possible repeat.
+  assertEquals(sameMovement(second(null, null), [recorded()]), {
     certain: false,
     fingerprint: "fp-first",
   });

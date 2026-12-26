@@ -462,7 +462,17 @@ Deno.test("pipeline: a bank's receipt and its alert make one transaction, in eit
     "Bank of Kigali Alert Notification - Account Debited A/c No.: ********7341 Txn Des: Transfer Txn Amt: RWF18,500.00DR Txn Date: 7 DEC 2026 Tx Ref:FTCM26341QWRT A/c Balance: RWF61,450.00 For enquiry call BK: 250780000000";
   const alert =
     "Dear KEZA DIVINE, your account ********7341 has been debited RWF18,500. Ref: FT26341ABCD on 07-12-2026 16:27:10. Txn Description: Transfer. Txn Charge: RWF150. Notification Charge: RWF0. Available Balance: RWF61,450. For inquiries call BK: 250780000000.";
-  for (const order of [[receipt, notice, alert], [alert, receipt, notice]]) {
+  // The notice gives only the day, and can come at once, later or the day after.
+  for (
+    const [order, noticeAt] of [
+      [[receipt, notice, alert], "2026-12-07T16:28:00+02:00"],
+      [[alert, receipt, notice], "2026-12-07T16:28:00+02:00"],
+      [[alert, receipt, notice], "2026-12-07T17:10:00+02:00"],
+      [[alert, receipt, notice], "2026-12-08T08:00:00+02:00"],
+      [[notice, alert, receipt], "2026-12-07T17:10:00+02:00"],
+      [[notice, alert, receipt], "2026-12-08T08:00:00+02:00"],
+    ] as const
+  ) {
     const ledger: TransactionInsertRow[] = [];
     const statuses: string[] = [];
     for (const rawMessage of order) {
@@ -478,15 +488,14 @@ Deno.test("pipeline: a bank's receipt and its alert make one transaction, in eit
             ledger.filter((t) =>
               t.account_id === near.walletId &&
               t.amount_rwf === near.amountRwf &&
-              t.direction === near.direction &&
-              Math.abs(
-                  Date.parse(t.occurred_at) - Date.parse(near.occurredAt),
-                ) <= 15 * 60_000
+              t.direction === near.direction
             ).map((t) => ({
               id: "txn-0",
               externalId: t.external_transaction_id,
               balanceAfter: t.balance_after_rwf,
               fingerprint: t.dedupe_fingerprint,
+              occurredAt: t.occurred_at,
+              timeFrom: String(t.metadata.occurred_at_from),
             })),
           ),
         insertTransaction: (row) => {
@@ -497,7 +506,9 @@ Deno.test("pipeline: a bank's receipt and its alert make one transaction, in eit
       const r = await normalizeInboundMessage(
         {
           rawMessage,
-          deviceReceivedAt: "2026-12-07T16:28:00+02:00",
+          deviceReceivedAt: rawMessage === notice
+            ? noticeAt
+            : "2026-12-07T16:28:00+02:00",
           providerKey: "bank_sms",
         },
         ROUTE,
