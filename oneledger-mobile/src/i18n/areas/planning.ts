@@ -313,7 +313,7 @@ const en = {
       ],
       promise: "OneLedger never moves your money. Fees shown are estimates; your provider shows the final fee.",
       kindsTitle: "Where it works",
-      kinds: [
+      kinds: (limit: string) => [
         {
           title: "MTN to MTN",
           tag: "Your choice",
@@ -322,7 +322,7 @@ const en = {
         {
           title: "Large eKash sends",
           tag: "Always shown",
-          body: "To another wallet or a bank, an amount above RWF 10,000,000 has to go in parts, even with Save On off.",
+          body: `To another wallet or a bank, an amount above ${limit} has to go in parts, even with Save On off.`,
         },
       ],
       example: {
@@ -985,7 +985,7 @@ const fr: typeof en = {
       ],
       promise: "OneLedger ne déplace jamais votre argent. Les frais affichés sont des estimations\u00a0; votre opérateur affiche les frais définitifs.",
       kindsTitle: "Où ça marche",
-      kinds: [
+      kinds: (limit: string) => [
         {
           title: "De MTN à MTN",
           tag: "Au choix",
@@ -994,7 +994,7 @@ const fr: typeof en = {
         {
           title: "Gros envois eKash",
           tag: "Toujours affiché",
-          body: "Vers un autre portefeuille ou une banque, un montant au-dessus de 10\u00a0000\u00a0000\u00a0RWF doit partir en parties, même si Save On est désactivé.",
+          body: `Vers un autre portefeuille ou une banque, un montant au-dessus de ${limit} doit partir en parties, même si Save On est désactivé.`,
         },
       ],
       example: {

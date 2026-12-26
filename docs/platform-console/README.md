@@ -141,6 +141,9 @@ Source of truth: `console_role_permissions` (seeded in the migration). ✔ = hel
 | view_ussd_codes | ✔ | ✔ | | | ✔ | |
 | manage_ussd_codes | ✔ | ✔ | | | | |
 | publish_ussd_codes | ✔ | | | | | |
+| view_app_content | ✔ | ✔ | | | ✔ | |
+| manage_app_content | ✔ | ✔ | | | | |
+| publish_app_content | ✔ | | | | | |
 | approve_refunds | | | ✔ | | | |
 | export_sensitive_reports | | | | | | |
 
@@ -262,6 +265,18 @@ Pre-launch sign-ups from the marketing site (migration `20270205000000_launch_wa
 - Go-live order: database migration, then the web app (`POST /api/waitlist`),
   then the console, then the marketing site last, built with
   `PUBLIC_WAITLIST_ENABLED=true` (off by default).
+
+## App content (`/platform/app-content`)
+
+Government services (names, texts, fees, websites, menu codes, categories) and the values the phone
+app uses: Irembo bill codes, eKash code and limit, Airtel menu, balance codes, suggested amounts
+(migration `20270419000000_console_app_content.sql`). Phones read `app_content()` when they open and
+keep the last copy, so a change needs no app update. Only the Platform Owner can publish; admins can
+save drafts. The database and the phone both refuse a code that forwards calls or has a number
+written in it, and a link that is not https.
+
+The website keeps its own copies of the eKash limit, `*500#` and the MTN balance code, and the codes
+people browse are on the USSD codes page: change those too.
 
 ## USSD codes (`/platform/ussd`)
 

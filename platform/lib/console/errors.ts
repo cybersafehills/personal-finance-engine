@@ -26,6 +26,18 @@ const MESSAGES: Record<string, string> = {
   nothing_selected: "Select between 1 and 500 codes.",
   import_size: "Add between 1 and 500 codes at a time.",
   duplicate_rows: "Two rows are for the same code.",
+  // App content (20270419000000)
+  content_missing: "Something needed is missing. Fill in the English and French names and texts, the provider and the category.",
+  content_bad_fee: "The fee must be a whole number of francs, or empty if it varies.",
+  content_bad_link: "The website must be a full address that starts with https://",
+  content_bad_code: "The menu code must be digits between single stars, such as *909#, with no phone number in it.",
+  content_bad_category: "That category is not in the list any more. Choose another.",
+  content_bad_setting: "One of the values is not valid. Check the codes, amounts and categories.",
+  content_category_used: "A category still has services in it. Move them first.",
+  content_unchecked: "Confirm that you checked this against the official source first.",
+  content_locked: "This is live, so only the Platform Owner can change it.",
+  content_stale: "Someone else changed this while you had it open. Reload the page to see the latest.",
+  content_removed: "This service was removed and cannot be changed.",
   // Launch switch (20270414000000)
   confirmation_mismatch: "Type the confirmation word exactly as shown.",
   not_launched: "OneLedger has not launched yet. Launch first.",

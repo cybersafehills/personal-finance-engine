@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 
 import { supabase } from "@/api/supabase";
+import { refreshAppContent } from "@/features/app-content/refresh";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { notifyDataChanged } from "@/offline/runtime";
@@ -35,6 +36,11 @@ export function LiveUpdates() {
     });
     return () => subscription.remove();
   }, []);
+
+  // Fees, codes and services published in the platform console, each time the app opens.
+  useEffect(() => {
+    if (signedIn) void refreshAppContent();
+  }, [signedIn, foregrounds]);
 
   useEffect(() => {
     if (!supabase || !signedIn || !activeId) return;
