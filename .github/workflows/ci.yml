@@ -235,9 +235,10 @@ jobs:
     # (see supabase/config.toml major_version / `supabase projects list`).
     services:
       postgres:
-        # Docker's official postgres image, from its Amazon ECR Public copy so
-        # this job doesn't depend on Docker Hub's anonymous pull limits.
-        image: public.ecr.aws/docker/library/postgres:17
+        # Docker's official postgres image, from Google's public mirror of Docker
+        # Hub: Hub limits anonymous pulls, and so does the Amazon copy used
+        # before ("toomanyrequests: Data limit exceeded", 2026-12-26).
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
