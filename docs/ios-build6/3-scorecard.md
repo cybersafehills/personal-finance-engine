@@ -70,7 +70,7 @@
 | Build settings valid | NOT PROVEN | Compiled, not signed |
 | Privacy answers match | FAIL | B6-01 |
 | No critical iPhone failure | NOT PROVEN | N-08 failed on Build 5; no Build 6 result |
-| Proof on the final app | FAIL | Build 6 does not exist |
+| Proof on the final app | FAIL | Build 6 is made; no iPhone test yet |
 
 **B6-02 and the money gate.** A bank can send two messages for one payment. The server joins them on purpose, otherwise such a payment would count twice. The price is a rare case: two equal payments within 15 minutes, each missing a different message, are kept as one. No such case has been seen, and bank messages are not yet proven at all (B5-03). It is therefore a P2 that must be fixed before the app promises bank tracking, and before public release. If a real payment is lost this way, it becomes a P1.
 

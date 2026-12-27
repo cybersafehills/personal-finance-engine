@@ -22,15 +22,16 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 ## Build 6 readiness, 27 December
 
-Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live database, Vercel and App Store Connect. Nothing was changed in them. Details: [reports](../ios-build6/README.md).
+Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live database, Vercel and App Store Connect. The review changed nothing in them; the build and upload came after, with the owner's yes. Details: [reports](../ios-build6/README.md).
 
 | Item | Value |
 |---|---|
 | Build 5 assignment | 12 of 25 areas verified (48%), 6 done but not verified, 6 partly done, 1 not done |
-| In TestFlight | 1.0.0 (5), commit `074edb42`, tag `ios-1.0.0-5`, Expo `99d488c5`. Owner and Testers; 67 sessions, no crash reported |
+| In TestFlight now | 1.0.0 (6), tag `ios-1.0.0-6`, Expo `affcb6e3`, uploaded 27 December 12:59 Kigali. Owner and Testers only. [Record](../ios-build6/5-build-6-record.md) |
+| Before it | 1.0.0 (5), commit `074edb42`, tag `ios-1.0.0-5`, Expo `99d488c5`. Owner and Testers; 67 sessions, no crash reported |
 | Build 5 iPhone tests | 1 passed (MT-03), 1 failed (N-08), 54 not run |
-| Build 6 candidate | `main` at `6ff89e4fdd559ecf54835e80185814037e9ca6e1`. Not tagged, built or uploaded |
-| Next valid build | 1.0.0 (6) |
+| Build 6 candidate | `main` at `6ff89e4fdd559ecf54835e80185814037e9ca6e1`. Approved by the owner, tagged, built, inspected and uploaded |
+| Next valid build | 1.0.0 (7), only if a test fails |
 | Source | Everything meant for 1.0 is merged. [Changes](../ios-build6/2-build-5-to-6-changes.md) |
 | Tests | Every blocking suite passes on the candidate. 6 Safari website tests fail in a step that does not block |
 | Live services | Database 277 of 277; website `929f825d`; console `eb9e788e`; 21 jobs succeeding. No deployment needed first |
@@ -46,7 +47,7 @@ Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live 
 |---|---|
 | BUILD 5 ASSIGNMENT REMAINS INCOMPLETE | iPhone tests and subscription pictures |
 | BUILD 6 SOURCE CONSOLIDATED | One commit holds everything |
-| GO — BUILD 6 | Needs the owner's yes. [Request](../ios-build6/5-build-6-record.md) |
+| GO — BUILD 6 | Done, with the owner's yes. [Record](../ios-build6/5-build-6-record.md) |
 | POTENTIAL FINAL BINARY — DEVICE QUALIFICATION PENDING | If no P1 iPhone test fails |
 | NO-GO — APP STORE SUBMISSION | Five P1 findings are open |
 | NO-GO — PUBLIC LAUNCH | Not approved by Apple; [launch points](../ios-build6/7-public-launch.md) |

@@ -1,6 +1,6 @@
-# 5. Build 6 record and approval request
+# 5. Build 6 record
 
-**GO — BUILD 6**, once the owner says yes. Build 6 does not exist yet: nothing has been tagged, built or uploaded.
+**BUILD 6 IS IN TESTFLIGHT**, for Owner and Testers only. The owner said yes on 27 December: "All fixes are in: tag, build, inspect, upload to Owner and Testers. Records stay unmerged". Built from the candidate below, inspected, then uploaded. Not submitted for App Review.
 
 ## Why a new build is needed
 
@@ -12,7 +12,7 @@ Build 5 loses the AI Insights choice, which fails a P1 test. Build 5's pages als
 |---|---|
 | Branch and commit | `main`, `6ff89e4fdd559ecf54835e80185814037e9ca6e1` |
 | Version | 1.0.0 (6), `me.oneledger.app`, app 6846672560 |
-| Is 6 free? | Yes. Expo and App Store Connect both end at 5, and no `ios-1.0.0-6` tag exists |
+| Was 6 free? | Yes: checked again just before the build |
 | Pull requests since Build 5 | #550, 551, 552, 554, 555, 556, 557, 558, 560, 553 |
 | Commits made by this review | Records only, on `docs/ios-build-6-certification`. Not needed for the build |
 | Score | 62.8%, or 63.7% once the records are merged; last time 60.4% |
@@ -20,7 +20,7 @@ Build 5 loses the AI Insights choice, which fails a P1 test. Build 5's pages als
 | Findings | P0 0, P1 5, P2 15, P3 17. No P1 can be closed by changing code now |
 | Gates | 4 pass, 4 fail, 5 not proven. All of these stop submission, not the build |
 | Live services | Database 277 of 277; website and console ready. No deployment first |
-| Signing | Same Expo profile and Apple credentials as Build 5. Proven there, not yet on 6 |
+| Signing | Same Expo profile and Apple credentials as Build 5. Proven on both |
 | Production settings | Live server address and key only. Shortcut 3.3 and Sentry stay unset |
 | iPhone tests left | 64, of which 40 are P1 |
 | Apple risk | CRITICAL today, MODERATE after report 6 |
@@ -40,7 +40,7 @@ Build 5 loses the AI Insights choice, which fails a P1 test. Build 5's pages als
 | Types, lint, Expo check (20 of 20) | 3 | 3 | 0 | 0 | 0 | This Mac; 17 lint warnings |
 | Package audit, high level | 1 | 1 | 0 | 0 | 0 | 22 moderate |
 | Release app bundle and simulator compile | 2 | 2 | 0 | 0 | 0 | This Mac |
-| iPhone tests | 0 | 0 | 0 | 0 | 64 | NOT RUN: no Build 6 |
+| iPhone tests | 0 | 0 | 0 | 0 | 64 | NOT RUN yet |
 
 ## Seen in the simulator, 27 December
 
@@ -60,7 +60,7 @@ A release compile of the exact candidate, on an iPhone 18 Pro with iOS 27.2, mad
 
 Read in the compiled app: 1.0.0 (6), minimum iOS 16.4, both extensions, 15 privacy types, Purchase History and Product Interaction with Analytics, encryption marked exempt, no Sentry files.
 
-## Approval request
+## What the owner approved
 
 | Item | Detail |
 |---|---|
@@ -90,14 +90,17 @@ Names were read from the website's production settings; values stay hidden. "On"
 | Launch switch (console, Platform > Launch) | Not launched | Not launched. Holds website accounts only, never ones made in the app | Launched on launch day | Live database; code read |
 | Shortcut 3.3 and Sentry in the app | Off | Not set | Off | Expo settings |
 
-## To fill in after the build
+## The build
 
 | Item | Value |
 |---|---|
-| Tag | PENDING |
-| Expo build ID | PENDING |
-| SHA-256 | PENDING |
-| Signature, permissions, manifest compared with Build 5 | PENDING |
-| Upload time and processing | PENDING |
-| Testers given access | PENDING |
-| F score | PENDING |
+| Tag | `ios-1.0.0-6`, on `6ff89e4f` |
+| Expo build | `affcb6e3-a2b8-45cb-bede-b399e3b4e4e6`, production, from a clean checkout of the tag; finished 27 December, 12:57 Kigali |
+| SHA-256 | `41eaacac478753b09fec7a4b3864bb35b2a88fae3143692a2b9843f78f04c05b` |
+| Signature | Valid on the app and both extensions; App Store profiles, team 57GGP7DT6W |
+| Compared with Build 5 | Same permissions, texts, App Group, alerts, minimum iOS and list of files. Differences: the number, Purchase History also for Analytics, and the new app code |
+| Sentry | Off: no Sentry address of ours, no native files. The new code library is inside but unused; it contains Sentry's own default addresses |
+| Upload | 27 December, 12:59 Kigali, submission `4b42c939-eff3-4ab4-a86b-944b11f369b4`. Processed by Apple within about five minutes |
+| Given to | Owner and Testers, 6 invitations, with the [test notes](testflight-what-to-test.txt). No outside group |
+| App Store version | Not changed: Build 5 is still attached. Not submitted |
+| F score | PENDING, after the iPhone tests |

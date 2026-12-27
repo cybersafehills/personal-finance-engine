@@ -1,6 +1,6 @@
 # 7. Public launch
 
-**NO-GO — PUBLIC LAUNCH.** Build 6 is not made, tested or approved by Apple. These points are separate from App Review.
+**NO-GO — PUBLIC LAUNCH.** Build 6 is not tested or approved by Apple. These points are separate from App Review.
 
 | Area | Found | State | Before release |
 |---|---|---|---|

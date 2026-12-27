@@ -77,7 +77,7 @@ No other feedback was found. Four of five installs have said nothing, which prov
 | Finding | First seen | Status before | Evidence now | Status now | Test again |
 |---|---|---|---|---|---|
 | B4-02 | Build 4 | Open | Sign-in saved; MT-03 passed on the owner's report | CLOSED AND VERIFIED | Yes, on Build 6 |
-| B4-03 | Build 4 | Open | Build 5 is attached; the final build is not made | STILL OPEN | Yes |
+| B4-03 | Build 4 | Open | Build 6 is made and in TestFlight; Build 5 is still attached | STILL OPEN | Yes |
 | B4-04 | Build 4 | Open | Six products, no review picture | STILL OPEN | No |
 | B4-05 | Build 3 or before | Open | No Build 6 iPhone result | STILL OPEN | Yes |
 | B4-06 | Build 4 | Open | Nine new pictures and the poster; video removed | CLOSED AND VERIFIED | Compare with Build 6 |

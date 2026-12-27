@@ -2,11 +2,11 @@
 
 [Apple's guidelines](https://developer.apple.com/app-store/review/guidelines/), last changed 16 October 2026, were read again on 27 December. App Store Connect was read the same day. **Nothing was changed in it.**
 
-**Risk today: CRITICAL.** Subscriptions cannot be reviewed, and the final app does not exist. **After every step of report 6: MODERATE,** because a person sells a money app.
+**Risk today: CRITICAL.** Subscriptions cannot be reviewed, and the final app has no iPhone tests. **After every step of report 6: MODERATE,** because a person sells a money app.
 
 | Area | Rule | Evidence | Likelihood of rejection | If it happens | What to do | New build |
 |---|---|---|---|---|---|---|
-| App complete | 2.1(a) | No Build 6; no iPhone tests | High today | Rejected | Build, test, attach | Yes |
+| App complete | 2.1(a) | No iPhone tests on Build 6 | High today | Rejected | Build, test, attach | Yes |
 | Subscriptions | 2.1(b), 3.1.1, 3.1.2 | No review pictures. Price, period, renewal, restore and terms are shown | Certain today | Subscriptions not approved | Six pictures | No |
 | Privacy label | 5.1.1, 5.1.2 | Purchase History lacks Analytics | Moderate | Rejected, or a wrong public label | B6-01 | No |
 | Outside AI | 5.1.2(i) | Names Anthropic and asks first | Low | Rejected | N-08 | No |
