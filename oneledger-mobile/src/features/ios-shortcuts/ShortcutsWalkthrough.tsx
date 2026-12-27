@@ -18,31 +18,33 @@ import { CAPTURE_SHORTCUT_NAME } from "./shortcuts";
 
 // Apple's Shortcuts app acted out, so people recognise the real screen and know
 // where to tap. Redrawn from iOS 27.2 ("add", "addPlain", "list", "check", "editor") and iOS 26.5
-// ("add26", and "make", an automation made by hand) in English and French, at the same positions; Apple's words live in `iphone.apple`. Only what matters is drawn.
+// ("add26", and "make", an automation made by hand), and iOS 18.6 ("add18", "make18"), in English and French, at the same positions; Apple's words live in `iphone.apple`. Only what matters is drawn.
 // It is a picture: the caption above it is the real text, and nothing in it
 // can be tapped.
 
-type Walk = "add" | "addPlain" | "add26" | "list" | "check" | "editor" | "make";
+type Walk = "add" | "addPlain" | "add26" | "add18" | "make18" | "list" | "check" | "editor" | "make";
 type AppleWords = Messages["connect"]["iphone"]["apple"];
 type Scene =
   | { page: "list" | "about" | "editor"; open?: boolean; on?: boolean }
   | { page: "found"; asks?: boolean; locked?: boolean } | { page: "library"; ios26?: boolean } | { page: "setUp"; on?: boolean }
   | { page: "none" } | { page: "kinds" } | { page: "pick" } | { page: "made" }
+  | { page: "found18" | "library18" | "none18" | "kinds18" | "pick18" | "made18" } | { page: "when18"; asking?: boolean; rwf?: boolean; now?: boolean }
   | { page: "when"; asking?: boolean; rwf?: boolean; now?: boolean };
 type Step = { scene: Scene; touch?: (w: AppleWords) => { x: number; y: number }; /** How far the tapped spot moves when the screen answers; the finger goes with it. */ shift?: number; look?: { top: number; height: number; left?: number; right?: number } };
 
 /** An iPhone's width in points. Every position below is measured on it. */
 const WIDTH = 360;
-const HEIGHT: Record<Walk, number> = { add: 490, addPlain: 490, add26: 490, list: 336, check: 336, editor: 530, make: 530 };
+const HEIGHT: Record<Walk, number> = { add: 490, addPlain: 490, add26: 490, add18: 490, make18: 570, list: 336, check: 336, editor: 530, make: 530 };
 const SCALE = 0.72;
 
 /** Message is below the fold of the picture, so that page is drawn scrolled by this much. */
 const KINDS_UP = 150;
+const KINDS18_UP = 170;
 /** The question box is centred, so a longer question starts higher. */
 const askTop = (w: AppleWords) => 164 - 9 * (w.make.ask.length - 2);
 
 /** Walks where a tap changes the whole page: read first, then the tap, then words and page change together. */
-const PAGED: Walk[] = ["add", "addPlain", "add26", "make"];
+const PAGED: Walk[] = ["add", "addPlain", "add26", "add18", "make", "make18"];
 /** Around the new shortcut in the list. */
 const ADDED = { top: 195, height: 114, left: 7, right: 188 };
 
@@ -60,6 +62,20 @@ const STEPS: Record<Walk, Step[]> = {
   add26: [
     { scene: { page: "found" }, touch: () => ({ x: 180, y: 451 }) },
     { scene: { page: "library", ios26: true }, look: ADDED },
+  ],
+  add18: [
+    { scene: { page: "found18" }, touch: () => ({ x: 180, y: 451 }) },
+    { scene: { page: "library18" }, look: { top: 176, height: 123, left: 7, right: 178 } },
+  ],
+  make18: [
+    { scene: { page: "none18" }, touch: () => ({ x: 180, y: 487 }) },
+    { scene: { page: "kinds18" }, touch: () => ({ x: 180, y: 648 - KINDS18_UP }) },
+    { scene: { page: "when18" }, touch: () => ({ x: 300, y: 256 }) },
+    { scene: { page: "when18", asking: true, rwf: true }, touch: (w) => ({ x: 241, y: 331 + 7 * (w.make.ask.length - 2) }) },
+    { scene: { page: "when18", rwf: true }, touch: () => ({ x: 200, y: 366 }) },
+    { scene: { page: "when18", rwf: true, now: true }, touch: () => ({ x: 328, y: 90 }) },
+    { scene: { page: "pick18" }, touch: () => ({ x: 249, y: 505 }) },
+    { scene: { page: "made18" }, look: { top: 174, height: 137, left: 8, right: 8 } },
   ],
   check: [
     { scene: { page: "list", on: true }, look: { top: 200, height: 107 } },
@@ -123,7 +139,7 @@ export function ShortcutsWalkthrough({ walk }: { walk: Walk }) {
   const [index, setIndex] = useState(0);
   const [pressed, setPressed] = useState(false);
   const steps = STEPS[walk];
-  const captions = { add: words.addAndTurnOn, addPlain: words.addOnly, add26: words.addOnly, list: words.flipSwitch, check: words.checkSwitch, editor: words.findSwitch, make: words.makeAutomation }[walk];
+  const captions = { add: words.addAndTurnOn, addPlain: words.addOnly, add26: words.addOnly, add18: words.addOnly, make18: words.makeAutomation, list: words.flipSwitch, check: words.checkSwitch, editor: words.findSwitch, make: words.makeAutomation }[walk];
   const last = index === steps.length - 1;
   const paged = PAGED.includes(walk);
   // Never starts by itself with Reduce Motion, or while VoiceOver is reading.
@@ -214,20 +230,21 @@ function Bubble({ x, y, color }: { x: number; y: number; color: string }) {
   );
 }
 
-function ShortcutIcon({ x, y, size }: { x: number; y: number; size: number }) {
+function ShortcutIcon({ x, y, size, outline }: { x: number; y: number; size: number; outline?: boolean }) {
   return (
     <View style={{ position: "absolute", left: x, top: y - size / 2, width: size, height: size, borderRadius: size * 0.24, backgroundColor: c.icon, alignItems: "center", justifyContent: "center" }}>
-      <ShortcutsMark size={size * 0.74} color={c.card} />
+      <ShortcutsMark size={size * 0.74} color={c.card} outline={outline} />
     </View>
   );
 }
 
 /** The two stacked tiles Apple draws on every shortcut. */
-export function ShortcutsMark({ size, color, style }: { size: number; color: string; style?: ViewStyle }) {
+export function ShortcutsMark({ size, color, outline, style }: { size: number; color: string; outline?: boolean; style?: ViewStyle }) {
+  const paint = outline ? { fill: "none", stroke: color, strokeWidth: 1.8 } : { fill: color };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
-      <Path d="M10.500 1.600a3.200 3.200 0 0 1 3 0l7.300 3.900c1.700.9 1.700 3.300 0 4.200l-7.300 3.900a3.200 3.200 0 0 1-3 0L3.200 9.700c-1.700-.9-1.700-3.300 0-4.200Z" fill={color} />
-      <Path d="M2.500 12.900 10 16.900a4.200 4.200 0 0 0 4 0l7.500-4c1 1.400.7 3.400-.9 4.300l-7.100 3.800a3.200 3.200 0 0 1-3 0l-7.100-3.800c-1.600-.9-1.900-2.900-.9-4.300Z" fill={color} />
+      <Path d="M10.500 1.600a3.200 3.200 0 0 1 3 0l7.300 3.900c1.700.9 1.700 3.300 0 4.200l-7.300 3.900a3.200 3.200 0 0 1-3 0L3.200 9.700c-1.700-.9-1.700-3.300 0-4.200Z" {...paint} />
+      <Path d="M2.500 12.900 10 16.900a4.200 4.200 0 0 0 4 0l7.500-4c1 1.400.7 3.400-.9 4.300l-7.100 3.800a3.200 3.200 0 0 1-3 0l-7.100-3.800c-1.600-.9-1.900-2.900-.9-4.300Z" {...paint} />
     </Svg>
   );
 }
@@ -255,8 +272,15 @@ function Screen({ scene, w, moving }: { scene: Scene; w: AppleWords; moving: boo
   if (scene.page === "kinds") return <Kinds w={w} />;
   if (scene.page === "when") return <When w={w} {...scene} />;
   if (scene.page === "pick") return <Pick w={w} />;
+  if (scene.page === "found18") return <Found18 w={w} />;
+  if (scene.page === "library18") return <Library18 w={w} />;
+  if (scene.page === "none18") return <None18 w={w} />;
+  if (scene.page === "kinds18") return <Kinds18 w={w} />;
+  if (scene.page === "when18") return <When18 w={w} {...scene} />;
+  if (scene.page === "pick18") return <Pick18 w={w} />;
+  if (scene.page === "made18") return <Made18 w={w} />;
   if (scene.page === "made") return <Made w={w} />;
-  return <Editor w={w} open={!!scene.open} on={!!scene.on} moving={moving} />;
+  return scene.page === "editor" ? <Editor w={w} open={!!scene.open} on={!!scene.on} moving={moving} /> : null;
 }
 
 // Adding it, as the iCloud link shows it (a file opened by hand looks different).
@@ -523,13 +547,12 @@ function Pick({ w }: { w: AppleWords }) {
   );
 }
 
-function Tile({ x, y, color, ink, icon, badge, lines }: { x: number; y: number; color: string; ink: string; icon: "plus" | "folder" | "shortcut"; badge?: "more-horizontal" | "play"; lines: string[] }) {
+function Tile({ x, y, color, ink, icon, badge, ios18, lines }: { x: number; y: number; color: string; ink: string; icon: "plus" | "folder" | "shortcut"; badge?: "more-horizontal" | "play"; ios18?: boolean; lines: string[] }) {
   return (
-    <View style={[art.tile, { left: x, top: y, backgroundColor: color }]}>
-      {icon === "shortcut" ? <ShortcutsMark size={26} color={ink} style={art.tileIcon} /> : <Feather name={icon} size={26} color={ink} style={art.tileIcon} />}
+    <View style={[art.tile, { left: x, top: y, backgroundColor: color }, ios18 && art.tile18]}>
+      {icon === "shortcut" ? <ShortcutsMark size={26} color={ink} outline={ios18} style={art.tileIcon} /> : <Feather name={icon} size={26} color={ink} style={art.tileIcon} />}
       {badge ? <View style={art.badge}><Feather name={badge} size={badge === "play" ? 13 : 18} color={ink} /></View> : null}
-      <T x={15} y={59} size={15} color={ink}>{lines[0]}</T>
-      <T x={15} y={78} size={15} color={ink}>{lines[1]}</T>
+      {lines.map((line, i) => <T key={i} x={ios18 ? 11 : 15} y={(ios18 ? 88 : 78) - 19 * (lines.length - 1 - i)} size={15} color={ink}>{line}</T>)}
     </View>
   );
 }
@@ -549,6 +572,171 @@ function Made({ w }: { w: AppleWords }) {
       <T x={31} y={281} size={15} bold>{w.make.row[1]}</T>
       <T x={31} y={301} size={12} color={c.grey}>{CAPTURE_SHORTCUT_NAME}</T>
       <Chevron y={258} />
+    </>
+  );
+}
+
+// iOS 18: blue words instead of round buttons, and squarer corners.
+
+const Bar18 = ({ back, next, off, y = 89 }: { back?: string; next?: string; off?: boolean; y?: number }) => (
+  <>
+    {back === undefined ? null : <Feather name="chevron-left" size={27} color={c.blue} style={{ position: "absolute", left: 2, top: y - 14 }} />}
+    {back ? <T x={27} y={y} size={15} color={c.blue}>{back}</T> : null}
+    {next ? <T x={0} y={y} size={15} bold color={off ? c.off : c.blue} style={{ right: 14, textAlign: "right" }}>{next}</T> : null}
+  </>
+);
+const Sheet18 = ({ color = c.page }: { color?: string }) => <><View style={[StyleSheet.absoluteFill, { backgroundColor: c.ink }]} /><View style={art.behind18} /><View style={[art.sheet18, { backgroundColor: color }]} /></>;
+const Add18 = () => <Feather name="plus" size={24} color={c.blue} style={{ position: "absolute", left: 321, top: 58 }} />;
+
+function Found18({ w }: { w: AppleWords }) {
+  return (
+    <>
+      <Sheet18 color={c.card} />
+      <T x={14} y={89} size={15} color={c.blue}>{w.make.cancel}</T>
+      <Feather name="share" size={21} color={c.blue} style={{ position: "absolute", left: 320, top: 79 }} />
+      <Middle y={130} size={24} bold>{CAPTURE_SHORTCUT_NAME}</Middle>
+      <View style={[art.blank, { top: 162, left: 105, right: 105 }]} />
+      <Tile x={104} y={197} color={c.addTile18} ink={c.card} icon="shortcut" badge="more-horizontal" ios18 lines={["OneLedger", "Capture"]} />
+      <T x={22} y={358} size={15} bold color={c.grey}>{w.add.about}</T>
+      <View style={[art.fact, { top: 380.5, backgroundColor: c.ink }]}><Feather name="watch" size={16} color={c.card} /></View>
+      <T x={58} y={393} size={15}>{w.add.watch}</T>
+      <View style={[art.wide, { top: 428.5, borderRadius: 7 }]}><View style={art.plus}><Feather name="plus" size={12} color={c.blue} /></View><RNText allowFontScaling={false} style={art.createText}>{w.add.add}</RNText></View>
+    </>
+  );
+}
+
+function Library18({ w }: { w: AppleWords }) {
+  return (
+    <>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: c.card }]} />
+      <Bar18 y={70} back={w.ios18.library} />
+      <T x={0} y={70} size={15} color={c.blue} style={{ right: 49, textAlign: "right" }}>{w.add.select}</T>
+      <Add18 />
+      <T x={14} y={111} size={29} bold>{w.add.all}</T>
+      <View style={[art.field, { left: 14, right: 14, top: 137, height: 32, borderRadius: 9, backgroundColor: c.panel }]} />
+      <Feather name="search" size={16} color={c.grey} style={{ position: "absolute", left: 21, top: 145 }} />
+      <T x={42} y={153} size={15} color={c.grey}>{w.add.search}</T>
+      <Tile x={14} y={183} color={c.addTile18} ink={c.card} icon="shortcut" badge="more-horizontal" ios18 lines={["OneLedger", "Capture"]} />
+    </>
+  );
+}
+
+function None18({ w }: { w: AppleWords }) {
+  return (
+    <>
+      <T x={14} y={111} size={29} bold>{w.automation}</T>
+      <Svg width={42} height={50} viewBox="0 0 42 50" style={{ position: "absolute", left: 159, top: 338 }}>
+        <Path d="M25 15c1 10 5 16 16 18-11 2-15 7-16 17-1-10-5-15-16-17 11-2 15-8 16-18Z" fill={c.blue} />
+        <Path d="M9 9c.6 5 3 8 8 9-5 1-7.400 4-8 9-.6-5-3-8-8-9 5-1 7.400-4 8-9ZM20 0c.4 3 2 5 5 5.500-3 .5-4.600 2.500-5 5.500-.4-3-2-5-5-5.500 3-.5 4.600-2.500 5-5.500Z" fill={c.blue} opacity={0.45} />
+      </Svg>
+      <Middle y={416} size={18} bold>{w.make.none}</Middle>
+      <Middle y={439} size={13} color={c.grey}>{w.ios18.noneDetail}</Middle>
+      <View style={[art.create, { top: 465, borderRadius: 7 }]}><RNText allowFontScaling={false} style={art.createText}>{w.make.create}</RNText></View>
+    </>
+  );
+}
+
+const KIND18_ICONS = [{ icon: "clock", color: c.blue }, { icon: "clock", color: c.blue }, { icon: "moon", color: c.bed }, { icon: "home", color: c.blue }, { icon: "home", color: c.blue }, { icon: "home", color: c.blue }, { icon: "mail", color: c.mail }, null, { icon: "credit-card", color: c.icon }] as const;
+const KIND18_Y = [204, 258, 313, 399, 453, 508, 594, 648, 734];
+
+function Kinds18({ w }: { w: AppleWords }) {
+  const wrap = w.ios18.kinds[7][2] ? 14 : 0;
+  return (
+    <View style={{ position: "absolute", left: 0, right: 0, top: -KINDS18_UP }}>
+      <Box y={177} h={163} style={art.group18} />
+      <Box y={372} h={163} style={art.group18} />
+      <Box y={567} h={109 + wrap} style={art.group18} />
+      <Box y={708 + wrap} h={60} style={art.group18} />
+      {w.ios18.kinds.map(([name, example, more], i) => {
+        const y = KIND18_Y[i] + (i > 7 ? wrap : 0);
+        const middle = y + (more ? 7 : 0);
+        const kind = KIND18_ICONS[i];
+        return (
+          <View key={name}>
+            {kind ? <Feather name={kind.icon} size={22} color={kind.color} style={{ position: "absolute", left: 30, top: middle - 11 }} /> : <Bubble x={28} y={middle} color={c.green} />}
+            <T x={64} y={y - 9} size={15}>{name}</T>
+            <T x={64} y={y + 11} size={11} color={c.grey}>{example}</T>
+            {more ? <T x={64} y={y + 25} size={11} color={c.grey}>{more}</T> : null}
+            <Chevron y={middle} />
+          </View>
+        );
+      })}
+      {[231, 286, 426, 481, 621].map((y) => <Line key={y} y={y} x={64} w={278} />)}
+    </View>
+  );
+}
+
+function When18({ w, asking, rwf, now }: { w: AppleWords; asking?: boolean; rwf?: boolean; now?: boolean }) {
+  const extra = 7 * (w.make.ask.length - 2);
+  return (
+    <>
+      <Sheet18 />
+      <Bar18 back={w.ios18.back} next={w.make.next} off={!rwf || asking} />
+      <T x={18} y={143} size={19} bold>{w.make.when}</T>
+      <Box y={165} h={39} style={art.group18} />
+      <T x={36} y={185} size={15}>{w.make.sender}</T>
+      <Value y={185}>{w.make.choose}</Value>
+      <Box y={236} h={39} style={art.group18} />
+      <T x={36} y={256} size={15}>{w.make.contains}</T>
+      <Value y={256}>{rwf && !asking ? "RWF" : w.make.choose}</Value>
+      <Box y={307} h={78} style={art.group18} />
+      <T x={36} y={326} size={15}>{w.make.confirm}</T>
+      <Line y={345} x={36} w={306} />
+      <T x={36} y={366} size={15}>{w.make.now}</T>
+      <View testID={now ? "run-now" : "run-confirm"} style={{ position: "absolute", left: 304, top: (now ? 366 : 326) - 10 }}><Feather name="check" size={20} color={c.blue} /></View>
+      {asking ? (
+        <>
+          <View style={art.shade} />
+          <View style={[art.ask, { left: 59, right: 59, top: 187 - extra, height: 163 + 2 * extra, borderRadius: 13 }]} />
+          <Middle y={213 - extra} size={15} bold>{w.make.contains}</Middle>
+          {w.make.ask.map((line, i) => <Middle key={line} y={233 - extra + 14 * i} size={11.5}>{line}</Middle>)}
+          <View style={[art.field, { left: 73, right: 73, top: 273 + extra, height: 27, borderRadius: 6, backgroundColor: c.card }]} />
+          <T x={79} y={287 + extra} size={12}>RWF</T>
+          <Line y={318 + extra} x={59} w={242} />
+          <View style={{ position: "absolute", left: 180, top: 318 + extra, width: 1, height: 32, backgroundColor: c.line }} />
+          <T x={59} y={334 + extra} size={15} bold color={c.blue} style={{ width: 121, textAlign: "center" }}>{w.make.cancel}</T>
+          <T x={180} y={334 + extra} size={15} color={c.blue} style={{ width: 121, textAlign: "center" }}>{w.make.done}</T>
+          <View style={[art.keyboard, { borderTopLeftRadius: 0, borderTopRightRadius: 0 }]} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function Pick18({ w }: { w: AppleWords }) {
+  return (
+    <>
+      <Sheet18 />
+      <Bar18 back="" />
+      <T x={14} y={136} size={29} bold>{w.make.title[0]}</T>
+      <T x={14} y={173} size={29} bold>{w.make.title[1]}</T>
+      <View style={[art.field, { left: 14, right: 14, top: 199, height: 32, borderRadius: 9, backgroundColor: c.banner }]} />
+      <Feather name="search" size={16} color={c.grey} style={{ position: "absolute", left: 21, top: 207 }} />
+      <T x={42} y={215} size={15} color={c.grey}>{w.add.search}</T>
+      <T x={48} y={260} size={17} bold>{w.make.start}</T>
+      <Tile x={14} y={282} color={c.dash} ink={c.grey} icon="plus" ios18 lines={w.ios18.blank} />
+      <ShortcutIcon x={19} y={429} size={21} outline />
+      <T x={48} y={429} size={17} bold>{w.make.mine}</T>
+      <Tile x={14} y={450} color={c.folder18} ink={c.card} icon="folder" ios18 lines={w.make.folder} />
+      <Tile x={174} y={450} color={c.tile} ink={c.card} icon="shortcut" ios18 lines={["OneLedger", "Capture"]} />
+    </>
+  );
+}
+
+function Made18({ w }: { w: AppleWords }) {
+  return (
+    <>
+      <Add18 />
+      <T x={14} y={111} size={29} bold>{w.automation}</T>
+      <T x={14} y={159} size={19} bold>{w.personal}</T>
+      <Box y={180} h={125} style={{ borderRadius: 10 }} />
+      <Bubble x={32} y={210} color={c.green} />
+      <Feather name="arrow-right" size={19} color={c.chevron} style={{ position: "absolute", left: 66, top: 201 }} />
+      <ShortcutIcon x={97} y={210} size={26} outline />
+      <T x={32} y={247} size={15} bold>{w.make.row[0]}</T>
+      <T x={32} y={266} size={15} bold>{w.make.row[1]}</T>
+      <T x={32} y={286} size={12} color={c.grey}>{CAPTURE_SHORTCUT_NAME}</T>
+      <Chevron y={243} />
     </>
   );
 }
@@ -585,11 +773,15 @@ const art = StyleSheet.create({
   nextText: { fontSize: 15, fontWeight: "600", color: c.card },
   behind: { ...StyleSheet.absoluteFill, backgroundColor: c.off },
   sheet: { position: "absolute", left: 0, right: 0, top: 55, bottom: 0, borderTopLeftRadius: 36, borderTopRightRadius: 36 },
+  behind18: { position: "absolute", left: 14, right: 14, top: 55, height: 30, borderRadius: 10, backgroundColor: c.off },
+  sheet18: { position: "absolute", left: 0, right: 0, top: 64, bottom: 0, borderTopLeftRadius: 11, borderTopRightRadius: 11 },
+  group18: { left: 18, right: 18, borderRadius: 10 },
   shade: { ...StyleSheet.absoluteFill, backgroundColor: c.shade },
   ask: { position: "absolute", left: 37, right: 37, borderRadius: 34, backgroundColor: c.panel },
   field: { position: "absolute", height: 43, borderRadius: 22, backgroundColor: c.field },
   keyboard: { position: "absolute", left: 0, right: 0, top: 483, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.dash },
   tile: { position: "absolute", width: 151, height: 100, borderRadius: 26 },
+  tile18: { width: 152, height: 107, borderRadius: 14 },
   tileIcon: { position: "absolute", left: 15, top: 13 },
   badge: { position: "absolute", right: 14, top: 13, width: 26, height: 26, borderRadius: 13, backgroundColor: c.badge, alignItems: "center", justifyContent: "center" },
   hand: { position: "absolute", width: 33, height: 33, transformOrigin: "13px 4px", transform: [{ scale: 1.3 }] },

@@ -552,6 +552,13 @@ const en = {
         add: "Add Shortcut",
         skip: "Skip Setup",
       },
+      ios18: {
+        library: "Shortcuts",
+        back: "Back",
+        blank: ["New Blank", "Automation"],
+        noneDetail: "Make shortcuts run automatically",
+        kinds: [["Time of Day", "Ex. “At 8:00 AM, weekdays”", ""], ["Alarm", "Ex. “When my alarm is stopped”", ""], ["Sleep", "Ex. “When Wind Down starts”", ""], ["Arrive", "Ex. “When I arrive at the gym”", ""], ["Leave", "Ex. “When I leave work”", ""], ["Before I Commute", "Ex. “15 minutes before I leave for work”", ""], ["Email", "Ex. “When I get an email from Jane”", ""], ["Message", "Ex. “When I get a message from Mom”", ""], ["Transaction", "Ex. “When I tap a Wallet Card or Pass”", ""]],
+      },
       make: {
         none: "No Automations",
         noneDetail: "Make shortcuts run automatically.",
@@ -1237,6 +1244,13 @@ const fr: typeof en = {
         title: "Configurer ce raccourci",
         add: "Ajouter ce raccourci",
         skip: "Ignorer la configuration",
+      },
+      ios18: {
+        library: "",
+        back: "Retour",
+        blank: ["Nouvelle", "automatisation", "vide"],
+        noneDetail: "Exécutez automatiquement les raccourcis.",
+        kinds: [["Heure de la journée", "Ex.\u00a0: «\u00a0À 8 h 00, les jours de semaine\u00a0»", ""], ["Alarme", "Ex.\u00a0: «\u00a0Lorsque mon alarme s’arrête\u00a0»", ""], ["Sommeil", "Ex.\u00a0: «\u00a0Lorsque le retour au calme commence\u00a0»", ""], ["Arrivée", "Ex.\u00a0: «\u00a0Lorsque j’arrive à la salle de sport\u00a0»", ""], ["Départ", "Ex.\u00a0: «\u00a0Lorsque je quitte le travail\u00a0»", ""], ["Avant mon trajet", "Ex.\u00a0: «\u00a015 minutes avant de partir au travail\u00a0»", ""], ["E-mail", "Ex.\u00a0: «\u00a0Lorsque je reçois un e-mail de Jeanne\u00a0»", ""], ["Message", "Ex.\u00a0: «\u00a0Lorsque je reçois un message", "de Maman\u00a0»"], ["Transaction", "Ex.\u00a0: «\u00a0Lorsque je présente une carte Cartes\u00a0»", ""]],
       },
       make: {
         none: "Aucune automatisation",

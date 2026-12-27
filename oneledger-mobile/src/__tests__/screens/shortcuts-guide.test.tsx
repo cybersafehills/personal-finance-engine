@@ -247,7 +247,7 @@ describe("step 1: add the shortcut", () => {
   });
 
   it("shows no picture on older iPhones, whose page was never checked", async () => {
-    iosVersion.mockReturnValue("18.6");
+    iosVersion.mockReturnValue("17.5");
     await render(<AutomaticTracking />);
     expect(await screen.findByRole("button", { name: "Add the shortcut" })).toBeTruthy();
     expect(inPicture("shortcuts-picture")).toBe(0);
@@ -520,9 +520,36 @@ describe("step 3: turn it on", () => {
     expect(screen.getByText("Step 2 of 8", { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it("keeps the written steps on an iPhone older than iOS 26", async () => {
+  it("acts out Apple's iOS 18 Add page, without the warning about Replace", async () => {
     mockSettings.bundled = true;
     iosVersion.mockReturnValue("18.6");
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("Appears on Apple Watch", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("Cancel", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText("Replace")).toBeNull();
+    await press("Next step");
+    expect(screen.getByText("All Shortcuts", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("acts out making the automation on iOS 18, on its own pages", async () => {
+    mockSettings.bundled = true;
+    iosVersion.mockReturnValue("18.6");
+    await toTurnOn();
+    expect(screen.queryByText("1.")).toBeNull();
+    await press("Next step");
+    // Only iOS 18's list has this row.
+    expect(screen.getByText("Before I Commute", { includeHiddenElements: true })).toBeTruthy();
+    for (let i = 0; i < 4; i++) await press("Next step");
+    expect(inPicture("run-now")).toBe(1);
+    await press("Next step");
+    expect(screen.getByText("New Blank", { includeHiddenElements: true })).toBeTruthy();
+    await press("Open Shortcuts");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://automations");
+  });
+
+  it("keeps the written steps on an iPhone whose pages were never seen", async () => {
+    mockSettings.bundled = true;
+    iosVersion.mockReturnValue("17.5");
     await toTurnOn();
     expect(screen.queryByText("grey switch")).toBeNull();
     expect(screen.getByText("1.")).toBeTruthy();

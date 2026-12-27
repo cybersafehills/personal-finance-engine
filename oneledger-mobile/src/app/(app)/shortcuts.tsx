@@ -16,7 +16,7 @@ import { AutomationPreview, PermissionPreview, ShortcutTile } from "@/features/i
 import {
   AUTOMATIONS_URL,
   automationSteps,
-  canShowHandMade,
+  drawnHandMade,
   builtInAutomationSupported,
   CAPTURE_TEST_INPUT,
   connectPhase,
@@ -280,8 +280,9 @@ function AddStep({ onNext }: { onNext: () => void }) {
   const words = useMessages().connect.iphone;
   const [opened, setOpened] = useState(false);
   const [failed, setFailed] = useState(false);
-  // What Apple shows differs by iOS and by release; older iPhones were never checked, so they get no picture.
-  const walk = asksWhileAdding() ? "add" : canShowHandMade(Platform.Version) ? "add26" : builtInAutomationSupported(Platform.Version) ? "addPlain" : null;
+  // What Apple shows differs by iOS and by release; the releases never checked get no picture.
+  const drawn = drawnHandMade(Platform.Version);
+  const walk = asksWhileAdding() ? "add" : drawn === 26 ? "add26" : drawn === 18 ? "add18" : builtInAutomationSupported(Platform.Version) ? "addPlain" : null;
   const url = config.combinedShortcutUrl;
 
   async function add() {
@@ -314,6 +315,7 @@ function AddStep({ onNext }: { onNext: () => void }) {
   return (
     <StepFrame step="add" footer={footer}>
       <Text color="textSecondary">
+        {/* On iOS 18, Replace does replace. */}
         {hasBuiltInAutomation() || walk === "add26" ? marked(words.deleteOld) : ""}
         {marked(walk ? words.addSteps : words.tapAdd)}
       </Text>
@@ -558,7 +560,7 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
   const words = useMessages().connect.iphone;
   const bundled = hasBuiltInAutomation();
   const asked = asksWhileAdding();
-  const handMade = !bundled && canShowHandMade(Platform.Version);
+  const handMade = bundled ? null : drawnHandMade(Platform.Version);
   const [opened, setOpened] = useState(false);
   const [failed, setFailed] = useState(false);
   const [showFind, setShowFind] = useState(false);
@@ -567,7 +569,7 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
   const toShortcut = bundled && showFind && !showManual;
 
   // The built-in automation is one switch in the Automation list, or on the
-  // shortcut's own page. On iOS 26 one is made by hand from the same list.
+  // shortcut's own page. On iOS 26 and 18 one is made by hand from the same list.
   async function openShortcuts() {
     const ok = await open(!bundled && !handMade ? SHORTCUTS_APP_URL : toShortcut ? OPEN_CAPTURE_SHORTCUT_URL : AUTOMATIONS_URL);
     setFailed(!ok);
@@ -606,7 +608,7 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
           {showFind && !showManual ? <Button label={words.noAutomation} variant="ghost" onPress={() => setShowManual(true)} /> : null}
         </>
       ) : handMade ? (
-        <ShortcutsWalkthrough walk="make" />
+        <ShortcutsWalkthrough walk={handMade === 18 ? "make18" : "make"} />
       ) : (
         <>
           <ManualSteps />

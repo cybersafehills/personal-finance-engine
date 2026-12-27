@@ -156,8 +156,11 @@ step-by-step with screenshots and a confirmation check.
    Apple Watch" and, on iOS 27, "Can Run When Locked". Copy the link's page.
    Afterwards Shortcuts lands on **All Shortcuts**. 3.3.0 has no link yet, so its
    first page is the link's page with the **Set Up Shortcut** button that its file
-   showed; check it once the link exists. iOS 25 and older were never looked at
-   and get no picture.
+   showed; check it once the link exists. iOS 18 has its own
+   drawings, copied from 18.6 on a GitHub `macos-15` runner (27 Dec 2026), as
+   Xcode 27 can no longer download that simulator. There **Replace** does replace,
+   so the warning is left out. iOS 25, 17 and older were never looked at: they
+   get written steps and no picture.
 
 ## One-switch release (3.2.2: published)
 
