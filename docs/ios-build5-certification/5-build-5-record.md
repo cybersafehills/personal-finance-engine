@@ -93,5 +93,15 @@ Read back after a reload.
 | Reviewer account | Created on the live service by the owner, 26 December: Demo Personal and Demo Business, both on Free, one wallet and 18 made-up records each. Both are on the Apple test purchase list. Signing in from an iPhone works, on the owner's report (MT-03) |
 | Reviewer sign-in | Saved: both fields filled when read back on 26 December. The password was not displayed |
 | Six subscriptions | Texts in English and French, one country, review notes filled. Review picture missing on all six, so none is ready to submit |
-| iPhone tests | 2 of 56 recorded, both passed on the owner's report: N-08 (AI Insights asks first), 25 December, and MT-03 (sign in as the reviewer), 26 December. 54 NOT RUN |
+| iPhone tests | 2 of 56 recorded, on the owner's reports: MT-03 (sign in as the reviewer) PASSED, 26 December; N-08 (AI Insights) FAILED, 25 December, replacing a wrong PASS entry. 54 NOT RUN |
 | Submitted for review | No |
+
+## Found on the iPhone, 25 December, 14:07 to 15:43 Kigali
+
+| Finding | Cause | State |
+|---|---|---|
+| Plan & billing says Free while Apple shows Personal Plus Monthly, cancelled, ending 25 December | The test purchase belongs to another OneLedger account. The server has it as cancelled and still active on that account's Space until 16:19. The iPhone was signed in to an account with no subscription | Free was right, but unexplained. Fixed in source: the plan sheet now says the Apple subscription isn't linked to this Space |
+| Weekly plans (Personal Weekly, VIP Weekly) on Apple's Available Plans page | Both products still exist in App Store Connect. Personal Weekly read back: Prepare for Submission, 0 of 175 countries. App and server already refuse to sell weekly | Both deleted in App Store Connect on 25 December, about 17:20 Kigali, on the owner's yes (VIP Weekly was also 0 of 175 countries). Read back: six subscriptions remain in the group. Not yet looked at again on the iPhone. In source, the app no longer asks Apple for them |
+| AI Insights was off again after leaving the app | The switch was part of the form and saved only with Save schedule | Fixed in source: it saves by itself, or goes back and says why. Needs the website deployed before the next app build |
+
+The fixes were seen on a simulator (iPhone 18 Pro, iOS 27.2) on 25 December, about 17:45 Kigali, against a throwaway local server. Allow alone saved AI Insights, it was still on after the app was quit and reopened, and turning it off saved too. On Free the switch is disabled and says why. "Your plan" explains an Apple subscription held elsewhere; there the subscription, products and prices were stand-ins, because a simulator gets none from Apple. This is not an iPhone test: N-08 stays FAIL until it is repeated on Build 6.

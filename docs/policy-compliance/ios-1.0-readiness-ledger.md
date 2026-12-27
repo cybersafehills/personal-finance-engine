@@ -16,7 +16,67 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 **Superseded on 23 December 2026 by "Build 4 readiness, 23 December" below.** It was current until 25 December.
 
-**Superseded on 25 December 2026 by "Build 5 readiness, 25 December" below.** That section is the current one. Everything after it is history.
+**Superseded on 25 December 2026 by "Build 5 readiness, 25 December" below.** It was current until 27 December.
+
+**Superseded on 27 December 2026 by "Build 6 readiness, 27 December" below.** That section is the current one. Everything after it is history.
+
+## Build 6 readiness, 27 December
+
+Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live database, Vercel and App Store Connect. Nothing was changed in them. Details: [reports](../ios-build6/README.md).
+
+| Item | Value |
+|---|---|
+| Build 5 assignment | 12 of 25 areas verified (48%), 6 done but not verified, 6 partly done, 1 not done |
+| In TestFlight | 1.0.0 (5), commit `074edb42`, tag `ios-1.0.0-5`, Expo `99d488c5`. Owner and Testers; 67 sessions, no crash reported |
+| Build 5 iPhone tests | 1 passed (MT-03), 1 failed (N-08), 54 not run |
+| Build 6 candidate | `main` at `6ff89e4fdd559ecf54835e80185814037e9ca6e1`. Not tagged, built or uploaded |
+| Next valid build | 1.0.0 (6) |
+| Source | Everything meant for 1.0 is merged. [Changes](../ios-build6/2-build-5-to-6-changes.md) |
+| Tests | Every blocking suite passes on the candidate. 6 Safari website tests fail in a step that does not block |
+| Live services | Database 277 of 277; website `929f825d`; console `eb9e788e`; 21 jobs succeeding. No deployment needed first |
+| Plans | Four: Free, Personal, Personal Plus, Business. Six subscriptions |
+| Score | 63.7% now; 60.4% at the last count. Target 95% |
+| Evidence, 99 checks | 15 fully proven, 74 partly, 10 not run |
+| Open findings | P0 0, P1 5, P2 15, P3 17 |
+| Gates | 4 pass, 4 fail, 5 not proven |
+| Apple risk today | CRITICAL |
+
+| Verdict | Condition or reason |
+|---|---|
+| BUILD 5 ASSIGNMENT REMAINS INCOMPLETE | iPhone tests and subscription pictures |
+| BUILD 6 SOURCE CONSOLIDATED | One commit holds everything |
+| GO — BUILD 6 | Needs the owner's yes. [Request](../ios-build6/5-build-6-record.md) |
+| POTENTIAL FINAL BINARY — DEVICE QUALIFICATION PENDING | If no P1 iPhone test fails |
+| NO-GO — APP STORE SUBMISSION | Five P1 findings are open |
+| NO-GO — PUBLIC LAUNCH | Not approved by Apple; [launch points](../ios-build6/7-public-launch.md) |
+
+C is the last recorded score, before Build 5 was made. D is today before these records, E after them. F waits for the iPhone tests.
+
+| Category | Weight | A: before Build 4 | B: after Build 4 | C: 25 December | D: now, checked | E: after records | E, weighted | F: final |
+|---|---|---|---|---|---|---|---|---|
+| Security, authentication and isolation | 12 | 61.1% | 66.7% | 66.7% | 66.7% | 66.7% | 8.00 | PENDING |
+| Core functionality | 12 | 56.2% | 68.8% | 68.8% | 68.8% | 68.8% | 8.25 | PENDING |
+| Financial accuracy | 10 | 62.5% | 67.5% | 67.5% | 65.0% | 65.0% | 6.50 | PENDING |
+| Privacy | 10 | 55.6% | 61.1% | 58.3% | 61.1% | 61.1% | 6.11 | PENDING |
+| Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 58.3% | 58.3% | 5.83 | PENDING |
+| Stability and performance | 10 | 32.1% | 35.7% | 32.1% | 32.1% | 32.1% | 3.21 | PENDING |
+| Subscriptions, credits and monetization | 8 | 46.9% | 62.5% | 65.6% | 75.0% | 75.0% | 6.00 | PENDING |
+| Backend and production | 8 | 40.6% | 78.1% | 78.1% | 78.1% | 78.1% | 6.25 | PENDING |
+| Native iOS | 6 | 33.3% | 79.2% | 62.5% | 62.5% | 62.5% | 3.75 | PENDING |
+| UI, UX and accessibility | 6 | 45.8% | 58.3% | 58.3% | 58.3% | 58.3% | 3.50 | PENDING |
+| App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 71.4% | 71.4% | 3.57 | PENDING |
+| Testing, CI and release management | 3 | 50.0% | 100.0% | 90.0% | 60.0% | 90.0% | 2.70 | PENDING |
+| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **PENDING** |
+
+### Open before submission
+
+1. B4-03: make Build 6, test it, attach it.
+2. B4-05: run the [iPhone tests](../ios-build6/6-test-and-submission-plan.md). None has been run on Build 6.
+3. B4-29: N-08 must pass. It failed on Build 5.
+4. B4-04: six subscription review pictures.
+5. B6-01: App Privacy, Purchase History also used for Analytics.
+6. Owner: seller question, encryption, grace period, Streamlined Purchasing.
+
 
 ## Build 5 readiness, 25 December
 

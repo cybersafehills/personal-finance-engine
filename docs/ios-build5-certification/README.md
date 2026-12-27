@@ -1,6 +1,6 @@
 # iOS 1.0, Build 5: release check, 25 December 2026
 
-The current status is in the [release ledger](../policy-compliance/ios-1.0-readiness-ledger.md). These are its supporting reports.
+The current status is in the [release ledger](../policy-compliance/ios-1.0-readiness-ledger.md). These are its supporting reports. Build 6 now has [its own reports](../ios-build6/README.md); these are history.
 
 1. [What the Build 4 assignment achieved](1-build-4-verification.md)
 2. [Changes from Build 4 to Build 5](2-build-4-to-5-changes.md)
