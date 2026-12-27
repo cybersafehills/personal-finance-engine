@@ -149,8 +149,9 @@ describe("privacy manifest", () => {
       expect(row.NSPrivacyCollectedDataTypePurposes).toEqual([
         "NSPrivacyCollectedDataTypePurposeAppFunctionality",
         ...(personal ? ["NSPrivacyCollectedDataTypePurposeProductPersonalization"] : []),
-        // Optional usage sharing.
-        ...(row.NSPrivacyCollectedDataType === "NSPrivacyCollectedDataTypeProductInteraction" ? ["NSPrivacyCollectedDataTypePurposeAnalytics"] : []),
+        // Optional usage sharing: screens seen, and that a trial or subscription started.
+        ...(["NSPrivacyCollectedDataTypeProductInteraction", "NSPrivacyCollectedDataTypePurchaseHistory"].includes(String(row.NSPrivacyCollectedDataType))
+          ? ["NSPrivacyCollectedDataTypePurposeAnalytics"] : []),
       ]);
     }
   });

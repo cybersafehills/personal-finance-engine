@@ -1,0 +1,23 @@
+OneLedger 1.0.0 (5)
+
+Please update over your current version. Don't delete the app first.
+
+New since Build 4
+- A red row on Home asks you about a payment message OneLedger isn't sure of
+- After you pay, you return to Home, with a card that shows if the payment is waiting, received or failed
+- AI Insights asks for your permission first
+- More MTN MoMo, Airtel Money and bank messages can be read
+- The minimum age is now 16
+
+Please try
+1. Open the app after updating. Are your entries, balances and plan the same?
+2. Turn on Airplane Mode, add an entry, close the app, go back online. Does it appear once?
+3. Make a small payment you already need to make. Do you come back to Home, and is it recorded once?
+4. If a red row appears, open it and answer. Is the total right afterwards?
+5. In Settings, open Report schedule and turn on AI Insights. Does it ask you first?
+
+Known limit
+- With no signal for over an hour, Plan may say "Please sign in again". Your entries are safe.
+
+Purchases here are tests and cost nothing.
+Tell us your iPhone model, your iOS version and what you tapped. Please hide names and amounts in screenshots.

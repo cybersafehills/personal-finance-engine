@@ -24,8 +24,8 @@ Read from GitHub, Expo, the live database, Vercel and App Store Connect. Details
 
 | Item | Value |
 |---|---|
-| In TestFlight | 1.0.0 (4), commit `8f5dbb42`, tag `ios-1.0.0-4`; 38 sessions, no crash reported |
-| Build 5 | Not built. `main` at `6427129c` plus the build number, on `release/ios-build-5-candidate` |
+| In TestFlight | 1.0.0 (5) since 25 December, for Owner and Testers. Before it: 1.0.0 (4), commit `8f5dbb42`, tag `ios-1.0.0-4`; 38 sessions, no crash reported |
+| Build 5 | Commit `074edb42`, tag `ios-1.0.0-5`, Expo `99d488c5`. Signed app inspected. The scores below are from before this build |
 | Live services | Database 273 of 273; website `18037286`; no deployment needed first |
 | Open findings | P0 0, P1 7 (one waits only for Build 5), P2 14, P3 11 |
 | Apple risk today | CRITICAL |
@@ -33,8 +33,8 @@ Read from GitHub, Expo, the live database, Vercel and App Store Connect. Details
 | Verdict | Condition or reason |
 |---|---|
 | BUILD 4 ASSIGNMENT REMAINS INCOMPLETE | iPhone tests and App Store pages |
-| BUILD 5 SOURCE CONSOLIDATED | All on one branch, one merge from `main` |
-| GO — BUILD 5 | Green checks and the owner's yes |
+| BUILD 5 SOURCE CONSOLIDATED | Merged as `074edb42` |
+| GO — BUILD 5 | Done: checks passed and the owner said yes |
 | POTENTIAL FINAL APP STORE 1.0 BINARY | Four plans stay, and no iPhone test fails |
 | NO-GO — APP STORE SUBMISSION | Six P1 findings are open |
 
@@ -56,10 +56,10 @@ Read from GitHub, Expo, the live database, Vercel and App Store Connect. Details
 
 ### Open before submission
 
-1. Owner keeps the four plans chosen on 23 December. The newest assignment repeats older three-plan text.
-2. Merge, tag, build, inspect and upload Build 5.
+1. Done: the owner keeps the four plans.
+2. Done: Build 5 is in TestFlight.
 3. Run the [iPhone tests](../ios-build5-certification/6-test-and-submission-plan.md). None has been run.
-4. App Store Connect: reviewer sign-in, notes without the placeholder, Build 5, new app pictures, six subscription pictures, three App Privacy entries.
+4. App Store Connect: Build 5, pictures, App Privacy and notes are done (25 December). Left: reviewer sign-in and six subscription pictures.
 5. Owner decides on the seller question, encryption, grace period and Streamlined Purchasing.
 
 
