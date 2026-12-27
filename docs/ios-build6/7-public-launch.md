@@ -5,7 +5,7 @@
 | Area | Found | State | Before release |
 |---|---|---|---|
 | Database, website, console, jobs | All running; 21 jobs succeed | READY | Nothing |
-| Backups | One encrypted file from 7 December. `scripts/backup-and-verify.sh` gives that name only after its local restore test passes, but no report of the run was kept | NOT PROVEN | Owner runs the script again: it needs his database password |
+| Backups | One encrypted file from 7 December. `scripts/backup-and-verify.sh` gives that name only after its local restore test passes, but no report of the run was kept | NOT PROVEN | Owner runs the script again. On 27 December it stopped: the database password was refused |
 | Crash and error reports | Apple's own reports only. Sentry is in the code but off; PostHog was not found in use | WEAK | Look at Apple's crash page daily in week one, or accept Sentry |
 | Uptime alert | Set for every 5 minutes. GitHub ran it 6.5 hours apart on 27 December | WEAK | Use an outside monitor; prove one alert |
 | Support | Help page opens; support in the app is on | NOT PROVEN | MT-30: send a request, get an answer |

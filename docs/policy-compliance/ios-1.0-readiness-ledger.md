@@ -77,7 +77,7 @@ C is the last recorded score, before Build 5 was made. D is today. E is D once t
 2. B4-05: run the [iPhone tests](../ios-build6/6-test-and-submission-plan.md). On Build 6, 6 of 64 have passed and none failed; 34 must-pass tests are open. The owner says the testers' part is done, 27 December; their results are not here yet.
 3. B4-29: N-08 must pass. It failed on Build 5.
 4. B4-04: six subscription review pictures.
-5. B6-01: App Privacy, Purchase History also used for Analytics.
+5. B6-01: closed. App Privacy was published on 27 December with Analytics added to Purchase History.
 6. Owner: seller question, encryption, grace period, Streamlined Purchasing.
 
 

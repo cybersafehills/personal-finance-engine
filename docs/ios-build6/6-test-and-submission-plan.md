@@ -97,7 +97,7 @@ Known, so do not report: the logo can stay for up to 44 seconds when the phone i
 |---|---|
 | A. Before Build 6 | Your yes. No code is missing |
 | B. Before testing | Nothing: live services are ready |
-| C. Before submission | Rows marked P1; six subscription pictures; B6-01; attach Build 6; grace period, Streamlined Purchasing, encryption; seller answer |
+| C. Before submission | Rows marked P1; six subscription pictures; attach Build 6; grace period, Streamlined Purchasing, encryption; seller answer |
 | D. Before public release | Report 7 |
 | E. After 1.0 | P3 findings, larger text, B6-03 if not taken now |
 
@@ -116,6 +116,6 @@ Known, so do not report: the logo can stay for up to 44 seconds when the phone i
 
 ## Order of submission
 
-1. Every P1 row passes. 2. Pictures and B6-01 are done. 3. Attach Build 6 and six subscriptions. 4. Read every page back. 5. Repeat MT-03. 6. The owner says yes to submit. 7. Apple reviews; that time is Apple's. 8. The owner gives a separate yes to release.
+1. Every P1 row passes. 2. Pictures are done. 3. Attach Build 6 and six subscriptions. 4. Read every page back. 5. Repeat MT-03. 6. The owner says yes to submit. 7. Apple reviews; that time is Apple's. 8. The owner gives a separate yes to release.
 
 **GO** needs no P0 or P1, every P1 row passed on the TestFlight app, and every gate in report 3 passed. **NO-GO** if any one of them fails. If code must change, a new build number is needed and the affected rows and the V rows start again.

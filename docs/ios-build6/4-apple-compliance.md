@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|---|
 | App complete | 2.1(a) | No iPhone tests on Build 6 | High today | Rejected | Build, test, attach | Yes |
 | Subscriptions | 2.1(b), 3.1.1, 3.1.2 | No review pictures. Price, period, renewal, restore and terms are shown | Certain today | Subscriptions not approved | Six pictures | No |
-| Privacy label | 5.1.1, 5.1.2 | Purchase History lacks Analytics | Moderate | Rejected, or a wrong public label | B6-01 | No |
+| Privacy label | 5.1.1, 5.1.2 | Purchase History now lists Analytics | Low | Rejected, or a wrong public label | None: published 27 December | No |
 | Outside AI | 5.1.2(i) | Names Anthropic and asks first | Low | Rejected | N-08 | No |
 | Account deletion | 5.1.1(v) | In the app; 30-day wait explained; never done for real | Low to moderate | Rejected | MT-23 | If it fails |
 | Money app | 3.2.1(viii) | OneLedger holds and moves no money. The notes explain it | Moderate | Apple asks for a licence or a company account | Legal answer ready before submitting | No |
@@ -28,7 +28,7 @@ No chance of approval is given as a number: there is no evidence for one.
 | Version 1.0.0 | Prepare for Submission, Build 5, manual release | Build 6 |
 | Text and pictures | New text; ten pictures; no video | Compare with Build 6 |
 | Support address | `/help` opens | Nothing |
-| App Privacy | 15 types, published 25 December | One more use, B6-01 |
+| App Privacy | 15 types, published again 27 December | None; B6-01 is closed |
 | Subscriptions | Six, English and French, Prepare for Submission. The group name is in English only | Six pictures |
 | Grace period, Streamlined Purchasing | Not set; on | 16 days; off |
 | Price and countries | Free; 1 of 175. The 24 December record names Rwanda | Keep |
@@ -47,7 +47,7 @@ P0 0, P1 5, P2 15, P3 17. Closed since the last list: B4-02, B4-06, B4-07, B5-01
 | B4-04 | P1 | Six subscriptions have no review picture | App Store Connect, 27 Dec | Open any product | Nobody can buy | 2.1(b) | One picture each, from Build 6 | Open | No |
 | B4-05 | P1 | No iPhone evidence for the final app | Test sheet | Report 6 | Unknown faults | 2.1(a) | Run report 6 | Open | Yes |
 | B4-29 | P1 | AI Insights was not kept (N-08) | Failed on Build 5; works in the simulator | Settings > Report schedule | Choice lost | 5.1.2(i) | N-08 on Build 6 | Fixed, not verified | Yes |
-| B6-01 | P1 | App Privacy: Purchase History lacks Analytics | App says both; Apple shows one | Compare | Wrong label | 5.1.1, 5.1.2 | Tick Analytics and publish. Needs the owner's yes | Open | No |
+| B6-01 | P1 | App Privacy: Purchase History lacks Analytics | App says both; Apple shows one | Compare | Wrong label | 5.1.1, 5.1.2 | Published with the owner's yes, 27 December, and read back: Analytics and App Functionality, linked, no tracking | Closed | No |
 | B6-02 | P2 | Two bank payments of the same amount within 15 minutes can be kept as one | `_shared/same-movement.ts`, by reading it: the first sends only a receipt, the second only an alert | Two such messages | One payment missing | None | PR #562: over 3 minutes apart, both are kept and marked. Closer ones can still join. Not merged or live | Fix ready | No |
 | B6-03 | P2 | Slow opening when the server does not answer | Simulator, once each: logo for about 44 seconds; 13 when refused. Likely the retries in `SetupGate.tsx`; cause not confirmed. That file is the same in Build 5, which was not timed | Connected, but no answer | Looks frozen; then opens with saved entries | 2.1(a), unlikely | Remember that setup is finished and check behind the open app | Open | Yes |
 | B6-04 | P2 | First store picture is a poster, and the Pay picture may be old | Pay has a new row of amounts | Compare | None | 2.3.3 | Owner kept the poster. Retake Pay from Build 6 | Open | No |
