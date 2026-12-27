@@ -225,6 +225,32 @@ Deno.test("same movement: one balance missing", () => {
   });
 });
 
+Deno.test("same movement: equal payments minutes apart, one message each, are both kept", () => {
+  const POSSIBLE = { certain: false as const, fingerprint: "fp-first" };
+  const at = (time: string) => `2026-12-07T${time}:00+02:00`;
+  // The first was at 16:26.
+  assertEquals(
+    sameMovement(second(RECEIPT, null, at("16:29")), [recorded()]),
+    FIRST,
+  );
+  assertEquals(
+    sameMovement(second(RECEIPT, null, at("16:30")), [recorded()]),
+    POSSIBLE,
+  );
+  // The receipt first, then the alert of the next payment.
+  assertEquals(
+    sameMovement(second("BANK_OF_KIGALI:FT26341ZZZZ", 42950, at("16:35")), [
+      recorded({ externalId: RECEIPT, balanceAfter: null }),
+    ]),
+    POSSIBLE,
+  );
+  // Without its own minute, a message is dated when it came: that proves nothing.
+  assertEquals(
+    sameMovement(second(RECEIPT, null, at("16:35"), "received"), [recorded()]),
+    FIRST,
+  );
+});
+
 Deno.test("same movement: messages that print the minute are not joined hours apart", () => {
   const text = (ref: string, at: string) =>
     `Dear KEZA DIVINE, your account ********7341 has been debited RWF18,500. Ref: ${ref} on 07-12-2026 ${at}:10. Txn Description: Transfer. Txn Charge: RWF150. Notification Charge: RWF0. Available Balance: RWF61,450. For inquiries call BK: 250780000000.`;

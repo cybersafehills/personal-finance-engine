@@ -10,6 +10,8 @@
 import type { ParsedTransaction } from "../ingest-momo/types.ts";
 
 const MINUTES = 15;
+/** Without a balance to compare, only messages this close are surely one payment. */
+const SURE_MINUTES = 3;
 const DAY_MS = 86_400_000;
 
 /** A bank transaction already recorded that day: same wallet, amount and way. */
@@ -53,9 +55,10 @@ export function sameMovement(
 ): SameMovement | null {
   const mine = parsed.external_transaction_id;
   const exact = parsed.metadata.occurred_at_from === "message";
-  const near = (r: Recorded) =>
+  const within = (r: Recorded, minutes: number) =>
     Math.abs(Date.parse(r.occurredAt) - Date.parse(parsed.occurred_at)) <=
-      MINUTES * 60_000;
+      minutes * 60_000;
+  const near = (r: Recorded) => within(r, MINUTES);
   // Two references from one system are two payments, whatever else agrees.
   const others = recorded.filter((r) =>
     mine === null || r.externalId === null ||
@@ -75,8 +78,12 @@ export function sameMovement(
     near(r) && (r.balanceAfter === null) !== (balance === null)
   );
   // Two of the bank's systems, each with its own reference: one payment told
-  // twice. The next payment still counts, by the reference of the first system.
-  const told = oneBalance.find((r) => mine !== null && r.externalId !== null);
+  // twice. When both print the minute and those are apart, it may as well be two
+  // equal payments with one message each: both are kept, for the person to say.
+  const told = oneBalance.find((r) =>
+    mine !== null && r.externalId !== null &&
+    (!exact || r.timeFrom !== "message" || within(r, SURE_MINUTES))
+  );
   if (told) return { certain: true, id: told.id };
   return oneBalance.length > 0
     ? { certain: false, fingerprint: oneBalance[0].fingerprint }
