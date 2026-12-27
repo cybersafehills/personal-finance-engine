@@ -1,6 +1,6 @@
 # 6. Final iPhone tests and submission
 
-**64 rows, 40 of them must pass. On Build 6: 7 passed, 0 failed, 57 not run.** Results from other builds and from the simulator do not count.
+**64 rows, 40 of them must pass. On Build 6: 5 passed, 0 failed, 59 not run.** Results from other builds and from the simulator do not count.
 
 ## Before you start
 
@@ -26,12 +26,12 @@ Estimate, not measured: V rows 45 minutes; other P1 rows 4 to 5 hours of your ti
 |---|---|---|---|---|---|---|---|---|
 | V-01 | Update: session | Build 5, signed in | Install Build 6 over it and open | Still signed in; onboarding does not start again | Owner's iPhone, 27 Dec: opened straight into the account after unlocking | PASSED | P1 | iPhone |
 | V-02 | Update: money | Build 5 with entries, wallets, a budget | Compare totals before and after | The same; nothing lost or doubled | Owner's iPhone, 27 Dec: wallets, budget and entries match; the only change is the RWF 101 test entry | PASSED | P1 | iPhone |
-| V-03 | Update: unsent entry | One entry added in Airplane Mode on Build 5 | Update, go online | Sent once | Owner's iPhone, 27 Dec: the offline entry shows once; Device sync says Up to date | PASSED | P1 | iPhone |
+| V-03 | Update: unsent entry | One entry added in Airplane Mode on Build 5 | Update, go online | Sent once | Owner's iPhone, 27 Dec: the offline entry shows once; Device sync says Up to date. Live records agree: one entry | PASSED | P1 | iPhone |
 | V-04 | Update: lock and Face ID | App lock on | Update and open | Still locked | Owner's iPhone, 27 Dec: asked to unlock before opening | PASSED | P1 | iPhone |
 | V-05 | Update: settings | French, dark, amounts hidden, Minimal | Update and open | All kept | Owner's iPhone, 27 Dec: French, Dark, Minimal and hidden amounts all kept | PASSED | P1 | iPhone |
 | V-06 | Update: plan and credits | A sandbox plan active; note the credits | Update and open Plan & billing | Same plan, same credits | Owner's iPhone, 27 Dec: Free plan and credits unchanged. Not yet checked with a paid test plan. Needs a phone still on Build 5 with a paid test plan | NOT RUN | P1 | Apple test account |
-| V-07 | Update: alerts | Alerts on | Update, send one test alert to yourself | Arrives once | Owner's iPhone, 27 Dec: one goal alert arrived, once, within a few minutes | PASSED | P1 | iPhone |
-| V-08 | Update: Automatic Tracking | Paired | Update, receive a real MoMo message | One record | Owner's iPhone, 27 Dec: a real MoMo message was recorded by itself, once, with the right amount | PASSED | P1 | MoMo SIM |
+| V-07 | Update: alerts | Alerts on | Update, send one test alert to yourself | Arrives once | Owner reported one alert. Live records, 27 Dec, show no goal and no alert created that day, so it cannot count yet. Free allows no goals: use another alert | NOT RUN | P1 | iPhone |
+| V-08 | Update: Automatic Tracking | Paired | Update, receive a real MoMo message | One record | Owner reported one record. The last MoMo record reached the server at 12:26 Kigali, before Build 6 was uploaded at 12:59, so it cannot count yet | NOT RUN | P1 | MoMo SIM |
 | B6-T04 | Irembo bill | A real bill number. Pay only a bill you owe; otherwise read the phone's screen and cancel | Government services: type the bill, open the dialler, read the phone's screen | Right code; the phone shows the right service and amount |  | NOT RUN | P1 | MoMo SIM |
 | B6-T06 | Own bank | Personal or higher | More > Financial accounts > Add account > Bank, your bank, its number. Then Send money, choose it | Number fills in; only the last digits show elsewhere |  | NOT RUN | P1 | iPhone |
 | B6-T09 | Legal links | Signed out, English and French | Tap Privacy Policy and Terms of Use at sign-up | Both open |  | NOT RUN | P1 | iPhone |
