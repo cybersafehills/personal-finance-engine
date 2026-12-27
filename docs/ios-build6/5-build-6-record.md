@@ -22,7 +22,7 @@ Build 5 loses the AI Insights choice, which fails a P1 test. Build 5's pages als
 | Live services | Database 277 of 277; website and console ready. No deployment first |
 | Signing | Same Expo profile and Apple credentials as Build 5. Proven on both |
 | Production settings | Live server address and key only. Shortcut 3.3 and Sentry stay unset |
-| iPhone tests left | 64, of which 40 are P1 |
+| iPhone tests left | 57 of 64 |
 | Apple risk | CRITICAL today, MODERATE after report 6 |
 
 ## Tests on `6ff89e4f`
@@ -40,7 +40,7 @@ Build 5 loses the AI Insights choice, which fails a P1 test. Build 5's pages als
 | Types, lint, Expo check (20 of 20) | 3 | 3 | 0 | 0 | 0 | This Mac; 17 lint warnings |
 | Package audit, high level | 1 | 1 | 0 | 0 | 0 | 22 moderate |
 | Release app bundle and simulator compile | 2 | 2 | 0 | 0 | 0 | This Mac |
-| iPhone tests | 0 | 0 | 0 | 0 | 64 | NOT RUN yet |
+| iPhone tests | 7 | 7 | 0 | 0 | 57 | [Report 6](6-test-and-submission-plan.md) |
 
 ## Seen in the simulator, 27 December
 
