@@ -35,11 +35,12 @@ Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live 
 | Tests | Every blocking suite passes on the candidate. 6 Safari website tests fail in a step that does not block |
 | Live services | Database 277 of 277; website `929f825d`; console `eb9e788e`; 21 jobs succeeding. No deployment needed first |
 | Plans | Four: Free, Personal, Personal Plus, Business. Six subscriptions |
-| Score | 63.7% now; 60.4% at the last count. Target 95% |
-| Evidence, 99 checks | 15 fully proven, 74 partly, 10 not run |
+| Score | 62.8% today, 63.7% once these records are merged; 60.4% at the last count. Target 95% |
+| Evidence, 99 checks, records merged | 15 fully proven, 74 partly, 10 not run |
 | Open findings | P0 0, P1 5, P2 15, P3 17 |
 | Gates | 4 pass, 4 fail, 5 not proven |
 | Apple risk today | CRITICAL |
+| Launch switch | Off, read live. It holds website accounts only |
 
 | Verdict | Condition or reason |
 |---|---|
@@ -50,7 +51,7 @@ Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live 
 | NO-GO — APP STORE SUBMISSION | Five P1 findings are open |
 | NO-GO — PUBLIC LAUNCH | Not approved by Apple; [launch points](../ios-build6/7-public-launch.md) |
 
-C is the last recorded score, before Build 5 was made. D is today before these records, E after them. F waits for the iPhone tests.
+C is the last recorded score, before Build 5 was made. D is today. E is D once these records are merged. F waits for the iPhone tests.
 
 | Category | Weight | A: before Build 4 | B: after Build 4 | C: 25 December | D: now, checked | E: after records | E, weighted | F: final |
 |---|---|---|---|---|---|---|---|---|

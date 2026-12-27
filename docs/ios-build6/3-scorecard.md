@@ -1,10 +1,10 @@
 # 3. Scorecard
 
-**63.7% now. It was 60.4% at the last count, and the target is 95%.** The same 12 categories, weights and 99 checks. 100 is proven where it runs, 75 has only a small gap or is proven by tests, 50 is partly proven, 25 is a large gap, 0 is not run or missing.
+**62.8% today, and 63.7% once these records are merged. It was 60.4% at the last count, and the target is 95%.** The same 12 categories, weights and 99 checks. 100 is proven where it runs, 75 has only a small gap or is proven by tests, 50 is partly proven, 25 is a large gap, 0 is not run or missing.
 
 - **A:** before Build 4. **B:** after Build 4.
 - **C:** the last recorded score, 25 December, just before Build 5 was made. No later score exists.
-- **D:** today, before these records. **E:** after these records. No app code changed between them.
+- **D:** today, before these records. **E:** once these records are merged (pull request 561). Until then D is the true score. No app code differs between them.
 - **F:** after the iPhone tests of Build 6. **PENDING.**
 
 | Category | Weight | A | B | C | D | E | E, weighted | F |
@@ -61,7 +61,7 @@
 | No P0 | PASS | None found |
 | No P1 | FAIL | Five open |
 | No critical security failure | PASS | None found in tests or code |
-| Money is right | NOT PROVEN | Tests pass; no iPhone result |
+| Money is right | NOT PROVEN | Tests pass; no iPhone result. B6-02 is known and does not fail this gate: see below |
 | Apple's rules met | FAIL | Six pictures and B6-01 |
 | Reviewer can sign in | PASS | Owner's report on Build 5 |
 | Account deletion works | NOT PROVEN | Never done for real |
@@ -71,6 +71,22 @@
 | Privacy answers match | FAIL | B6-01 |
 | No critical iPhone failure | NOT PROVEN | N-08 failed on Build 5; no Build 6 result |
 | Proof on the final app | FAIL | Build 6 does not exist |
+
+**B6-02 and the money gate.** A bank can send two messages for one payment. The server joins them on purpose, otherwise such a payment would count twice. The price is a rare case: two equal payments within 15 minutes, each missing a different message, are kept as one. No such case has been seen, and bank messages are not yet proven at all (B5-03). It is therefore a P2 that must be fixed before the app promises bank tracking, and before public release. If a real payment is lost this way, it becomes a P1.
+
+## By stage
+
+| Stage | Checks | Proven | Partly | Failed | Not run | Readiness | Verdict | Left to do |
+|---|---|---|---|---|---|---|---|---|
+| Engineering | 32 | 4 | 28 | 0 | 0 | 76% | GO | iPhone proof; B4-14, B6-02 |
+| Production | 8 | 5 | 2 | 0 | 1 | 78% | GO | Restore, alert |
+| Build 6 | 7 | 1 | 6 | 0 | 0 | 75% | GO | Owner's yes |
+| TestFlight tests | 64 | 0 | 0 | 0 | 64 | 0% | CONDITIONAL GO | Build 6; then report 6 |
+| App Store Connect | 7 | 1 | 5 | 1 | 0 | 71% | NO-GO | Final build, six pictures, B6-01 |
+| Submission | 13 | 4 | 0 | 4 | 5 | 4 of 13 gates | NO-GO | Every gate |
+| Public launch | 11 | 2 | 3 | 2 | 4 | 2 of 11 areas | NO-GO | Report 7 |
+
+"Checks" are the matching rows below, the gates above, the rows of report 6, or the areas of report 7. Stages share some checks, so do not add them up.
 
 ## Every check
 

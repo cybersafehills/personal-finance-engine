@@ -34,7 +34,7 @@ No P0, P1 or P2 was found in the app changes. Four P3 were (report 4). Two other
 | #422, 423, 425, 426, 400, 409, 413, 531, 290, 312, 316, 318 to 320, 324 | Their content is on `main` | Nothing to do |
 | #428 | Replaced by database update `20270312000000` | Do not merge |
 | #487 | Replaced by later plan work | Do not merge |
-| Branch with commit `02e4c06a` | The Build 5 correction | Merged with these reports |
+| Branch with commit `02e4c06a` | The Build 5 correction | Included in pull request 561 |
 | `fix/b4-09-accessibility`, `check/b4-large-text` | Unfinished | After 1.0 |
 | Shortcut 3.3 file, in another working folder | Not published | Owner decides; hidden in Build 6 |
 | 11 unsaved text files of the Build 4 submission, in another working folder | Partly out of date; the only copy | Keep; not needed for the build |

@@ -14,7 +14,7 @@
 | Money app | 3.2.1(viii) | OneLedger holds and moves no money. The notes explain it | Moderate | Apple asks for a licence or a company account | Legal answer ready before submitting | No |
 | Seller type | 5.1.1(ix) | Seller is a person; the rule expects a company for sensitive fields | Moderate | Asked to move to a company account | Owner and lawyer | No |
 | Store pictures | 2.3.3 | The first picture is a drawn poster | Low to moderate | Asked to replace it | Have an app picture ready | No |
-| Government services | 5.2.1 and 2.3.1 | Page says OneLedger is independent | Low to moderate | Asked for proof or a change | Owner decides if the review notes mention it | No |
+| Government services | None names government services; closest are 4.1(b) and 5.2.1 | Page says OneLedger is independent | Low to moderate | Asked for proof or a change | Owner decides if the review notes mention it | No |
 | Reviewer access | 2.1(a) | Both fields saved; sign-in worked on Build 5 | Low | Rejected | Repeat MT-03 last | No |
 | Dialler, SIM, Shortcuts | 2.1(a) | Need Rwanda and a real phone; the notes explain it | Low to moderate | Apple asks for a video | Record a short one if asked | No |
 | iPhone settings | 2.5.16, tools | Xcode 27; minimum iOS 16.4 | Low | Upload refused | Inspect the signed app | No |
@@ -48,8 +48,8 @@ P0 0, P1 5, P2 15, P3 17. Closed since the last list: B4-02, B4-06, B4-07, B5-01
 | B4-05 | P1 | No iPhone evidence for the final app | Test sheet | Report 6 | Unknown faults | 2.1(a) | Run report 6 | Open | Yes |
 | B4-29 | P1 | AI Insights was not kept (N-08) | Failed on Build 5; works in the simulator | Settings > Report schedule | Choice lost | 5.1.2(i) | N-08 on Build 6 | Fixed, not verified | Yes |
 | B6-01 | P1 | App Privacy: Purchase History lacks Analytics | App says both; Apple shows one | Compare | Wrong label | 5.1.1, 5.1.2 | Tick Analytics and publish. Needs the owner's yes | Open | No |
-| B6-02 | P2 | Two bank payments of the same amount within 15 minutes can be kept as one | `_shared/same-movement.ts`: the first sends only a receipt, the second only an alert | Two such messages | One payment missing | None | Server fix, with a test | Open | No |
-| B6-03 | P2 | Slow opening when the server does not answer | Simulator: logo for 44 seconds; 13 when refused. `SetupGate.tsx`: four tries of 8 seconds. Same in Build 5 | Connected, but no answer | Looks frozen; then opens with saved entries | 2.1(a), unlikely | Remember that setup is finished and check behind the open app | Open | Yes |
+| B6-02 | P2 | Two bank payments of the same amount within 15 minutes can be kept as one | `_shared/same-movement.ts`, by reading it: the first sends only a receipt, the second only an alert | Two such messages | One payment missing | None | Mark a joined pair so the person can split it. Before public release | Open | No |
+| B6-03 | P2 | Slow opening when the server does not answer | Simulator, once each: logo for about 44 seconds; 13 when refused. Likely the retries in `SetupGate.tsx`; cause not confirmed. That file is the same in Build 5, which was not timed | Connected, but no answer | Looks frozen; then opens with saved entries | 2.1(a), unlikely | Remember that setup is finished and check behind the open app | Open | Yes |
 | B6-04 | P2 | First store picture is a poster, and the Pay picture may be old | Pay has a new row of amounts | Compare | None | 2.3.3 | Owner kept the poster. Retake Pay from Build 6 | Open | No |
 | B5-03 | P2 | Little live proof for Airtel and banks | No real message | N-12 | Payments missed | 2.3.1 | N-12, or do not promise it | Open | Maybe |
 | B5-04 | P2 | 63 stored messages never read | Live count | Live count | Payments may be missing | None | Count, then decide | Open | No |

@@ -15,8 +15,8 @@ Build 5 loses the AI Insights choice, which fails a P1 test. Build 5's pages als
 | Is 6 free? | Yes. Expo and App Store Connect both end at 5, and no `ios-1.0.0-6` tag exists |
 | Pull requests since Build 5 | #550, 551, 552, 554, 555, 556, 557, 558, 560, 553 |
 | Commits made by this review | Records only, on `docs/ios-build-6-certification`. Not needed for the build |
-| Score | 63.7%; last time 60.4% |
-| Evidence | 15 of 99 checks fully proven, 74 partly, 10 not run |
+| Score | 62.8%, or 63.7% once the records are merged; last time 60.4% |
+| Evidence, with the records merged | 15 of 99 checks fully proven, 74 partly, 10 not run |
 | Findings | P0 0, P1 5, P2 15, P3 17. No P1 can be closed by changing code now |
 | Gates | 4 pass, 4 fail, 5 not proven. All of these stop submission, not the build |
 | Live services | Database 277 of 277; website and console ready. No deployment first |
@@ -64,12 +64,13 @@ Read in the compiled app: 1.0.0 (6), minimum iOS 16.4, both extensions, 15 priva
 
 | Item | Detail |
 |---|---|
-| Operation | 1. Tag `6ff89e4f` as `ios-1.0.0-6`. 2. One Expo production build. 3. Inspect the signed app. 4. Upload it to TestFlight. 5. Enter the test notes and give it to Owner and Testers only |
+| Operation | 1. Tag `6ff89e4f` as `ios-1.0.0-6`. 2. One Expo production build from a clean checkout of that tag. 3. Inspect the signed app. 4. Upload it to TestFlight. 5. Enter the test notes and give it to Owner and Testers only |
 | Systems | GitHub (one tag), Expo (one build), App Store Connect (one new TestFlight build) |
 | Result | 1.0.0 (6) on the testers' phones |
 | Needs first | The owner's word that no other fix is going in |
 | Risks | Number 6 is used up even if a test fails; then the next is 7. Testers get an update |
 | Way back | Expire Build 6 in TestFlight; Build 5 stays available and attached. The database is not touched |
+| Separate | Merging pull request 561 (records). It starts the usual checks and the live database job, with no new database update. The build does not wait for it |
 | Not included | App Review, public release, App Privacy, prices, live settings, outside testers |
 
 ## Live settings that matter
@@ -86,7 +87,7 @@ Names were read from the website's production settings; values stay hidden. "On"
 | Account deletion, two settings | Off | Set | On | Name read; MT-23 |
 | Support, Spaces, Referrals, Scan to pay | Off | Set | On | Name read |
 | Bills, with an allow list | Off | Set | Allow list only | Name read |
-| Sign-up hold, `PRELAUNCH_HOLD_ENABLED` | Off | Set | Off on launch day | Report 7 |
+| Launch switch (console, Platform > Launch) | Not launched | Not launched. Holds website accounts only, never ones made in the app | Launched on launch day | Live database; code read |
 | Shortcut 3.3 and Sentry in the app | Off | Not set | Off | Expo settings |
 
 ## To fill in after the build

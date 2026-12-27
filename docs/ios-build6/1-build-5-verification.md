@@ -68,7 +68,7 @@ No other feedback was found. Four of five installs have said nothing, which prov
 
 | The record said | What is true |
 |---|---|
-| N-08 passed on Build 5 | It failed. The account was on Free and the server saved nothing that day. A correction was written on 25 December but never merged; it is merged with these reports |
+| N-08 passed on Build 5 | It failed. The account was on Free and the server saved nothing that day. A correction was written on 25 December but never merged; it comes with these reports, in pull request 561 |
 | 55 or 54 tests not run | 1 passed (MT-03), 1 failed (N-08), 54 not run |
 | Eight subscriptions | Six. The two weekly ones were deleted on 25 December |
 

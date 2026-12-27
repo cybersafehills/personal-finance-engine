@@ -33,7 +33,7 @@ Estimate, not measured: V rows 45 minutes; other P1 rows 4 to 5 hours of your ti
 | V-07 | Update: alerts | Alerts on | Update, send one test alert to yourself | Arrives once |  | NOT RUN | P1 | iPhone |
 | V-08 | Update: Automatic Tracking | Paired | Update, receive a real MoMo message | One record |  | NOT RUN | P1 | MoMo SIM |
 | B6-T04 | Irembo bill | A real bill number. Pay only a bill you owe; otherwise read the phone's screen and cancel | Government services: type the bill, open the dialler, read the phone's screen | Right code; the phone shows the right service and amount |  | NOT RUN | P1 | MoMo SIM |
-| B6-T06 | Own bank | Personal or higher | Add wallet > your bank > account number. Then Send money, choose it | Number fills in; only the last digits show elsewhere |  | NOT RUN | P1 | iPhone |
+| B6-T06 | Own bank | Personal or higher | More > Financial accounts > Add account > Bank, your bank, its number. Then Send money, choose it | Number fills in; only the last digits show elsewhere |  | NOT RUN | P1 | iPhone |
 | B6-T09 | Legal links | Signed out, English and French | Tap Privacy Policy and Terms of Use at sign-up | Both open |  | NOT RUN | P1 | iPhone |
 | MT-05 | Amounts with dots, commas, spaces | Money, as Test in Demo Personal (still Free) | Settings app > General > Language & Region: France. In the app, add an expense and type each: 5.000 / 5,000 / 5 000 / 25.000 / 1.234.567. Look at the amount shown before Save. Save the first only. Repeat the typing with region United States. | 5,000 (or a refusal), never 5. 1.234.567 reads as 1,234,567 |  | NOT RUN | P1 | iPhone |
 | MT-04 | Add, categorise, find | Money, as Test in Demo Personal (still Free) | Add an expense of 10,000 with a fee of 250, and an income of 20,000. Change one category. Search for each. | Balance and totals match your own sum; search finds both |  | NOT RUN | P1 | iPhone |
@@ -69,7 +69,7 @@ Estimate, not measured: V rows 45 minutes; other P1 rows 4 to 5 hours of your ti
 | B6-T03 | Sent card | A payment you need to make | Pay it, return to OneLedger | Recorded once; card closes after 30 seconds |  | NOT RUN | P2 | MoMo SIM |
 | B6-T05 | Pay pages | English, then French | Open Pay, eKash, Save on and Government services | Readable; right codes |  | NOT RUN | P2 | iPhone |
 | B6-T07 | Balance question | A small iPhone, text at its largest | Add a bank wallet | Both buttons can be reached |  | NOT RUN | P2 | Small iPhone |
-| B6-T08 | Plan full | Free, one wallet | Add a second wallet, tap See plans | Plans open |  | NOT RUN | P2 | iPhone |
+| B6-T08 | Plan full | Free, one wallet | More > Financial accounts > Add account, then tap See plans | Plans open |  | NOT RUN | P2 | iPhone |
 | B6-T10 | AI limit | Personal Plus, enough credits | Ask more than 5 times in an hour | Clear message; no credits taken |  | NOT RUN | P3 | iPhone |
 | B6-T11 | Styles kept apart | Signed in | Change style both ways with Pay open; press and swipe Back | One style; Back works |  | NOT RUN | P2 | iPhone |
 | B6-T12 | Independence line | English, French, small screen | Open Government services | Line is readable |  | NOT RUN | P2 | iPhone |

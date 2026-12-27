@@ -21,13 +21,13 @@
 | Item | State | Launch day |
 |---|---|---|
 | Public website | Early-access pages; prices hidden, by the owner's choice | Decide when prices return |
-| New website accounts | The hold is set | Switch it off when the app is released |
-| App accounts | The app can make accounts. A person held on the website cannot sign in to the app | Lift the hold at the same time |
+| New website accounts | Held: the launch switch is off, read live 27 December | Turn it on in the console: Platform > Launch |
+| App accounts | Not held. Testers and Apple can make one and use it. A person held on the website cannot sign in to the app | Send the opening emails from the same page |
 | Subscriptions | Not approved by Apple yet | They must be approved with 1.0 |
 | Countries | One | Keep |
 | Release after approval | Manual | The owner presses it |
 | Privacy, Terms, Choices, Help | All open | Nothing |
 
-Order on the day: Apple approves; the owner says yes; release; check one real download and one purchase; lift the hold; prices and messages.
+Order on the day: Apple approves; the owner says yes; release; check one real download and one purchase; turn on the launch switch and send the opening emails ([runbook](../prelaunch-opening-runbook.md)); prices and messages.
 
 **Must be done before release:** a restore, an alert that arrives, one deletion followed to its end, B4-14, B6-02, a one-page plan for faults. **Good to have:** Sentry, prices, launch messages. **Later:** the P3 list.
