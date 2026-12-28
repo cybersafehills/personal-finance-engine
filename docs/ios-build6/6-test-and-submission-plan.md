@@ -99,7 +99,7 @@ Known, so do not report: the logo can stay for up to 44 seconds when the phone i
 |---|---|
 | A. Before Build 6 | Your yes. No code is missing |
 | B. Before testing | Nothing: live services are ready |
-| C. Before submission | Rows marked P1; six subscription pictures; attach Build 6; grace period, Streamlined Purchasing, encryption; seller answer |
+| C. Before submission | Rows marked P1; attach Build 6; grace period, Streamlined Purchasing, encryption; seller answer |
 | D. Before public release | Report 7 |
 | E. After 1.0 | P3 findings, larger text, B6-03 if not taken now |
 
@@ -108,7 +108,7 @@ Known, so do not report: the logo can stay for up to 44 seconds when the phone i
 | Tag, build, inspect, upload Build 6 | P1 | Your yes | Claude | About 1 hour, mostly waiting for Expo and Apple | Is the build | Yes |
 | V rows | P1 | Build 6 | Owner | 45 minutes | If one fails | Yes |
 | Other P1 rows | P1 | V rows | Owner | 4 to 5 hours, two days | If one fails | Yes |
-| Six subscription pictures | P1 | Build 6 | Owner takes, Claude prepares | 30 minutes | No | Yes |
+| Six subscription pictures | P1 | Build 6 | Done 28 December | None | No | No |
 | App Privacy: Purchase History, Analytics | P1 | Your yes; at the same time as the tests | Owner or Claude | 10 minutes | No | Yes |
 | Compare store pictures with Build 6 | P2 | Build 6 | Claude | 30 minutes | No | Yes |
 | Grace period, Streamlined Purchasing, encryption | P2 | Your yes; at any time | Owner or Claude | 15 minutes | No | Yes |

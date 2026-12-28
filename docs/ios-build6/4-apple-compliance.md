@@ -7,7 +7,7 @@
 | Area | Rule | Evidence | Likelihood of rejection | If it happens | What to do | New build |
 |---|---|---|---|---|---|---|
 | App complete | 2.1(a) | No iPhone tests on Build 6 | High today | Rejected | Build, test, attach | Yes |
-| Subscriptions | 2.1(b), 3.1.1, 3.1.2 | No review pictures. Price, period, renewal, restore and terms are shown | Certain today | Subscriptions not approved | Six pictures | No |
+| Subscriptions | 2.1(b), 3.1.1, 3.1.2 | Six review pictures added 28 December. Price, period, renewal, restore and terms are shown | Low | Subscriptions not approved | Submit them with the app version | No |
 | Privacy label | 5.1.1, 5.1.2 | Purchase History now lists Analytics | Low | Rejected, or a wrong public label | None: published 27 December | No |
 | Outside AI | 5.1.2(i) | Names Anthropic and asks first | Low | Rejected | N-08 | No |
 | Account deletion | 5.1.1(v) | In the app; 30-day wait explained; schedule and cancel passed on Build 6, 28 December; never carried through to the end | Low to moderate | Rejected | MT-23 | If it fails |
@@ -29,7 +29,7 @@ No chance of approval is given as a number: there is no evidence for one.
 | Text and pictures | New text; ten pictures; no video | Compare with Build 6 |
 | Support address | `/help` opens | Nothing |
 | App Privacy | 15 types, published again 27 December | None; B6-01 is closed |
-| Subscriptions | Six, English and French, Prepare for Submission. The group name is in English only | Six pictures |
+| Subscriptions | Six, English and French, Prepare for Submission. The group name is in English only. Six review pictures added 28 December | Submit with the app version |
 | Grace period, Streamlined Purchasing | Not set; on | 16 days; off |
 | Price and countries | Free; 1 of 175. The 24 December record names Rwanda | Keep |
 | Mac and Vision Pro | Both off | Keep |
@@ -44,7 +44,7 @@ P0 0, P1 7, P2 16, P3 17. Closed since the last list: B4-02, B4-06, B4-07, B5-01
 | ID | Severity | Finding | Evidence | How to see it | Effect on people | Apple | What closes it | Status | New build |
 |---|---|---|---|---|---|---|---|---|---|
 | B4-03 | P1 | Final build not attached | Build 5 attached | Version 1.0.0, Build | None | 2.1(a) | Attach Build 6 after its tests | Open | Yes |
-| B4-04 | P1 | Six subscriptions have no review picture | App Store Connect, 27 Dec | Open any product | Nobody can buy | 2.1(b) | One picture each, from Build 6 | Open | No |
+| B4-04 | P1 | Six subscriptions have no review picture | App Store Connect, 27 Dec | Open any product | Nobody can buy | 2.1(b) | One picture each, from Build 6 | Closed 28 December: all six uploaded and still there after a reload | No |
 | B4-05 | P1 | No iPhone evidence for the final app | Test sheet | Report 6 | Unknown faults | 2.1(a) | Run report 6 | Open | Yes |
 | B4-29 | P1 | AI Insights was not kept (N-08) | Failed on Build 5; works in the simulator | Settings > Report schedule | Choice lost | 5.1.2(i) | N-08 on Build 6 | Fixed, not verified | Yes |
 | B6-01 | P1 | App Privacy: Purchase History lacks Analytics | App says both; Apple shows one | Compare | Wrong label | 5.1.1, 5.1.2 | Published with the owner's yes, 27 December, and read back: Analytics and App Functionality, linked, no tracking | Closed | No |
