@@ -102,6 +102,9 @@ export async function createDraftBudget(scope: BudgetScope, draft: PendingDraft)
       p_income_minor: draft.incomeMinor, p_income_frequency: draft.frequency, p_percentages: draft.percentages,
     });
     if (!error && data === draft.id) return "saved";
+    // The Space's plan has no room for a budget: final, so the request must not wait for a retry.
+    const limited = planLimitOutcome(error);
+    if (limited) return limited;
     if (error?.code === "22023" || error?.code === "42501") return "denied";
   } catch {
     // The same persisted request can be retried if no response arrives.

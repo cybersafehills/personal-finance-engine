@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { editAllocationPlan } from "./allocation-editor";
 import { BudgetDrafts } from "./BudgetDrafts";
 import {
-  activateDraftBudget, createDraftBudget, loadDraftBudgets, parseBudgetInput,
+  activateDraftBudget, clearPendingBudget, createDraftBudget, loadDraftBudgets, parseBudgetInput,
   readPendingBudget, storePendingBudget, type BudgetInput, type PendingDraft,
 } from "./budget-lifecycle";
 
@@ -34,6 +34,7 @@ const pending: PendingDraft = { ...prepared.draft, id: "pending-draft" };
 beforeEach(() => {
   jest.mocked(editAllocationPlan).mockReset();
   jest.mocked(activateDraftBudget).mockReset();
+  jest.mocked(clearPendingBudget).mockClear();
   jest.mocked(createDraftBudget).mockReset();
   jest.mocked(loadDraftBudgets).mockReset().mockResolvedValue([]);
   jest.mocked(readPendingBudget).mockReset().mockResolvedValue(null);
@@ -73,6 +74,39 @@ it("resumes the saved draft request after reopening the screen", async () => {
   await fireEvent.press(await screen.findByText("Retry draft save"));
   expect(createDraftBudget).toHaveBeenCalledWith(scope, pending);
   expect(storePendingBudget).not.toHaveBeenCalled();
+});
+
+const budgetsNotInPlan: Awaited<ReturnType<typeof createDraftBudget>> = {
+  kind: "plan_limit", error: { code: "plan_limit_reached", kind: "budgets", limit: 0, plan: "free" },
+};
+
+it("says a plan is needed on Free, keeps what was typed and leaves nothing to retry", async () => {
+  jest.mocked(createDraftBudget).mockResolvedValue(budgetsNotInPlan);
+  await render(<BudgetDrafts scope={scope} onActivated={jest.fn()} />);
+  await fireEvent.press(screen.getByText("Create budget"));
+  await fireEvent.changeText(await screen.findByLabelText("Budget name"), "November");
+  await fireEvent.changeText(screen.getByLabelText("Start date (YYYY-MM-DD)"), "2026-11-01");
+  await fireEvent.changeText(screen.getByLabelText("End date (YYYY-MM-DD)"), "2026-11-30");
+  await fireEvent.changeText(screen.getByLabelText("Income (RWF)"), "123");
+  await fireEvent.press(screen.getByText("Save as draft"));
+  expect(await screen.findByText(/^Upgrade .*budget/i)).toBeTruthy();
+  expect(screen.getByText("See plans")).toBeTruthy();
+  expect(clearPendingBudget).toHaveBeenCalledWith(scope);
+  expect(screen.queryByText("Retry draft save")).toBeNull();
+  expect(screen.queryByText(/Couldn’t confirm the save/)).toBeNull();
+  expect(screen.getByLabelText("Budget name").props.value).toBe("November");
+});
+
+it("frees a request an earlier version left waiting when the plan has no budgets", async () => {
+  jest.mocked(readPendingBudget).mockResolvedValue(pending);
+  jest.mocked(createDraftBudget).mockResolvedValue(budgetsNotInPlan);
+  await render(<BudgetDrafts scope={scope} onActivated={jest.fn()} />);
+  await fireEvent.press(screen.getByText("Create budget"));
+  await fireEvent.press(await screen.findByText("Retry draft save"));
+  expect(await screen.findByText("See plans")).toBeTruthy();
+  expect(clearPendingBudget).toHaveBeenCalledWith(scope);
+  expect(screen.getByText("Save as draft")).toBeTruthy();
+  expect(screen.queryByText("Retry draft save")).toBeNull();
 });
 
 it("requires a fresh review when activation finds a newer revision", async () => {

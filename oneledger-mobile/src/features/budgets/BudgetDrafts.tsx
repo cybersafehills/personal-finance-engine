@@ -68,6 +68,7 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
   const [pending, setPending] = useState<PendingDraft | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [full, setFull] = useState<Problem | null>(null);
   const running = useRef(false);
   const editable = !pending && !busy;
 
@@ -80,6 +81,7 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
     running.current = true;
     setBusy(true);
     setMessage(null);
+    setFull(null);
     try {
       setPending(await readPendingBudget(scope));
       setOpen(true);
@@ -93,6 +95,7 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
 
   async function save() {
     if (running.current) return;
+    setFull(null);
     let draft = pending;
     if (!draft) {
       const parsed = parseBudgetInput(input);
@@ -122,6 +125,7 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
         return;
       }
       if (result === "saved") onSaved();
+      if (isPlanLimitOutcome(result)) setFull({ message: planLimitText(result.error), plan: true });
       try {
         await clearPendingBudget(scope);
       } catch {
@@ -129,6 +133,8 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
         return;
       }
       setPending(null);
+      // The form stays open with what was typed, ready for after an upgrade.
+      if (isPlanLimitOutcome(result)) return;
       if (result === "denied") {
         setMessage(words.draftDenied);
         return;
@@ -177,9 +183,10 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
         </>
       )}
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
+      <ActionProblem problem={full} />
       <Button label={pending ? words.retryDraft : words.saveDraft} loading={busy} onPress={save} />
       <Button label={pending ? words.closeDraft : words.cancelDraft} variant="ghost" disabled={busy}
-        onPress={() => { setOpen(false); setMessage(null); }} />
+        onPress={() => { setOpen(false); setMessage(null); setFull(null); }} />
     </Card>
   );
 }
