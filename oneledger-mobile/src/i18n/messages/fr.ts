@@ -223,6 +223,25 @@ const fr: Messages = {
     notConnectedDev: "Cette version n'est pas encore reliée à OneLedger. Ajoutez les valeurs EXPO_PUBLIC_ dans .env.local et redémarrez.",
   },
 
+  resetPassword: {
+    title: "Mot de passe oublié\u00a0?",
+    sub: "Nous vous enverrons un code par e-mail pour en choisir un nouveau.",
+    send: "M'envoyer un code",
+    newTitle: "Nouveau mot de passe",
+    sentTo: (email) => `Si un compte OneLedger existe pour ${email}, nous y avons envoyé un code.`,
+    newPassword: "Nouveau mot de passe",
+    save: "Enregistrer le mot de passe",
+    otherEmail: "Utiliser une autre adresse e-mail",
+    backToSignIn: "Retour à la connexion",
+    failedTitle: "Cela n'a pas fonctionné",
+    sendFailed: "Impossible d'envoyer le code. Vérifiez votre connexion et réessayez.",
+    saveFailed: "Impossible d'enregistrer votre nouveau mot de passe. Vérifiez votre connexion et réessayez.",
+    samePassword: "C'est déjà votre mot de passe. Choisissez-en un autre, ou revenez en arrière pour vous connecter avec celui-ci.",
+    lostAuthenticator: "Vous avez perdu votre application d'authentification\u00a0? Écrivez à contact@cybersafehills.com.",
+    doneTitle: "Votre mot de passe est modifié",
+    doneSub: "Utilisez le nouveau pour vous connecter.",
+  },
+
   mfa: {
     title: "Confirmez votre identité",
     sub: "Saisissez le code à 6 chiffres de votre application d'authentification.",

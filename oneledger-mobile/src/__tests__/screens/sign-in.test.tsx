@@ -132,10 +132,12 @@ describe("Sign-in screen", () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: "/verify-email", params: { email: "me@example.com" } });
   });
 
-  it("opens the web reset page for a forgotten password", async () => {
+  it("resets a forgotten password inside the app, with the email already typed", async () => {
     await render(<SignIn />);
+    await fireEvent.changeText(screen.getByLabelText("Email"), " me@example.com ");
     await fireEvent.press(screen.getByRole("button", { name: "Forgot password?" }));
-    expect(mockOpenUrl).toHaveBeenCalledWith("https://app.example.test/auth/reset-password");
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/reset-password", params: { email: "me@example.com" } });
+    expect(mockOpenUrl).not.toHaveBeenCalled();
   });
 
   it("explains a pause without echoing a countdown", async () => {
