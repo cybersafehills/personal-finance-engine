@@ -22,6 +22,16 @@ export const supabase: SupabaseClient | null = isConfigured
     })
   : null;
 
+/**
+ * A client whose session lives only in memory, for choosing a new password with an emailed code
+ * (features/auth/password-reset.ts). The app never sees its session, so it can't open the app.
+ */
+export const createResetClient = (): SupabaseClient | null => isConfigured
+  ? createClient(config.supabaseUrl, config.supabaseAnonKey, {
+      auth: { storageKey: "ol-password-reset", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    })
+  : null;
+
 // Refresh tokens only while the app is in the foreground; timers do not run
 // reliably in the background on a phone.
 if (supabase && Platform.OS !== "web") {

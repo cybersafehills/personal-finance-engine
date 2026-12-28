@@ -235,6 +235,26 @@ const en = {
     notConnectedDev: "This build isn't connected to OneLedger yet. Add the EXPO_PUBLIC_ values to .env.local and restart.",
   },
 
+  /** "Forgot password?", start to finish in the app. */
+  resetPassword: {
+    title: "Forgot your password?",
+    sub: "We'll email you a code to choose a new one.",
+    send: "Email me a code",
+    newTitle: "Set a new password",
+    // Never says whether the address has an account.
+    sentTo: (email: string) => `If ${email} has a OneLedger account, we've sent it a code.`,
+    newPassword: "New password",
+    save: "Save new password",
+    otherEmail: "Use a different email",
+    backToSignIn: "Back to sign in",
+    failedTitle: "That didn't work",
+    sendFailed: "Couldn't send the code. Check your connection and try again.",
+    saveFailed: "Couldn't save your new password. Check your connection and try again.",
+    samePassword: "That's already your password. Choose a different one, or go back and sign in with it.",
+    lostAuthenticator: "Lost your authenticator? Email contact@cybersafehills.com for help.",
+    doneTitle: "Your password is changed",
+    doneSub: "Use the new one to sign in.",
+  },
   /** The second step of signing in, with an authenticator app. */
   mfa: {
     title: "Confirm it's you",

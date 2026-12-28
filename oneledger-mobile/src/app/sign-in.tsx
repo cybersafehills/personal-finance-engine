@@ -1,4 +1,3 @@
-import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { TextInputInstance } from "react-native";
@@ -42,7 +41,6 @@ export default function SignIn() {
     } finally { setBusy(false); }
   }
 
-  const open = (path: string) => void Linking.openURL(`${config.apiBaseUrl}${path}`);
   const notice = problem && problem.kind !== "inline" ? problem : null;
   const paused = notice?.kind === "paused";
 
@@ -94,8 +92,7 @@ export default function SignIn() {
         />
       ) : null}
 
-      {/* The reset link only completes in the browser that asked for it, so this opens the web page. */}
-      {config.apiBaseUrl ? <AuthLink label={t.forgot} align="end" onPress={() => open("/auth/reset-password")} /> : null}
+      <AuthLink label={t.forgot} align="end" onPress={() => router.push({ pathname: "/reset-password", params: { email: email.trim() } })} />
 
       <AuthButton label={notice?.kind === "unreachable" ? t.tryAgain : t.submit} loading={busy} onPress={submit} />
       <AuthLink lead={t.newHere} label={t.create} onPress={() => router.push(config.growthOnboarding ? "/get-started" : "/sign-up")} />

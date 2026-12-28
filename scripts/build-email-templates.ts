@@ -3,7 +3,7 @@
 //
 //   deno run -A scripts/build-email-templates.ts           # write the files
 //   deno run -A scripts/build-email-templates.ts --check   # fail if they are out of date
-import { ASSET_BASE, AUTH_TEMPLATES, bilingualSubject, IS_FRENCH } from "../web/lib/email/auth-templates.ts";
+import { AUTH_TEMPLATES, bilingualSubject, templateFile } from "../web/lib/email/auth-templates.ts";
 import { renderEmail } from "../web/lib/email/layout.ts";
 
 const root = new URL("../", import.meta.url);
@@ -11,10 +11,7 @@ const check = Deno.args.includes("--check");
 
 const outputs = new Map<string, string>();
 for (const t of AUTH_TEMPLATES) {
-  outputs.set(
-    `supabase/templates/${t.file}`,
-    `{{ if ${IS_FRENCH} }}${renderEmail(t.buildFr(ASSET_BASE))}{{ else }}${renderEmail(t.build(ASSET_BASE))}{{ end }}\n`,
-  );
+  outputs.set(`supabase/templates/${t.file}`, templateFile(t, renderEmail));
 }
 
 // The subjects live in config.toml, which is written by hand: check they match.

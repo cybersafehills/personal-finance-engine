@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { esc, renderEmail, renderText } from "./layout.ts";
-import { ASSET_BASE, AUTH_TEMPLATES } from "./auth-templates.ts";
+import { ASSET_BASE, AUTH_TEMPLATES, IN_APP, templateFile } from "./auth-templates.ts";
 
 const base = {
   preheader: "Pre",
@@ -116,6 +116,20 @@ Deno.test("layout: a mascot sits beside the heading, with empty alt text", () =>
     html,
     'src="https://www.oneledger.me/m.png" width="72" height="120" alt=""',
   );
+});
+
+Deno.test("auth templates: the reset email has a code for the app and the link for the website, never both", () => {
+  const recovery = AUTH_TEMPLATES.find((t) => t.key === "recovery")!;
+  for (const app of [recovery.inApp!.build(ASSET_BASE), recovery.inApp!.buildFr(ASSET_BASE)]) {
+    const html = renderEmail(app);
+    assertStringIncludes(html, "{{ .Token }}");
+    assert(!html.includes("{{ .ConfirmationURL }}"), "the link would use up the code");
+  }
+  const file = templateFile(recovery, renderEmail);
+  assertEquals(file.split(`{{ if ${IN_APP} }}`).length - 1, 2);
+  assertEquals(file.match(/\{\{ (if|else|end)\b/g)?.length, 9);
+  // The others have one version each.
+  for (const t of AUTH_TEMPLATES) if (t !== recovery) assert(!t.inApp);
 });
 
 Deno.test("auth templates: the confirmation link keeps the existing token_hash route", () => {

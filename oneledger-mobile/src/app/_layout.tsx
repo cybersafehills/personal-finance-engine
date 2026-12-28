@@ -155,6 +155,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="get-started" />
           <Stack.Screen name="sign-up" />
           <Stack.Screen name="verify-email" />
+          <Stack.Screen name="reset-password" />
         </Stack.Protected>
       </Stack>
       {signedIn && lock.locked ? (

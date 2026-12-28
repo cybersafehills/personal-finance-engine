@@ -23,6 +23,8 @@ export type AuthTemplate = {
   build(assetBase: string): EmailOptions;
   /** The same email in French: same design, same Supabase placeholders. */
   buildFr(assetBase: string): EmailOptions;
+  /** What the email says instead when the phone app asked for it (IN_APP). */
+  inApp?: { build(assetBase: string): EmailOptions; buildFr(assetBase: string): EmailOptions };
 };
 
 /**
@@ -31,6 +33,29 @@ export type AuthTemplate = {
  * `print` keeps accounts with no locale from being a template error; they get English.
  */
 export const IS_FRENCH = `eq (print .Data.locale) "fr"`;
+
+/**
+ * What the phone app sends as redirectTo (APP_RESET_MARK in
+ * oneledger-mobile/src/features/auth/password-reset.ts must be the same). It is never opened:
+ * it only says who asked. It is on the Site URL's host, so Supabase always accepts it.
+ */
+export const APP_RESET_MARK = "https://www.oneledger.me/app-reset";
+
+/**
+ * True when the phone app asked. The app takes a code, and the website's link finishes only in
+ * the browser that asked, so each gets its own email. Anything but the app's mark means the
+ * website: Supabase swaps an address it doesn't know for the bare Site URL, so that proves nothing.
+ */
+export const IN_APP = `eq (print .RedirectTo) "${APP_RESET_MARK}"`;
+
+/** The whole template file: the reader's language, and the app's version where there is one. */
+export const templateFile = (t: AuthTemplate, render: (o: EmailOptions) => string): string => {
+  const pick = (web: EmailOptions, app?: EmailOptions) =>
+    app ? `{{ if ${IN_APP} }}${render(app)}{{ else }}${render(web)}{{ end }}` : render(web);
+  return `{{ if ${IS_FRENCH} }}${pick(t.buildFr(ASSET_BASE), t.inApp?.buildFr(ASSET_BASE))}{{ else }}${
+    pick(t.build(ASSET_BASE), t.inApp?.build(ASSET_BASE))
+  }{{ end }}\n`;
+};
 
 /** A subject holding both languages, for supabase/config.toml and the dashboard. */
 export const bilingualSubject = (t: AuthTemplate): string =>
@@ -348,4 +373,32 @@ const FRENCH: Record<AuthTemplate["key"], Pick<AuthTemplate, "subjectFr" | "buil
   },
 };
 
-export const AUTH_TEMPLATES: AuthTemplate[] = ENGLISH.map((t) => ({ ...t, ...FRENCH[t.key] }));
+const versionsOf = (key: AuthTemplate["key"]): AuthTemplate => ({ ...ENGLISH.find((t) => t.key === key)!, ...FRENCH[key] });
+
+/** The reset email for the phone app: the same email with a code in place of the link. */
+const RECOVERY_IN_APP: NonNullable<AuthTemplate["inApp"]> = {
+  build: (assetBase) => ({
+    ...versionsOf("recovery").build(assetBase),
+    preheader: "Your OneLedger code is {{ .Token }}",
+    blocks: [
+      { type: "p", html: "We got a request to reset the password for your OneLedger account. Enter this code in the app to choose a new one." },
+      { type: "code", code: "{{ .Token }}", hint: `Works for one hour. ${noShare}` },
+      { type: "note", warn: true, html: `Didn't ask for this? ${IGNORE} Your password stays the same.` },
+    ],
+  }),
+  buildFr: (assetBase) => ({
+    ...versionsOf("recovery").buildFr(assetBase),
+    preheader: "Votre code OneLedger est {{ .Token }}",
+    blocks: [
+      { type: "p", html: "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte OneLedger. Saisissez ce code dans l'application pour en choisir un nouveau." },
+      { type: "code", code: "{{ .Token }}", hint: `Valable une heure. ${noShareFr}` },
+      { type: "note", warn: true, html: `Vous n'avez rien demandé\u00a0? ${IGNORE_FR} Votre mot de passe ne change pas.` },
+    ],
+  }),
+};
+
+export const AUTH_TEMPLATES: AuthTemplate[] = ENGLISH.map((t) => ({
+  ...t,
+  ...FRENCH[t.key],
+  ...(t.key === "recovery" ? { inApp: RECOVERY_IN_APP } : {}),
+}));
