@@ -30,7 +30,7 @@ Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live 
 | In TestFlight now | 1.0.0 (6), tag `ios-1.0.0-6`, Expo `affcb6e3`, uploaded 27 December 12:59 Kigali. Owner and Testers only. [Record](../ios-build6/5-build-6-record.md) |
 | Before it | 1.0.0 (5), commit `074edb42`, tag `ios-1.0.0-5`, Expo `99d488c5`. Owner and Testers; 67 sessions, no crash reported |
 | Build 5 iPhone tests | 1 passed (MT-03), 1 failed (N-08), 54 not run |
-| Build 6 iPhone tests | 7 passed (V-01 to V-05, MT-08, N-08), 0 failed, 57 of 64 not run. V-06 was seen on the Free plan only. V-07 and V-08 were reported as passed, but the live records do not show them, so they stay open. [Results](../ios-build6/6-test-and-submission-plan.md) |
+| Build 6 iPhone tests | 6 passed (V-01 to V-05, N-08), 1 failed (MT-08, see B6-10), 57 of 64 not run. V-06 was seen on the Free plan only. V-07 and V-08 were reported as passed, but the live records do not show them, so they stay open. [Results](../ios-build6/6-test-and-submission-plan.md) |
 | Build 6 candidate | `main` at `6ff89e4fdd559ecf54835e80185814037e9ca6e1`. Approved by the owner, tagged, built, inspected and uploaded |
 | Next valid build | 1.0.0 (7), only if a test fails |
 | Source | Everything meant for 1.0 is merged. [Changes](../ios-build6/2-build-5-to-6-changes.md) |
@@ -74,10 +74,10 @@ C is the last recorded score, before Build 5 was made. D is today. E is D once t
 ### Open before submission
 
 1. B4-03: make Build 6, test it, attach it.
-2. B4-05: run the [iPhone tests](../ios-build6/6-test-and-submission-plan.md). On Build 6, 7 of 64 have passed and none failed; 33 must-pass tests are open. The owner says the testers' part is done, 27 December; their results are not here yet.
+2. B4-05: run the [iPhone tests](../ios-build6/6-test-and-submission-plan.md). On Build 6, 6 of 64 have passed and one failed (MT-08); 34 must-pass tests are open. The owner says the testers' part is done, 27 December; their results are not here yet.
 3. B4-29: closed. N-08 passed on Build 6 on 28 December. It failed on Build 5.
 4. B4-04: six subscription review pictures.
-5. B6-01: closed. App Privacy was published on 27 December with Analytics added to Purchase History.
+5. B6-10: on the Free plan, creating a budget fails without saying that a plan is needed. Found on the owner's iPhone, 28 December. It needs an app change and a new build. B6-01: closed. App Privacy was published on 27 December with Analytics added to Purchase History.
 6. Owner: seller question, encryption, grace period, Streamlined Purchasing.
 
 
