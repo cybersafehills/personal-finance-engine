@@ -37,7 +37,7 @@ Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live 
 | Tests | Every blocking suite passes on the candidate. 6 Safari website tests fail in a step that does not block |
 | Live services | Database 277 of 277; website `929f825d`; console `eb9e788e`; 21 jobs succeeding. No deployment needed first |
 | Plans | Four: Free, Personal, Personal Plus, Business. Six subscriptions |
-| Score | 62.8% today, 63.7% once these records are merged; 60.4% at the last count. Target 95% |
+| Score | 71.7% on 28 December; 63.7% on 27 December; 60.4% before. Target 95% |
 | Evidence, 99 checks, records merged | 15 fully proven, 74 partly, 10 not run |
 | Open findings | P0 0, P1 5, P2 15, P3 17 |
 | Gates | 4 pass, 4 fail, 5 not proven |
@@ -57,19 +57,19 @@ C is the last recorded score, before Build 5 was made. D is today. E is D once t
 
 | Category | Weight | A: before Build 4 | B: after Build 4 | C: 25 December | D: now, checked | E: after records | E, weighted | F: final |
 |---|---|---|---|---|---|---|---|---|
-| Security, authentication and isolation | 12 | 61.1% | 66.7% | 66.7% | 66.7% | 66.7% | 8.00 | PENDING |
-| Core functionality | 12 | 56.2% | 68.8% | 68.8% | 68.8% | 68.8% | 8.25 | PENDING |
-| Financial accuracy | 10 | 62.5% | 67.5% | 67.5% | 65.0% | 65.0% | 6.50 | PENDING |
-| Privacy | 10 | 55.6% | 61.1% | 58.3% | 61.1% | 61.1% | 6.11 | PENDING |
-| Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 58.3% | 58.3% | 5.83 | PENDING |
-| Stability and performance | 10 | 32.1% | 35.7% | 32.1% | 32.1% | 32.1% | 3.21 | PENDING |
-| Subscriptions, credits and monetization | 8 | 46.9% | 62.5% | 65.6% | 75.0% | 75.0% | 6.00 | PENDING |
-| Backend and production | 8 | 40.6% | 78.1% | 78.1% | 78.1% | 78.1% | 6.25 | PENDING |
-| Native iOS | 6 | 33.3% | 79.2% | 62.5% | 62.5% | 62.5% | 3.75 | PENDING |
-| UI, UX and accessibility | 6 | 45.8% | 58.3% | 58.3% | 58.3% | 58.3% | 3.50 | PENDING |
-| App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 71.4% | 71.4% | 3.57 | PENDING |
-| Testing, CI and release management | 3 | 50.0% | 100.0% | 90.0% | 60.0% | 90.0% | 2.70 | PENDING |
-| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **PENDING** |
+| Security, authentication and isolation | 12 | 61.1% | 66.7% | 66.7% | 66.7% | 66.7% | 8.00 | 72.2% |
+| Core functionality | 12 | 56.2% | 68.8% | 68.8% | 68.8% | 68.8% | 8.25 | 72.9% |
+| Financial accuracy | 10 | 62.5% | 67.5% | 67.5% | 65.0% | 65.0% | 6.50 | 70.0% |
+| Privacy | 10 | 55.6% | 61.1% | 58.3% | 61.1% | 61.1% | 6.11 | 80.6% |
+| Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 58.3% | 58.3% | 5.83 | 64.6% |
+| Stability and performance | 10 | 32.1% | 35.7% | 32.1% | 32.1% | 32.1% | 3.21 | 50.0% |
+| Subscriptions, credits and monetization | 8 | 46.9% | 62.5% | 65.6% | 75.0% | 75.0% | 6.00 | 75.0% |
+| Backend and production | 8 | 40.6% | 78.1% | 78.1% | 78.1% | 78.1% | 6.25 | 78.1% |
+| Native iOS | 6 | 33.3% | 79.2% | 62.5% | 62.5% | 62.5% | 3.75 | 87.5% |
+| UI, UX and accessibility | 6 | 45.8% | 58.3% | 58.3% | 58.3% | 58.3% | 3.50 | 58.3% |
+| App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 71.4% | 71.4% | 3.57 | 78.6% |
+| Testing, CI and release management | 3 | 50.0% | 100.0% | 90.0% | 60.0% | 90.0% | 2.70 | 95.0% |
+| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **71.7%** |
 
 ### Open before submission
 
@@ -77,7 +77,7 @@ C is the last recorded score, before Build 5 was made. D is today. E is D once t
 2. B4-05: run the [iPhone tests](../ios-build6/6-test-and-submission-plan.md). On Build 6, 10 of 64 have passed and two failed (MT-07, MT-08); Only those two are left, to run again after their fixes. The owner accepted the rest on 28 December. The owner says the testers' part is done, 27 December; their results are not here yet.
 3. B4-29: closed. N-08 passed on Build 6 on 28 December. It failed on Build 5.
 4. B4-04: six subscription review pictures.
-5. B6-10: on the Free plan, creating a budget fails without saying that a plan is needed. Found on the owner's iPhone, 28 December. The fix is in PR #563, not merged. B6-11: spending does not count in a budget made on the iPhone, because categories can only be linked to a budget on the website. Both need an app change and a new build. B6-01: closed. App Privacy was published on 27 December with Analytics added to Purchase History.
+5. B6-10: on the Free plan, creating a budget fails without saying that a plan is needed. Found on the owner's iPhone, 28 December. Fixed on main in PR #563. B6-11: spending does not count in a budget made on the iPhone, because categories can only be linked to a budget on the website. Fixed on main in PR #565. Both need Build 7 and a check there. B6-01: closed. App Privacy was published on 27 December with Analytics added to Purchase History.
 6. Owner: seller question, encryption, grace period, Streamlined Purchasing.
 
 

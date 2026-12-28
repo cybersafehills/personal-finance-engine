@@ -1,6 +1,6 @@
 # iOS 1.0, Build 6: release check, 27 December 2026
 
-**62.8% ready, or 63.7% once these records are merged. Build 6 is in TestFlight. It is not ready to submit.** Current status: [release ledger](../policy-compliance/ios-1.0-readiness-ledger.md).
+**71.7% ready on 28 December; 63.7% the day before. Build 6 is in TestFlight. It is not ready to submit.** Current status: [release ledger](../policy-compliance/ios-1.0-readiness-ledger.md).
 
 1. [What the Build 5 assignment achieved](1-build-5-verification.md)
 2. [Changes from Build 5 to Build 6](2-build-5-to-6-changes.md)
