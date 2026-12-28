@@ -78,13 +78,13 @@ function PlainSignUp() {
         autoComplete="password"
         textContentType="password"
         returnKeyType="go"
-        onSubmitEditing={submit}
+        onSubmitEditing={(e) => void submit(e.nativeEvent.text)}
         error={confirmError}
       />
 
       {problem ? <AuthNotice title={t.failedTitle} message={problem} tone="attention" /> : null}
 
-      <AuthButton label={t.submit} loading={busy} disabled={!ready} onPress={submit} />
+      <AuthButton label={t.submit} loading={busy} disabled={!ready} onPress={() => void submit()} />
       <AuthLink lead={t.haveAccount} label={m.signIn.submit} onPress={() => router.dismissTo("/sign-in")} />
       <AuthLink label={m.common.privacyPolicy} onPress={() => router.push("/privacy-policy")} />
       <AuthLink label={m.common.termsOfUse} onPress={() => router.push("/terms-of-use")} />

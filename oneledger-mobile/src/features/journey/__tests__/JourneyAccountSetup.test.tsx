@@ -165,7 +165,7 @@ test("creates the account and asks for the code", async () => {
   expect(screen.getByText("Passwords don't match.")).toBeTruthy();
   expect(screen.getByRole("button", { name: COPY.account.cta }).props.accessibilityState.disabled).toBe(true);
   // Return on the keyboard does not get round the off button.
-  await fireEvent(screen.getByLabelText("Confirm password"), "submitEditing");
+  await fireEvent(screen.getByLabelText("Confirm password"), "submitEditing", { nativeEvent: { text: "abcdefg2" } });
   expect(mockSignUp).not.toHaveBeenCalled();
   await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcdefg1");
   expect(screen.queryByText("Passwords don't match.")).toBeNull();

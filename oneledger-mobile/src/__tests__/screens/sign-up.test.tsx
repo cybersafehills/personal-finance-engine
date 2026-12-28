@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Linking } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import SignUp from "@/app/sign-up";
+import { JourneySignUp } from "@/features/journey/JourneySignUp";
 import { setLocale } from "@/i18n";
 import fr from "@/i18n/messages/fr";
 import { router } from "@/test/router-mock";
@@ -75,10 +77,19 @@ describe("Create account screen", () => {
     await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcd1235");
     expect(screen.getByText("Passwords don't match.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Create account" }).props.accessibilityState.disabled).toBe(true);
-    await fireEvent(screen.getByLabelText("Confirm password"), "submitEditing");
+    await fireEvent(screen.getByLabelText("Confirm password"), "submitEditing", { nativeEvent: { text: "abcd1235" } });
     expect(mockSignUp).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: "Show confirm password" }));
     expect(screen.getByLabelText("Confirm password").props.secureTextEntry).toBe(false);
+  });
+
+  it.each([["plain", SignUp], ["journey", JourneySignUp]] as const)("creates the account when Return arrives before the app has caught up (%s)", async (_look, Screen) => {
+    mockSignUp.mockResolvedValue({ ok: true, needsCode: true });
+    await render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><Screen /></SafeAreaProvider>);
+    await fill("me@example.com", "abcd1234");
+    await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcd");
+    await fireEvent(screen.getByLabelText("Confirm password"), "submitEditing", { nativeEvent: { text: "abcd1234" } });
+    await waitFor(() => expect(mockSignUp).toHaveBeenCalledWith("me@example.com", "abcd1234"));
   });
 
   it("shows the server's refusal and stays here", async () => {

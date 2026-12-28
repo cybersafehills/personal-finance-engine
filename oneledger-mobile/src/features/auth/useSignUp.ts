@@ -19,10 +19,14 @@ export function useSignUp() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit() {
+  /**
+   * `typedConfirm`: what the confirmation box really holds. Return on the keyboard hands it over,
+   * because on a slow phone the state can still be behind it and Return would do nothing.
+   */
+  async function submit(typedConfirm = confirm) {
     if (busy) return;
     // Return on the keyboard reaches here even while the button is off.
-    if (!registrationReady(email, password, confirm)) return;
+    if (!registrationReady(email, password, typedConfirm)) return;
     const checked = validateRegistration(email, password);
     setEmailError(checked.emailError);
     setPasswordError(checked.passwordError);
