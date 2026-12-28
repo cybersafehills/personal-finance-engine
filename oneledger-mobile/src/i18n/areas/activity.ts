@@ -11,7 +11,7 @@ const en = {
     transaction: "Transaction", checkMessage: "Check this message", cashFlow: "Cash flow", chooseCategory: "Choose a category",
     shortcuts: "Automatic Tracking", deleteAccount: "Delete account", appExperience: "App Experience",
     expressFavorites: "Favourite services", accounts: "Financial accounts", growthPreferences: "Goals & preferences", phoneNumbers: "Mobile numbers",
-    privacy: "Balances & data", signInSecurity: "Sign-in & security", accountSharing: "Account sharing",
+    privacy: "Balances & data", signInSecurity: "Sign-in & security", accountSharing: "Account sharing", budgetCategories: "Budget groups",
     importStatement: "Import a statement", planBilling: "Plan & billing",
   },
 
@@ -873,7 +873,7 @@ const fr: typeof en = {
     checkMessage: "Vérifier ce message", transaction: "Transaction", cashFlow: "Trésorerie", chooseCategory: "Choisir une catégorie",
     shortcuts: "Suivi automatique", deleteAccount: "Supprimer le compte", appExperience: "Expérience de l'app",
     expressFavorites: "Services favoris", accounts: "Comptes financiers", growthPreferences: "Objectifs et préférences", phoneNumbers: "Numéros de mobile",
-    privacy: "Soldes et données", signInSecurity: "Connexion et sécurité", accountSharing: "Partage de comptes",
+    privacy: "Soldes et données", signInSecurity: "Connexion et sécurité", accountSharing: "Partage de comptes", budgetCategories: "Groupes du budget",
     importStatement: "Importer un relevé", planBilling: "Formule et facturation",
   },
 

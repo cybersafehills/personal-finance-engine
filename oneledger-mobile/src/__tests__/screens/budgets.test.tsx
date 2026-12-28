@@ -7,6 +7,8 @@ import Budgets from "@/app/(app)/budgets";
 
 const mockFetchBudgets = jest.fn();
 const mockCanEdit = jest.fn();
+const mockCanLink = jest.fn();
+jest.mock("@/features/budgets/category-groups", () => ({ canLinkCategories: (id: string) => mockCanLink(id) }));
 jest.mock("@/features/budgets/budget-lifecycle", () => ({ loadDraftBudgets: async () => [] }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/api/mobile-api", () => ({ fetchBudgets: () => mockFetchBudgets() }));
@@ -61,6 +63,7 @@ beforeEach(() => {
   resetRouterMock();
   mockFetchBudgets.mockReset();
   mockCanEdit.mockReset().mockResolvedValue(false);
+  mockCanLink.mockReset().mockResolvedValue(false);
 });
 
 describe("Budgets screen", () => {
@@ -98,6 +101,22 @@ describe("Budgets screen", () => {
     const button = await screen.findByText("Categorise transactions");
     await fireEvent.press(button);
     expect(router.push).toHaveBeenCalledWith("/transactions");
+  });
+
+  it.each([["left out", 1], ["all counted", 0]])("opens the budget groups for the owner when spending is %s", async (_name, unmappedCount) => {
+    mockCanLink.mockResolvedValue(true);
+    mockFetchBudgets.mockResolvedValue({ ok: true, budgets: [{ ...budget, unmappedCount }] });
+    await render(<Budgets />);
+    await fireEvent.press(await screen.findByText("Choose budget groups"));
+    expect(router.push).toHaveBeenCalledWith("/budget-categories");
+    expect(mockCanLink).toHaveBeenCalledWith("space-a");
+  });
+
+  it("does not offer the budget groups to someone who cannot change them", async () => {
+    mockFetchBudgets.mockResolvedValue({ ok: true, budgets: [{ ...budget, unmappedCount: 1 }] });
+    await render(<Budgets />);
+    expect(await screen.findByText("November")).toBeTruthy();
+    expect(screen.queryByText("Choose budget groups")).toBeNull();
   });
 
   it("explains an empty state when there is no active budget", async () => {

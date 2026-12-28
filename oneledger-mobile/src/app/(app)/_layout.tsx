@@ -73,6 +73,7 @@ function AppStack() {
         <Stack.Screen name="privacy" options={{ title: t.privacy }} />
         <Stack.Screen name="sign-in-security" options={{ title: t.signInSecurity }} />
         <Stack.Screen name="account-sharing" options={{ title: t.accountSharing }} />
+        <Stack.Screen name="budget-categories" options={{ title: t.budgetCategories }} />
         <Stack.Screen name="import-statement" options={{ title: t.importStatement }} />
         <Stack.Screen name="plan-billing" options={{ title: t.planBilling, headerShown: false }} />
         <Stack.Screen name="connect" options={{ presentation: "modal", headerShown: false }} />

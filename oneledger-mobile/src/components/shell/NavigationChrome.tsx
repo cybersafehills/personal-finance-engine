@@ -34,7 +34,7 @@ const NO_PAY_PATHS=[
  // Setup and settings
  "/shortcuts","/capture","/pair","/sync","/integrations","/settings","/profile","/regional-preferences","/appearance","/app-experience","/express-favorites",
  "/pay-button","/security","/sign-in-security","/privacy","/delete-account","/notifications","/growth-preferences","/partner-preferences",
- "/report-settings","/categorization-rules","/space-members","/create-space","/account-sharing",
+ "/report-settings","/categorization-rules","/budget-categories","/space-members","/create-space","/account-sharing",
  // Forms: Pay would sit on their fields, and their own button is the action
  "/add-transaction","/request-new","/request-pay","/import-statement","/statement-create","/support/new","/ekash","/government","/phone-numbers",
 ];
