@@ -17,7 +17,7 @@ Build 5 loses the AI Insights choice, which fails a P1 test. Build 5's pages als
 | Commits made by this review | Records only, on `docs/ios-build-6-certification`. Not needed for the build |
 | Score | 62.8%, or 63.7% once the records are merged; last time 60.4% |
 | Evidence, with the records merged | 15 of 99 checks fully proven, 74 partly, 10 not run |
-| Findings | P0 0, P1 7, P2 15, P3 17. Two P1, B6-10 and B6-11, need app changes and so a new build |
+| Findings | P0 0, P1 7, P2 16, P3 17. Two P1, B6-10 and B6-11, need app changes and so a new build |
 | Gates | 4 pass, 4 fail, 5 not proven. All of these stop submission, not the build |
 | Live services | Database 277 of 277; website and console ready. No deployment first |
 | Signing | Same Expo profile and Apple credentials as Build 5. Proven on both |
@@ -40,7 +40,7 @@ Build 5 loses the AI Insights choice, which fails a P1 test. Build 5's pages als
 | Types, lint, Expo check (20 of 20) | 3 | 3 | 0 | 0 | 0 | This Mac; 17 lint warnings |
 | Package audit, high level | 1 | 1 | 0 | 0 | 0 | 22 moderate |
 | Release app bundle and simulator compile | 2 | 2 | 0 | 0 | 0 | This Mac |
-| iPhone tests | 9 | 7 | 2 | 0 | 55 | 49 of the 55 accepted by the owner, 28 December. [Report 6](6-test-and-submission-plan.md) |
+| iPhone tests | 11 | 9 | 2 | 0 | 53 | 51 of the 53 accepted by the owner, 28 December. [Report 6](6-test-and-submission-plan.md) |
 
 ## Seen in the simulator, 27 December
 

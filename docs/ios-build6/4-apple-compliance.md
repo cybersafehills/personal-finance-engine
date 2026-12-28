@@ -39,7 +39,7 @@ No chance of approval is given as a number: there is no evidence for one.
 
 ## Findings
 
-P0 0, P1 7, P2 15, P3 17. Closed since the last list: B4-02, B4-06, B4-07, B5-01, B5-02 and B4-28.
+P0 0, P1 7, P2 16, P3 17. Closed since the last list: B4-02, B4-06, B4-07, B5-01, B5-02 and B4-28.
 
 | ID | Severity | Finding | Evidence | How to see it | Effect on people | Apple | What closes it | Status | New build |
 |---|---|---|---|---|---|---|---|---|---|
@@ -53,6 +53,7 @@ P0 0, P1 7, P2 15, P3 17. Closed since the last list: B4-02, B4-06, B4-07, B5-01
 | B6-04 | P2 | First store picture is a poster, and the Pay picture may be old | Pay has a new row of amounts | Compare | None | 2.3.3 | Owner kept the poster. Retake Pay from Build 6 | Open | No |
 | B6-10 | P1 | Free plan: creating a budget never says a plan is needed | The server refuses a budget on Free (limit 0). `createDraftBudget` in `budget-lifecycle.ts` does not read that answer; creating a goal and activating a budget do. Seen on the owner's iPhone, 28 December | On Free: Plan > Create budget > Save as draft | The app says the save is not confirmed and offers Retry, which can never work. Nothing is saved or lost | 2.1(a), possible | Show the plan message and See plans, and drop the waiting draft. Needs a new build | Open | No |
 | B6-11 | P1 | Spending does not count in a budget made on the iPhone | A budget counts a category only after it is linked to Essentials, Investing, Emergency savings or Wants. Only the website has that page (`/budgets/categories`); the app has none, new Spaces start with no links, and the app does not say where to go. Seen on the owner's iPhone, 28 December | Create and activate a budget, add an expense with a category, open Plan | The budget stays at 0 used and says On track. A small note says the payment is not counted. The payment itself is right | 2.1(a), possible: budgets are part of paid plans | Let people link a category to a group in the app. Needs a new build. Until then the website page works | Open | No |
+| B6-12 | P2 | A hand-added entry reported as saved never reached the server | Reported three times, 27 and 28 December (10,000 with a 250 fee; 20,000 in). Sync page: up to date, 0 waiting. Other hand-added entries did arrive. Cause not known: the form may have stopped at 'This may already be recorded', which saves nothing until confirmed | Add an expense of 10,000 with a 250 fee, tap Save, look at the screen | If it is a fault, an entry is lost | None | One picture of the screen after Save, then decide | Open, not proven | No |
 | B5-03 | P2 | Little live proof for Airtel and banks | No real message | N-12 | Payments missed | 2.3.1 | N-12, or do not promise it | Open | Maybe |
 | B5-04 | P2 | 63 stored messages never read | Live count | Live count | Payments may be missing | None | Count, then decide | Open | No |
 | B4-11 | P2 | A person, not a company, sells a money app | Account type | Not applicable | None | 3.2.1(viii), 5.1.1(ix) | Legal advice | Owner decision | No |
