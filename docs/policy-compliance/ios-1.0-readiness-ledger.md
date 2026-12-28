@@ -30,7 +30,7 @@ Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live 
 | In TestFlight now | 1.0.0 (6), tag `ios-1.0.0-6`, Expo `affcb6e3`, uploaded 27 December 12:59 Kigali. Owner and Testers only. [Record](../ios-build6/5-build-6-record.md) |
 | Before it | 1.0.0 (5), commit `074edb42`, tag `ios-1.0.0-5`, Expo `99d488c5`. Owner and Testers; 67 sessions, no crash reported |
 | Build 5 iPhone tests | 1 passed (MT-03), 1 failed (N-08), 54 not run |
-| Build 6 iPhone tests | 7 passed (V-01 to V-05, N-08, MT-21), 2 failed (MT-08, see B6-10; MT-07, see B6-11), 55 of 64 not run. V-06 was seen on the Free plan only. V-07 and V-08 were reported as passed, but the live records do not show them, so they stay open. [Results](../ios-build6/6-test-and-submission-plan.md) |
+| Build 6 iPhone tests | 7 passed (V-01 to V-05, N-08, MT-21), 2 failed (MT-08, see B6-10; MT-07, see B6-11), 55 of 64 not run. V-06 was seen on the Free plan only. V-07 and V-08 stay open. One goal alert arrived on Build 6, but alerts were not on before the update. MoMo messages have reached the server since the update, and the owner still has to confirm one in the app. [Results](../ios-build6/6-test-and-submission-plan.md) |
 | Build 6 candidate | `main` at `6ff89e4fdd559ecf54835e80185814037e9ca6e1`. Approved by the owner, tagged, built, inspected and uploaded |
 | Next valid build | 1.0.0 (7), only if a test fails |
 | Source | Everything meant for 1.0 is merged. [Changes](../ios-build6/2-build-5-to-6-changes.md) |
