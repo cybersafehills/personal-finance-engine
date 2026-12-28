@@ -1,6 +1,6 @@
 # 6. Final iPhone tests and submission
 
-**64 rows, 40 of them must pass. On Build 6: 6 passed, 2 failed, 56 not run.** Results from other builds and from the simulator do not count.
+**64 rows, 40 of them must pass. On Build 6: 7 passed, 2 failed, 55 not run.** Results from other builds and from the simulator do not count.
 
 ## Before you start
 
@@ -42,7 +42,7 @@ Estimate, not measured: V rows 45 minutes; other P1 rows 4 to 5 hours of your ti
 | MT-30 | Links and support | Links, dialler, bill, lock (same account) | Open Terms, Privacy, Help and Manage subscription. Send a support request. | All open; a reply arrives |  | NOT RUN | P1 | iPhone |
 | MT-17 | Dial hand-off | Links, dialler, bill, lock (same account) | Prepare a payment, tap to dial, cancel before paying. | The dialler shows the whole code with * and #; the app never says paid |  | NOT RUN | P1 | Rwandan SIM |
 | MT-24 | Upload a bill | Links, dialler, bill, lock (same account) | More > Bills: add a photo of a made-up bill. If Bills is not listed, write "hidden". | If AI reads it, a notice names the service and asks first. Hidden is a pass |  | NOT RUN | P1 | iPhone |
-| MT-21 | App lock | Links, dialler, bill, lock (same account) | Settings > App lock on. Leave the app, look at the app switcher, come back after a minute, fail Face ID, use the passcode. | Amounts hidden in the switcher; no way round the lock |  | NOT RUN | P1 | iPhone |
+| MT-21 | App lock | Links, dialler, bill, lock (same account) | Settings > App lock on. Leave the app, look at the app switcher, come back after a minute, fail Face ID, use the passcode. | Amounts hidden in the switcher; no way round the lock | Owner's iPhone, 28 Dec, on the owner's word: amounts hidden in the app switcher; after a minute away and a failed Face ID it stayed locked until the passcode | PASSED | P1 | iPhone |
 | MT-10 | Buy Personal | Buying in Demo Personal, sandbox account 1 | Do the same and confirm. | Test sheet; the plan becomes Personal | Owner's iPhone, 27 Dec: not bought. His Apple Account already holds a Personal Plus test plan for another OneLedger account, to 28 Dec 11:24; the app said so clearly and moved no plan | NOT RUN | P1 | Apple test account |
 | MT-07 | Budgets and goals | Buying in Demo Personal, sandbox account 1 | Create a budget and a goal. Add spending in a budget category. Add money to the goal. | The remaining amounts are right | 28 Dec, owner's iPhone, pictures. Goal: right, 500 of 1,000. Budget: created and activated with the right amounts. Then a 1,000 expense in Food did not lower it: it still shows 0 used, 100,000 left and On track, with a note that 1 unmapped transaction is not counted. Finding B6-11 | FAILED | P1 | iPhone |
 | MT-14 | Interrupted purchase | Buying in Demo Personal, sandbox account 1 | Choose Personal Plus monthly. As you confirm, turn on Airplane Mode. Wait, turn it off, reopen the app. | The plan becomes Personal Plus once; no second charge |  | NOT RUN | P1 | Apple test account |
