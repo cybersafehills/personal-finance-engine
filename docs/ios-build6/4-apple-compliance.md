@@ -65,7 +65,7 @@ P0 0, P1 7, P2 16, P3 17. Closed since the last list: B4-02, B4-06, B4-07, B5-01
 | B4-18 | P2 | Glass bars cannot be switched off remotely | Source | N-03 | A drawing fault needs a new build | None | N-03 | Open | Maybe |
 | B4-19 | P2 | Text stops growing at 125% | `typography.ts` | Largest text | Hard to read for some | None | After 1.0 | Post-1.0 | Yes |
 | B4-20 | P2 | No crash reports, no proven restore, slow uptime check | Reports off; no restore; check ran at 02:01 and 08:34 UTC | GitHub Actions | Slow recovery | None | Report 7 | Open | No |
-| B4-21 | P2 | Encryption answer not confirmed | App says exempt | `app.json` | None | Export rules | Owner confirms | Owner decision | No |
+| B4-21 | P2 | Encryption answer not confirmed | App says exempt | `app.json` | None | Export rules | Confirmed by the owner, 28 December, after the facts in the code were read again: HTTPS, Keychain and SQLCipher all use iOS encryption (`SQLCIPHER_CRYPTO_CC`). Rwanda only. Ask an adviser about the US yearly report; ask again before selling in France | CLOSED | No |
 | B6-05 | P3 | Home can say Updating today's activity for ever | `insights-cache.ts` | One Home request fails | Confusing | None | Show it is unavailable | Post-1.0 | Yes |
 | B6-06 | P3 | A missed background sync waits until the app is opened again | `OfflineProvider.tsx` | Stay in the app | Late update | None | Try again | Post-1.0 | Yes |
 | B6-07 | P3 | Pay form empties the second time you leave it | Review | Leave Pay twice | Type again | None | Keep it | Post-1.0 | Yes |

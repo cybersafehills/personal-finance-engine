@@ -1,6 +1,6 @@
 # 3. Scorecard
 
-**73.2% on 28 December, once Build 7 was attached to the App Store version; 72.4% when both budget fixes passed on it; 72.2% with the subscription pictures, 71.7% earlier that day. It was 63.7% on 27 December, 60.4% before that, and the target is 95%.** The same 12 categories, weights and 99 checks. 100 is proven where it runs, 75 has only a small gap or is proven by tests, 50 is partly proven, 25 is a large gap, 0 is not run or missing.
+**73.6% on 28 December, once the owner confirmed the encryption answer; 73.2% when Build 7 was attached to the App Store version; 72.4% when both budget fixes passed on it; 72.2% with the subscription pictures, 71.7% earlier that day. It was 63.7% on 27 December, 60.4% before that, and the target is 95%.** The same 12 categories, weights and 99 checks. 100 is proven where it runs, 75 has only a small gap or is proven by tests, 50 is partly proven, 25 is a large gap, 0 is not run or missing.
 
 - **A:** before Build 4. **B:** after Build 4.
 - **C:** the last recorded score, 25 December, just before Build 5 was made. No later score exists.
@@ -13,7 +13,7 @@
 | Core functionality | 12 | 56.2% | 68.8% | 68.8% | 68.8% | 68.8% | 8.25 | 75.0% |
 | Financial accuracy | 10 | 62.5% | 67.5% | 67.5% | 65.0% | 65.0% | 6.50 | 70.0% |
 | Privacy | 10 | 55.6% | 61.1% | 58.3% | 61.1% | 61.1% | 6.11 | 80.6% |
-| Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 58.3% | 58.3% | 5.83 | 70.8% |
+| Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 58.3% | 58.3% | 5.83 | 75.0% |
 | Stability and performance | 10 | 32.1% | 35.7% | 32.1% | 32.1% | 32.1% | 3.21 | 50.0% |
 | Subscriptions, credits and monetization | 8 | 46.9% | 62.5% | 65.6% | 75.0% | 75.0% | 6.00 | 78.1% |
 | Backend and production | 8 | 40.6% | 78.1% | 78.1% | 78.1% | 78.1% | 6.25 | 78.1% |
@@ -21,7 +21,7 @@
 | UI, UX and accessibility | 6 | 45.8% | 58.3% | 58.3% | 58.3% | 58.3% | 3.50 | 58.3% |
 | App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 71.4% | 71.4% | 3.57 | 85.7% |
 | Testing, CI and release management | 3 | 50.0% | 100.0% | 90.0% | 60.0% | 90.0% | 2.70 | 95.0% |
-| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **73.2%** |
+| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **73.6%** |
 
 | Evidence, 99 checks | Fully proven (100) | Partly proven (25 to 75) | Not run or missing (0) |
 |---|---|---|---|
@@ -63,7 +63,7 @@ The three checks still at zero: launch time and memory on an iPhone, crash alert
 | No P1 | PASS | None open. Build 7 attached 28 December |
 | No critical security failure | PASS | None found in tests or code |
 | Money is right | NOT PROVEN | Tests pass; no iPhone result. B6-02 is known and does not fail this gate: see below |
-| Apple's rules met | NOT PROVEN | Subscription pictures added 28 December. Seller and encryption are the owner's to settle |
+| Apple's rules met | NOT PROVEN | Subscription pictures added 28 December. Encryption confirmed by the owner the same day. Seller is the owner's to settle |
 | Reviewer can sign in | PASS | Owner's report on Build 5 |
 | Account deletion works | NOT PROVEN | Schedule and cancel passed on Build 6. The final erasure has never run; one is due 27 January |
 | Buy and restore work | NOT PROVEN | Restore not shown |
@@ -144,7 +144,7 @@ The three checks still at zero: launch time and memory on an iPhone, crash alert
 | Apple App Review compliance | 5.1.2(i) Consent for outside AI | 75 | 75 | 75 | 75 | 75 | 100 | N-08 passed on Build 6, and saved on the server |
 | Apple App Review compliance | 2.5.16 Widgets and Siri | 50 | 50 | 50 | 50 | 50 | 50 | Not run on an iPhone |
 | Apple App Review compliance | Current Apple tools | 75 | 100 | 75 | 75 | 75 | 100 | Signed and accepted by Apple as Build 6 |
-| Apple App Review compliance | Encryption answer | 25 | 25 | 25 | 25 | 25 | 25 | Owner to confirm (earlier evidence, kept) |
+| Apple App Review compliance | Encryption answer | 25 | 25 | 25 | 25 | 25 | 75 | Owner confirmed, 28 Dec; every use comes from iOS, read in the code. The US yearly report is not settled |
 | Stability and performance | Full automated test suites | 75 | 100 | 75 | 75 | 75 | 75 | Every blocking suite passes; 6 Safari website tests fail in a step that does not block |
 | Stability and performance | Page errors recover without closing the app | 75 | 75 | 75 | 75 | 75 | 75 | Tests (earlier evidence, kept) |
 | Stability and performance | No crashes in TestFlight | 75 | 75 | 75 | 75 | 75 | 75 | Build 5: 67 sessions, 5 installs, none reported |
