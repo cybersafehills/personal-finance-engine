@@ -70,7 +70,7 @@ export function LanguageSwitch({ profile, refresh }: { profile: Profile; refresh
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   wrap: { alignItems: "center", gap: space[2] },
-  track: { flexDirection: "row", gap: space[1], padding: space[1], borderRadius: radii.pill, backgroundColor: colors.surface },
+  track: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space[1], padding: space[1], borderRadius: radii.pill, backgroundColor: colors.surface },
   option: { minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4], borderRadius: radii.pill },
   on: { backgroundColor: colors.accentSolid },
   flag: { fontSize: 18, lineHeight: 24, fontFamily: undefined },
