@@ -57,7 +57,7 @@ P0 0, P1 7, P2 16, P3 17. Closed since the last list: B4-02, B4-06, B4-07, B5-01
 | B5-03 | P2 | Little live proof for Airtel and banks | No real message | N-12 | Payments missed | 2.3.1 | N-12, or do not promise it | Open | Maybe |
 | B5-04 | P2 | 63 stored messages never read | Live count | Live count | Payments may be missing | None | Count, then decide | Open | No |
 | B4-11 | P2 | A person, not a company, sells a money app | Account type | Not applicable | None | 3.2.1(viii), 5.1.1(ix) | Legal advice | Owner decision | No |
-| B4-13 | P2 | Account deletion never done for real | No live request | Live count | Unknown | 5.1.1(v) | MT-23 | Open | No |
+| B4-13 | P2 | Account deletion never done for real | One test account scheduled by the owner, 28 December, due 27 January 2027 15:03 Kigali; the nightly job should erase it on 28 January at 05:15 | Live count | Unknown | 5.1.1(v) | MT-23 | Open | No |
 | B4-14 | P2 | Older console dial-code functions need a stronger sign-in check | Earlier record | Source | Staff error | None | Database update before launch | Open | No |
 | B4-15 | P2 | Water codes with a meter number fail safely | Earlier record | Source | Bill not paid | None | Do not publish one | Open | No |
 | B4-16 | P2 | A dial number may hold letters | Earlier record | Source | Wrong dial | None | Digits only when publishing | Open | No |
