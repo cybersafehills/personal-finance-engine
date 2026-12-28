@@ -22,19 +22,13 @@ const fill = async (email: string, password: string) => {
 };
 
 describe("Create account screen", () => {
-  it.each([["en", "Terms of Use"], ["fr", fr.common.termsOfUse]] as const)("opens the Terms of Use on the website (%s)", async (locale, label) => {
+  it.each([["en", "Terms of Use"], ["fr", fr.common.termsOfUse]] as const)("opens the Terms of Use in the app (%s)", async (locale, label) => {
     const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     setLocale(locale);
     await render(<SignUp />);
     await fireEvent.press(screen.getByText(label));
-    expect(openURL).toHaveBeenCalledWith("https://app.example.test/legal/terms");
-    openURL.mockRestore();
-  });
-  it("says so when the Terms can't be opened", async () => {
-    const openURL = jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no browser"));
-    await render(<SignUp />);
-    await fireEvent.press(screen.getByText("Terms of Use"));
-    expect(await screen.findByText("Couldn't open that page. Please try again.")).toBeTruthy();
+    expect(router.push).toHaveBeenCalledWith("/terms-of-use");
+    expect(openURL).not.toHaveBeenCalled();
     openURL.mockRestore();
   });
   it("reports a thrown failure and lets the person retry instead of remaining busy", async () => {

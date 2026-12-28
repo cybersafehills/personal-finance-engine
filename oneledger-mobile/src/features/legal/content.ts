@@ -3,6 +3,7 @@ export type LegalBlock = { kind: "paragraph"; text: string } | { kind: "bullet";
 export type LegalDocument = { title: string; updated: string; sections: { title: string | null; blocks: LegalBlock[] }[] };
 
 export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
+export const CONTACT_EMAIL = "contact@cybersafehills.com";
 export const PRIVACY_POLICY = {
   "title": "OneLedger Privacy Policy",
   "updated": "26 December 2026",
@@ -419,6 +420,156 @@ export const PRIVACY_CHOICES = {
         {
           "kind": "paragraph",
           "text": "OneLedger is a product of CyberSafeHills & Partners Ltd."
+        }
+      ]
+    }
+  ]
+} as LegalDocument;
+export const TERMS_OF_USE = {
+  "title": "OneLedger Terms of Use",
+  "updated": "22 December 2026",
+  "sections": [
+    {
+      "title": null,
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "OneLedger is provided by CyberSafeHills & Partners Ltd (“we”). These terms cover the website, the web app and the iPhone and Android apps. How we handle your information is in the Privacy Policy."
+        }
+      ]
+    },
+    {
+      "title": "What OneLedger does",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "OneLedger keeps financial records that you enter, import or capture, and shows budgets and reports. It prepares payments, for example a code for your phone to dial. It does not hold your money, and it does not authorise, send or guarantee any payment. Your mobile-money or bank provider does that."
+        }
+      ]
+    },
+    {
+      "title": "Information, not advice",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "Insights, forecasts and any AI commentary are information only. They are not financial, tax or legal advice, and they can be incomplete or wrong. Capture and import can miss or misread entries, so check them against your provider’s own records."
+        }
+      ]
+    },
+    {
+      "title": "Your account",
+      "blocks": [
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "Give a working email address, keep your sign-in details safe, and tell us about use you did not allow."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "Your records remain yours. You let us process them to provide the service."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "In a shared Space, members see what you share according to their role. Share only with people you trust, and only information you may share."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "Do not use OneLedger unlawfully, to reach other people’s data, or to capture messages from a phone that is not yours."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "You can delete your account in the app. Deletion is scheduled for 30 days later and you can cancel it in that time."
+        }
+      ]
+    },
+    {
+      "title": "Plans and subscriptions",
+      "blocks": [
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "OneLedger has Free, Personal, Personal Plus and Business plans. A paid plan belongs to one Space. New paid plans are offered monthly or yearly. Business is for an Organization Space. Personal Plus is for a Personal or Household Space."
+        },
+        {
+          "kind": "bullet",
+          "term": "Where to buy.",
+          "text": " Paid plans are sold only in the iPhone and iPad app, through the App Store. They cannot be bought on the website."
+        },
+        {
+          "kind": "bullet",
+          "term": "On iPhone and iPad",
+          "text": " you subscribe with an In-App Purchase. The price, in your local currency, is the one the App Store shows you before you confirm. Payment is charged to your Apple Account when you confirm."
+        },
+        {
+          "kind": "bullet",
+          "term": "Renewal.",
+          "text": " A subscription renews by itself for the same period at the price shown, unless you cancel at least 24 hours before the current period ends. You can manage or cancel it in Settings, your name, then Subscriptions, or from Plan & billing in the app."
+        },
+        {
+          "kind": "bullet",
+          "term": "Free trial.",
+          "text": " Personal, Personal Plus and Business offer a 7-day free trial to people who have not had one. Apple decides if you are eligible: it allows one introductory offer per Apple Account for these plans, so switching between them does not start a second trial. When the trial ends, the price shown at sign-up is charged and the plan renews until you cancel."
+        },
+        {
+          "kind": "bullet",
+          "term": "Changing plan.",
+          "text": " Moving to a higher plan takes effect straight away, and Apple credits the unused time of the plan you leave. Moving to a lower plan takes effect when the current period ends."
+        },
+        {
+          "kind": "bullet",
+          "term": "One Apple Account, one paid Space.",
+          "text": " An Apple Account can pay for one OneLedger Space at a time. To use it for another Space, end the first subscription."
+        },
+        {
+          "kind": "bullet",
+          "term": "Refunds",
+          "text": " for App Store purchases are handled by Apple under its rules. Ask at reportaproblem.apple.com. If Apple refunds or revokes a purchase, the plan ends."
+        },
+        {
+          "kind": "bullet",
+          "term": "Restore.",
+          "text": " Use Restore Purchases in Plan & billing to reconnect a subscription after you reinstall the app or change phone."
+        },
+        {
+          "kind": "bullet",
+          "term": "Deleting the app or your OneLedger account does not cancel a subscription.",
+          "text": " Cancel it with Apple first."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "When a plan ends, you keep your records and can still export them. Some plan limits then apply to new items."
+        }
+      ]
+    },
+    {
+      "title": "Apple",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "For the iPhone app, Apple’s standard licence terms for licensed applications also apply. Apple is not a party to these terms, and is not responsible for the app or for support. We are."
+        }
+      ]
+    },
+    {
+      "title": "Third parties",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "Banks, mobile-money providers, merchants and linked services have their own terms. An offer that is marked as sponsored is not a recommendation."
+        }
+      ]
+    },
+    {
+      "title": "Changes and contact",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "We will tell you about important changes to these terms. Questions: contact@cybersafehills.com."
         }
       ]
     }

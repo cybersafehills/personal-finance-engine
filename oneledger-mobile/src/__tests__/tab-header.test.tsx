@@ -1,18 +1,24 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { TabHeader as Header, type TabPage } from "@/components/shell/TabHeader";
+import { setLocale } from "@/i18n";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 const mockUnread = jest.fn();
 const mockReview = jest.fn();
+const mockSignOut = jest.fn();
+const mockSaveRegion = jest.fn();
+const mockProfile: { state: unknown } = { state: null };
 const mockSpace = { activeId: "w1", active: { id: "w1", name: "Personal", kind: "personal" }, spaces: [] as { id: string; name: string; kind: string }[], setActive: jest.fn() };
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => mockSpace }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: { user: { id: "u1", user_metadata: { full_name: "Aline Uwase" } } } }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ signOut: mockSignOut, session: { user: { id: "u1", user_metadata: { full_name: "Aline Uwase" } } } }) }));
 jest.mock("@/features/notifications/queries", () => ({ getUnreadNotificationCount: () => mockUnread() }));
 jest.mock("@/features/transactions/queries", () => ({ getReviewQueueCount: () => mockReview() }));
+jest.mock("@/features/profile/ProfileProvider", () => ({ useProfile: () => mockProfile.state }));
+jest.mock("@/features/profile/region", () => ({ saveRegion: (...args: unknown[]) => mockSaveRegion(...args) }));
 jest.mock("@/offline/SyncStatusChip", () => ({ SyncStatusChip: () => null }));
 jest.mock("@/features/ios-shortcuts/TrackingRing", () => ({ TrackingRing: () => null }));
 
@@ -24,6 +30,9 @@ const labels = () => [...screen.queryAllByRole("button"), ...screen.queryAllByRo
 beforeEach(() => {
   resetRouterMock();
   mockSpace.spaces = [];
+  mockProfile.state = null;
+  mockSignOut.mockReset().mockResolvedValue(undefined);
+  mockSaveRegion.mockReset().mockResolvedValue({ ok: true });
   mockUnread.mockReset().mockResolvedValue(0);
   mockReview.mockReset().mockResolvedValue(0);
 });
@@ -118,5 +127,76 @@ describe("tab header", () => {
     await render(<TabHeader page="more" />);
     expect(screen.getByRole("header", { name: "More" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Change Space/ })).toBeNull();
+  });
+});
+
+describe("holding your picture on Home", () => {
+  const profile = { id: "u1", name: "Aline Uwase", email: "a@example.com", country: "RW", currency: "RWF", timezone: "Africa/Kigali", locale: "en", avatar: { kind: "initials" } };
+  const hold = async () => {
+    await render(<TabHeader page="index" />);
+    await fireEvent(screen.getByRole("button", { name: "Your profile" }), "longPress");
+  };
+  afterEach(async () => { await act(async () => setLocale("en")); });
+
+  it("opens Settings, Language and Sign out, each reachable by VoiceOver, and closes", async () => {
+    await hold();
+    const rows = [screen.getByRole("link", { name: "Settings" }), screen.getByRole("button", { name: /^Language/ }), screen.getByRole("button", { name: "Sign out" })];
+    for (const row of rows) for (let up = row.parent; up; up = up.parent) expect(up.props.accessible).not.toBe(true);
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Close menu" }));
+    expect(screen.queryByTestId("profile-menu")).toBeNull();
+  });
+
+  it("a tap still goes to the profile, with no menu", async () => {
+    await render(<TabHeader page="index" />);
+    await fireEvent.press(screen.getByRole("button", { name: "Your profile" }));
+    expect(router.push).toHaveBeenLastCalledWith("/profile");
+    expect(screen.queryByTestId("profile-menu")).toBeNull();
+  });
+
+  it("a hold that arrives late, as a tap, still opens the menu", async () => {
+    await render(<TabHeader page="index" />);
+    const picture = screen.getByRole("button", { name: "Your profile" });
+    await fireEvent(picture, "pressIn", { nativeEvent: { timestamp: 1_000 } });
+    await fireEvent(picture, "press", { nativeEvent: { timestamp: 1_900 } });
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByTestId("profile-menu")).toBeTruthy();
+  });
+
+  it("a screen reader can open it without holding", async () => {
+    await render(<TabHeader page="index" />);
+    await fireEvent(screen.getByRole("button", { name: "Your profile" }), "accessibilityAction", { nativeEvent: { actionName: "menu" } });
+    expect(screen.getByTestId("profile-menu")).toBeTruthy();
+  });
+
+  it("goes to Settings and closes behind itself", async () => {
+    await hold();
+    await fireEvent.press(screen.getByRole("link", { name: "Settings" }));
+    expect(router.push).toHaveBeenLastCalledWith("/settings");
+    expect(screen.queryByTestId("profile-menu")).toBeNull();
+  });
+
+  it("signs out only after the confirmation", async () => {
+    await hold();
+    await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+    expect(mockSignOut).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Sign out of OneLedger" }));
+    await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));
+  });
+
+  it("changes the language in place and saves it to the account", async () => {
+    mockProfile.state = { profile, refresh: jest.fn().mockResolvedValue(undefined) };
+    await hold();
+    await fireEvent.press(screen.getByRole("button", { name: /^Language/ }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+    await waitFor(() => expect(mockSaveRegion).toHaveBeenCalledWith("u1", expect.objectContaining({ locale: "fr" }), expect.objectContaining({ locale: "en" })));
+    expect(await screen.findByRole("button", { name: /^Langue/ })).toBeTruthy();
+  });
+
+  it("opens the full language page while the profile is not loaded", async () => {
+    await hold();
+    await fireEvent.press(screen.getByRole("button", { name: /^Language/ }));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/regional-preferences", params: { open: "locale" } });
+    expect(screen.queryByTestId("profile-menu")).toBeNull();
   });
 });

@@ -102,14 +102,15 @@ describe("Native plan paywall", () => {
     expect(await screen.findByText("Free")).toBeTruthy();
   });
 
-  it("can be dismissed and opens the Terms and the privacy notice", async () => {
+  it("can be dismissed and opens the Terms and the privacy notice in the app", async () => {
     await render(<PlanAndBilling />);
     // The web price list has other prices and another way to pay, so it is never linked here.
     expect(screen.queryByRole("link", { name: "Billing details" })).toBeNull();
     await fireEvent.press(screen.getByRole("link", { name: "Privacy notice" }));
-    expect(mockOpen.mock.calls.at(-1)?.[0]).toMatch(/\/legal\/privacy$/);
+    expect(router.push).toHaveBeenLastCalledWith("/privacy-policy");
     await fireEvent.press(screen.getByRole("link", { name: "Terms of Use" }));
-    expect(mockOpen.mock.calls.at(-1)?.[0]).toMatch(/\/legal\/terms$/);
+    expect(router.push).toHaveBeenLastCalledWith("/terms-of-use");
+    expect(mockOpen).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: "Close plans" }));
     expect(router.back).toHaveBeenCalledTimes(1);
   });

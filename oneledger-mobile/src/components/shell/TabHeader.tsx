@@ -1,6 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,11 +18,13 @@ import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { kindLabel } from "@/features/spaces/spaces";
 import { getReviewQueueCount } from "@/features/transactions/queries";
 import { useQuery } from "@/hooks/useQuery";
+import { haptic } from "@/motion/haptics";
 import { SyncStatusChip } from "@/offline/SyncStatusChip";
 import { radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { HEADER_CONTROL, HeaderButton } from "./HeaderButton";
+import { ProfileMenu } from "./ProfileMenu";
 import { useMessages } from "@/i18n/messages";
 
 // The one bar at the top of every tab.
@@ -36,6 +38,8 @@ import { useMessages } from "@/i18n/messages";
 // and title) instead.
 
 export type TabPage = "index" | "pay" | "transactions" | "plan" | "inbox" | "more";
+/** How long your picture is held before its menu opens. */
+const HOLD_MS = 500;
 const REFRESH = { refreshIntervalMs: 60_000 };
 
 function searchTransactions() {
@@ -95,18 +99,37 @@ function InboxButton({ selected }: { selected: boolean }) {
   );
 }
 
-/** Home: your picture, the tracking invitation while it is needed, and sync news. */
+/** Home: your picture (tap for your profile, hold for a short menu), the tracking invitation while it is needed, and sync news. */
 function You() {
   const styles = useStyles();
   const t = useMessages().insights.shell;
   const { session } = useSession();
   const meta = session?.user.user_metadata;
   const name = [meta?.full_name, meta?.name].find((value): value is string => typeof value === "string") ?? t.you;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pressedAt = useRef<number | null>(null);
+  const openMenu = () => { haptic("medium"); setMenuOpen(true); };
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={t.profile} onPress={() => router.push("/profile")} style={styles.avatar}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.profile}
+        accessibilityHint={t.profileHoldHint}
+        accessibilityActions={[{ name: "menu", label: t.profileMenu }]}
+        onAccessibilityAction={({ nativeEvent }) => { if (nativeEvent.actionName === "menu") openMenu(); }}
+        onPressIn={({ nativeEvent }) => { pressedAt.current = nativeEvent.timestamp; }}
+        onPress={({ nativeEvent }) => {
+          // While the app is still starting, a hold can arrive late and look like a tap: the finger's own times tell them apart.
+          const held = pressedAt.current === null ? 0 : nativeEvent.timestamp - pressedAt.current;
+          if (held >= HOLD_MS) openMenu(); else router.push("/profile");
+        }}
+        onLongPress={openMenu}
+        delayLongPress={HOLD_MS}
+        style={({ pressed }) => [styles.avatar, pressed && styles.avatarPressed]}
+      >
         <AccountAvatar fallbackName={name} size={HEADER_CONTROL} />
       </Pressable>
+      <ProfileMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
       <TrackingRing />
       <View style={styles.shrink}><SyncStatusChip /></View>
     </>
@@ -185,6 +208,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   middle: { flex: 1, minWidth: 0, alignItems: "center" },
   shrink: { flexShrink: 1, minWidth: 0 },
   avatar: { width: HEADER_CONTROL, height: HEADER_CONTROL, borderRadius: HEADER_CONTROL / 2 },
+  avatarPressed: { opacity: 0.7 },
   spaceLink: { flexDirection: "row", alignItems: "center", gap: 2 },
   scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, padding: space[4], paddingBottom: space[8], gap: space[3] },

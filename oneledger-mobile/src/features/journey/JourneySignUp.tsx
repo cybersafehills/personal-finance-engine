@@ -12,7 +12,6 @@ import { useSignUp } from "@/features/auth/useSignUp";
 import { loadDraft, setDraftConsent, type Draft } from "@/features/growth/draft";
 import { trackIntroExit } from "@/features/growth/intro-funnel";
 import { connectPreaccountTelemetry } from "@/features/growth/preaccount-events";
-import { useTermsLink } from "@/features/legal/useTermsLink";
 import { isConfigured } from "@/lib/config";
 import { journey as c } from "@/theme/journey-art";
 
@@ -54,7 +53,6 @@ export function JourneySignUp() {
   const passwordField = useRef<TextInputInstance>(null);
   const confirmField = useRef<TextInputInstance>(null);
   const m = useMessages();
-  const terms = useTermsLink();
   return (
     <JourneyFrame
       step={place}
@@ -66,12 +64,11 @@ export function JourneySignUp() {
       // Above the button, where they show without scrolling on any phone and in either language.
       note={(
         <>
-          <Problem>{terms.failed ? m.common.pageNotOpened : null}</Problem>
           <View style={[styles.legal, { backgroundColor: panel }]}>
             <Pressable accessibilityRole="link" onPress={() => router.push("/privacy-policy")} hitSlop={linkSlop} style={styles.legalLink}>
               <Text variant="label" style={[styles.legalText, { color: link }]}>{m.signUp.privacyLink}</Text>
             </Pressable>
-            <Pressable accessibilityRole="link" onPress={() => void terms.open()} hitSlop={linkSlop} style={styles.legalLink}>
+            <Pressable accessibilityRole="link" onPress={() => router.push("/terms-of-use")} hitSlop={linkSlop} style={styles.legalLink}>
               <Text variant="label" style={[styles.legalText, { color: link }]}>{m.common.termsOfUse}</Text>
             </Pressable>
           </View>

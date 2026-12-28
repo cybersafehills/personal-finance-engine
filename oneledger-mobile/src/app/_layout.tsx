@@ -137,6 +137,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         {/* Legal text is readable in the app, signed in or not. */}
         <Stack.Screen name="privacy-policy" options={legalHeader} />
         <Stack.Screen name="privacy-choices" options={legalHeader} />
+        <Stack.Screen name="terms-of-use" options={legalHeader} />
         <Stack.Protected guard={signedIn && !mfaRequired && !setup.needed && !setup.loading}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>

@@ -4,7 +4,8 @@ import { WHERE_PLANS_ARE_SOLD } from "../../lib/billing/plan-page";
 import { COMPANY_NAME, CONTACT_EMAIL } from "../../shared/company";
 import { LegalPage, LegalSection, legalBody, legalLink, legalList } from "./LegalPage";
 
-// The Terms of Use, at /legal/terms (the link on the iPhone paywall and in Settings).
+// The Terms of Use, at /legal/terms. The app shows its own copy of this text: after an edit here, run
+// `node scripts/legal-content.js` in oneledger-mobile (a mobile test fails until you do).
 // It states what the product does today and nothing more. Provisions that need the owner or a
 // lawyer (liability, governing law, suspension, the company's registered address) are NOT
 // invented here: they are listed in docs/billing/owner-decisions.md and

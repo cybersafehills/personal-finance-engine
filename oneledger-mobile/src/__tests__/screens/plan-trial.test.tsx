@@ -1,5 +1,6 @@
-import { Dimensions } from "react-native";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { useEffect } from "react";
+import { BackHandler, Dimensions } from "react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import PlanAndBilling from "@/app/(app)/plan-billing";
 import { connectFakeStore } from "@/test/fake-store";
 import { resetRouterMock, router } from "@/test/router-mock";
@@ -54,6 +55,32 @@ describe("Free trial screens", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Back to plan choice" }));
     expect(screen.getByRole("button", { name: "Try Personal Plus for free" })).toBeTruthy();
     expect(store.purchase).not.toHaveBeenCalled();
+  });
+
+  it("leave Android's back button to the Terms while they are open over the timeline", async () => {
+    const pressed: (() => unknown)[] = [];
+    const listen = jest.spyOn(BackHandler, "addEventListener").mockImplementation((_, handler) => {
+      const press = () => handler({} as Parameters<typeof handler>[0]);
+      pressed.push(press);
+      return { remove: () => { pressed.splice(pressed.indexOf(press), 1); } };
+    });
+    let leave: (() => void) | void = undefined;
+    const focus = jest.spyOn(jest.requireActual("@/test/router-mock"), "useFocusEffect").mockImplementation((...args: unknown[]) => {
+      const effect = args[0] as () => void | (() => void);
+      useEffect(() => { leave = effect(); return () => { leave?.(); leave = undefined; }; }, [effect]);
+    });
+    try {
+      await renderPlus();
+      await openTimeline();
+      await fireEvent.press(screen.getByRole("link", { name: "Terms of Use" }));
+      expect(router.push).toHaveBeenLastCalledWith("/terms-of-use");
+      expect(pressed).toHaveLength(1);
+      await act(async () => { expect(pressed[0]()).toBe(true); });
+      expect(screen.getByRole("button", { name: "Try Personal Plus for free" })).toBeTruthy();
+      // Another page in front: this one no longer listens.
+      (leave as (() => void) | undefined)?.(); leave = undefined;
+      expect(pressed).toHaveLength(0);
+    } finally { listen.mockRestore(); focus.mockRestore(); }
   });
 
   it("allow a retry after a failed start and confirm only a successful one", async () => {

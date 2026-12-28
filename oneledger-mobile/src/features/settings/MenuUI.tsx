@@ -82,7 +82,7 @@ export function DeleteAccountRow({ onConfirm }: { onConfirm(): void }) {
 }
 
 /** The same confirmation works on native and in the web preview. */
-export function SignOutRow({ title: titleProp }: { title?: string | null } = {}) {
+export function SignOutRow({ title: titleProp, inGroup = false }: { title?: string | null; /** Already inside a MenuGroup: only the row. */ inGroup?: boolean } = {}) {
   const { signOut } = useSession();
   const t = useMessages().account.menu;
   const title = titleProp === undefined ? t.account : titleProp;
@@ -98,8 +98,9 @@ export function SignOutRow({ title: titleProp }: { title?: string | null } = {})
     catch { setError(t.signOutFailed); }
     finally { setBusy(false); }
   }
+  const row = <MenuRow icon="log-out" label={t.signOut} onPress={() => { setError(null); setVisible(true); }} />;
   return <>
-    <MenuGroup title={title ?? undefined}><MenuRow icon="log-out" label={t.signOut} onPress={() => { setError(null); setVisible(true); }} /></MenuGroup>
+    {inGroup ? row : <MenuGroup title={title ?? undefined}>{row}</MenuGroup>}
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { if (!busy) setVisible(false); }}>
       <View style={styles.scrim}>
         <View accessibilityViewIsModal style={styles.dialog}>

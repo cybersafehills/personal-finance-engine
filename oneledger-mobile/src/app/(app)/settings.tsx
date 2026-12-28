@@ -1,7 +1,5 @@
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
-import * as Linking from "expo-linking";
 import { router } from "expo-router";
-import { useState } from "react";
 import Constants from "expo-constants";
 import { Text } from "@/components/ds";
 import { useLock } from "@/features/lock/LockProvider";
@@ -13,14 +11,13 @@ import { useHasPaidPlan } from "@/features/plan/use-paid-plan";
 import { plansVisible } from "@/features/plan/visibility";
 import { THIS_PHONE, visibleSettingsGroups, type SettingsRow } from "@/features/settings/groups";
 import { TrackingStatus } from "@/features/tracking/TrackingConsole";
-import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
 import { PlanPreviewCard } from "@/features/settings/PlanPreviewCard";
 import { ExperienceDiscoveryCard } from "@/features/app-experience/ExperienceDiscoveryCard";
 import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
 import { useMobileExperienceCopy } from "@/features/app-experience/MinimalTheme";
 import { COMPANY_LINE } from "../../../../web/shared/company";
-import { messagesFor, useMessages } from "@/i18n/messages";
+import { useMessages } from "@/i18n/messages";
 import { LOCALE_NAMES } from "@/i18n/locales";
 import { useLocale } from "@/i18n/store";
 
@@ -45,17 +42,11 @@ export default function Settings() {
   const hasPaidPlan = useHasPaidPlan(!canBuyPlans);
   const { enabled, available, loading } = useLock();
   const experience = useAppExperience();
-  const [message, setMessage] = useState<string | null>(null);
   const t = useMessages().account;
-  async function open(row: Pick<SettingsRow, "route" | "webPath">) {
-    setMessage(null);
+  function open(row: Pick<SettingsRow, "route">) {
     // The language lives in Regional preferences, which opens on its list of languages.
     if (row.route === "/regional-preferences") router.push({ pathname: row.route, params: { open: "locale" } });
-    else if (row.route) router.push(row.route);
-    else if (row.webPath) {
-      try { await Linking.openURL(`${config.apiBaseUrl}${row.webPath}`); }
-      catch { setMessage(t.menu.openBrowserFailed); }
-    }
+    else router.push(row.route);
   }
   const locale = useLocale();
   const systemGuides = quickActionGuides();
@@ -70,15 +61,14 @@ export default function Settings() {
       <GuideAnchor id="setting-profile"><ProfileSummary subtitle="email" onPress={() => router.push("/profile")} /></GuideAnchor>
       {canBuyPlans ? <PlanPreviewCard /> : null}
       <ExperienceDiscoveryCard surface="settings" />
-      {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
       {visibleSettingsGroups({ hasPaidPlan }).map((group) => (
         <MenuGroup key={group.key} title={group.title}>
           {group.key === THIS_PHONE ? <TrackingRow /> : null}
           {group.rows.map((row) => (
-            <GuideAnchor key={row.key} id={row.route ? `setting-${row.route.slice(1)}` : `setting-${messagesFor("en").account.settings.rows[row.key].label.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><MenuRow role="link" icon={row.icon} label={row.label} hint={row.showDescription ? row.description : undefined}
+            <GuideAnchor key={row.key} id={`setting-${row.route.slice(1)}`}><MenuRow role="link" icon={row.icon} label={row.label} hint={row.showDescription ? row.description : undefined}
               valueBelow
               value={row.route === "/appearance" ? `${theme}${opens}` : row.route === "/regional-preferences" ? LOCALE_NAMES[locale] : row.route === "/security" ? appLock : undefined}
-              external={!!row.webPath} onPress={() => void open(row)} /></GuideAnchor>
+              onPress={() => open(row)} /></GuideAnchor>
           ))}
         </MenuGroup>
       ))}

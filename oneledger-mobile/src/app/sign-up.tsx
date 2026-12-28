@@ -7,7 +7,6 @@ import { passwordRequirementHint } from "@/features/auth/registration";
 import { useSignUp } from "@/features/auth/useSignUp";
 import { journeyFlow } from "@/features/journey/enabled";
 import { JourneySignUp } from "@/features/journey/JourneySignUp";
-import { useTermsLink } from "@/features/legal/useTermsLink";
 import { useMessages } from "@/i18n";
 import { isConfigured } from "@/lib/config";
 
@@ -23,7 +22,6 @@ function PlainSignUp() {
   const confirmField = useRef<TextInputInstance>(null);
   const m = useMessages();
   const t = m.plainSignUp;
-  const terms = useTermsLink();
 
   return (
     <AuthScene
@@ -89,8 +87,7 @@ function PlainSignUp() {
       <AuthButton label={t.submit} loading={busy} disabled={!ready} onPress={submit} />
       <AuthLink lead={t.haveAccount} label={m.signIn.submit} onPress={() => router.dismissTo("/sign-in")} />
       <AuthLink label={m.common.privacyPolicy} onPress={() => router.push("/privacy-policy")} />
-      <AuthLink label={m.common.termsOfUse} onPress={() => void terms.open()} />
-      {terms.failed ? <AuthNotice title={m.common.termsOfUse} message={m.common.pageNotOpened} /> : null}
+      <AuthLink label={m.common.termsOfUse} onPress={() => router.push("/terms-of-use")} />
     </AuthScene>
   );
 }
