@@ -7,7 +7,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, FadeIn, FadeInLeft, FadeInRight, FadeOut, ReduceMotion, withTiming, type EntryAnimationsValues, type LayoutAnimation } from "react-native-reanimated";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 
@@ -30,6 +30,7 @@ import { planFitsSpace } from "@/features/plan/plan-space";
 import { TIER_BY_COMMERCIAL_PLAN } from "../../../../web/shared/billing/tiers";
 import { PLAN_ROOM } from "@/features/plan/rooms";
 import { familyOf, PERSONAL_PLANS } from "@/features/plan/family";
+import { useHardwareBack } from "@/features/journey/useHardwareBack";
 import { TrialStarted, TrialTimeline } from "@/features/plan/TrialScreens";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
@@ -138,11 +139,6 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const onTimeline = step.name === "timeline";
-  useEffect(() => {
-    if (!onTimeline) return;
-    const back = BackHandler.addEventListener("hardwareBackPress", () => { setStep({ name: "choose" }); return true; });
-    return () => back.remove();
-  }, [onTimeline]);
   /** One path for a trial and for a paid plan; Apple's sheet shows which one it is. */
   async function buy() {
     setStarting(true);
@@ -207,11 +203,8 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
     } else router.back();
     trackGrowth("paywall_dismissed", { context, ...(presentation ? {experiment: "paywall_intro" as const, variant: presentation.variant, configuration: `cfg_${presentation.id.replaceAll("-", "")}`} : {}) }, `dismiss-${Date.now()}`);
   }, [growth, selected, interval, context, activationRoute, presentation, w, setup]);
-  useEffect(() => {
-    if (context !== "onboarding" || onTimeline) return;
-    const back = BackHandler.addEventListener("hardwareBackPress", () => { if (setup) setup.onBack(); else void closePlans(); return true; });
-    return () => back.remove();
-  }, [context, onTimeline, closePlans, setup]);
+  // Android's back button, only while this page is in front: over it, the Terms close themselves.
+  useHardwareBack(onTimeline ? () => setStep({ name: "choose" }) : context === "onboarding" ? () => { if (setup) setup.onBack(); else void closePlans(); } : undefined);
   const plan = PLANS.find(p => p.id === selected)!;
   const heldNote = heldElsewhere ? <View testID="held-elsewhere" style={styles.held}>
     <Text variant="caption" color="attention">{w.heldElsewhere(PLANS.find(p => p.id === heldElsewhere.plan)!.name, intervalLabel(heldElsewhere.interval), heldBy?.name ?? null)}</Text>
