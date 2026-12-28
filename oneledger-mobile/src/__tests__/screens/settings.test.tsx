@@ -71,13 +71,6 @@ describe("Settings screen", () => {
     expect(screen.getByText("Français")).toBeTruthy();
   });
 
-  it("explains a failed browser launch", async () => {
-    (Linking.openURL as jest.Mock).mockRejectedValueOnce(new Error("no browser"));
-    await render(<Settings />);
-    await fireEvent.press(await screen.findByRole("link", { name: "Terms of Use" }));
-    expect(await screen.findByText("Couldn't open your browser. Please try again.")).toBeTruthy();
-  });
-
   it("shows compact mobile settings groups", async () => {
     await render(<Settings />);
     for (const g of visibleSettingsGroups()) expect(screen.getByText(g.title)).toBeTruthy();
@@ -116,12 +109,12 @@ describe("Settings screen", () => {
   });
 
   it("gives every row somewhere to go", () => {
-    for (const g of SETTINGS_GROUPS) for (const r of g.rows) expect(Boolean(r.route) !== Boolean(r.webPath)).toBe(true);
+    for (const g of SETTINGS_GROUPS) for (const r of g.rows) expect(r.route).toMatch(/^\//);
   });
 
   it("opens its native pages in the app", async () => {
     await render(<Settings />);
-    for (const [name, path] of [["Balances & data", "/privacy"], ["Sign-in & security", "/sign-in-security"], ["Plan & billing", "/plan-billing"], ["Privacy Policy", "/privacy-policy"], ["Report schedule", "/report-settings"]] as const) {
+    for (const [name, path] of [["Balances & data", "/privacy"], ["Sign-in & security", "/sign-in-security"], ["Plan & billing", "/plan-billing"], ["Privacy Policy", "/privacy-policy"], ["Terms of Use", "/terms-of-use"], ["Report schedule", "/report-settings"]] as const) {
       await fireEvent.press(screen.getByRole("link", { name }));
       expect(router.push).toHaveBeenLastCalledWith(path);
     }

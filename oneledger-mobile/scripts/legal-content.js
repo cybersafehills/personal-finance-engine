@@ -1,5 +1,5 @@
-// Builds the in-app Privacy Policy and Privacy choices text from the website's
-// own pages, so the two can't drift. After editing either web page run:
+// Builds the in-app Privacy Policy, Privacy choices and Terms of Use from the website's
+// own pages, so the two can't drift. After editing any of those web pages run:
 //   node scripts/legal-content.js
 // src/__tests__/legal/content.test.ts fails until you do.
 /* global __dirname */
@@ -31,7 +31,7 @@ function jsxText(raw) {
 }
 
 /** The sections of one <LegalPage>: a leading untitled one, then each <LegalSection>. */
-function parse(source, companyLine) {
+function parse(source, values) {
   const body = source.slice(source.indexOf("<LegalPage"), source.lastIndexOf("</LegalPage>"));
   const tokens = body.slice(body.indexOf(">\n") + 1).split(/(<[^>]+>|\{[^{}]*\})/);
   const sections = [{ title: null, blocks: [] }];
@@ -54,7 +54,7 @@ function parse(source, companyLine) {
       else if (token === "<PrivacyEmail />") text = PRIVACY_EMAIL;
     } else if (token.startsWith("{")) {
       if (token === '{" "}') text = " ";
-      else if (token === "{COMPANY_LINE}") text = companyLine;
+      else if (token in values) text = values[token];
       else if (token !== "{legalList}" && token !== "{legalBody}") throw new Error(`Unknown expression ${token}`);
     } else text = jsxText(token);
     if (!text) continue;
@@ -69,20 +69,34 @@ function parse(source, companyLine) {
 function build() {
   const read = (file) => fs.readFileSync(path.join(WEB, file), "utf8");
   const name = read("shared/company.ts").match(/COMPANY_NAME = "([^"]+)"/)[1];
-  const companyLine = `OneLedger is a product of ${name}.`;
+  const contactEmail = read("shared/company.ts").match(/CONTACT_EMAIL = "([^"]+)"/)[1];
+  // What the pages' own {EXPRESSIONS} stand for. An unknown one stops the script.
+  const values = {
+    "{COMPANY_LINE}": `OneLedger is a product of ${name}.`,
+    "{COMPANY_NAME}": name,
+    "{CONTACT_EMAIL}": contactEmail,
+    "{WHERE_PLANS_ARE_SOLD}": read("lib/billing/plan-page.ts").match(/WHERE_PLANS_ARE_SOLD =\s*"([^"]+)"/)[1],
+  };
   const policy = read("components/legal/PrivacyPolicy.tsx");
   const choices = read("app/legal/privacy-choices/page.tsx");
+  const terms = read("components/legal/TermsOfUse.tsx");
   return {
     PRIVACY_EMAIL,
+    CONTACT_EMAIL: contactEmail,
     PRIVACY_POLICY: {
       title: "OneLedger Privacy Policy",
       updated: policy.match(/PRIVACY_LAST_UPDATED = "([^"]+)"/)[1],
-      sections: parse(policy, companyLine),
+      sections: parse(policy, values),
     },
     PRIVACY_CHOICES: {
       title: "Privacy choices and account deletion",
       updated: choices.match(/updated="([^"]+)"/)[1],
-      sections: parse(choices, companyLine),
+      sections: parse(choices, values),
+    },
+    TERMS_OF_USE: {
+      title: "OneLedger Terms of Use",
+      updated: terms.match(/TERMS_LAST_UPDATED = "([^"]+)"/)[1],
+      sections: parse(terms, values),
     },
   };
 }
@@ -99,8 +113,10 @@ export type LegalBlock = { kind: "paragraph"; text: string } | { kind: "bullet";
 export type LegalDocument = { title: string; updated: string; sections: { title: string | null; blocks: LegalBlock[] }[] };
 
 export const PRIVACY_EMAIL = ${json(c.PRIVACY_EMAIL)};
+export const CONTACT_EMAIL = ${json(c.CONTACT_EMAIL)};
 export const PRIVACY_POLICY = ${json(c.PRIVACY_POLICY)} as LegalDocument;
 export const PRIVACY_CHOICES = ${json(c.PRIVACY_CHOICES)} as LegalDocument;
+export const TERMS_OF_USE = ${json(c.TERMS_OF_USE)} as LegalDocument;
 `,
   );
   console.log("Wrote", path.relative(process.cwd(), OUT));

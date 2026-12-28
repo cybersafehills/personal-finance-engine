@@ -7,7 +7,7 @@ import { useMessages } from "@/i18n/messages";
 
 /** A legal page read inside the app, with a way to write to us. `children` sits right under the title. */
 // The document itself stays in English; only the page's own words are translated.
-export function LegalScreen({ document, children }: { document: LegalDocument; children?: ReactNode }) {
+export function LegalScreen({ document, email = PRIVACY_EMAIL, children }: { document: LegalDocument; email?: string; children?: ReactNode }) {
   const t = useMessages().account.legal;
   return (
     <Screen contentStyle={{ gap: 24 }}>
@@ -35,8 +35,8 @@ export function LegalScreen({ document, children }: { document: LegalDocument; c
         </View>
       ))}
       <View style={{ gap: 8 }}>
-        <Button label={t.email(PRIVACY_EMAIL)} variant="secondary" fullWidth
-          onPress={() => void Linking.openURL(`mailto:${PRIVACY_EMAIL}`).catch(() => undefined)} />
+        <Button label={t.email(email)} variant="secondary" fullWidth
+          onPress={() => void Linking.openURL(`mailto:${email}`).catch(() => undefined)} />
       </View>
     </Screen>
   );

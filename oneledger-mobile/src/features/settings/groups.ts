@@ -6,8 +6,8 @@ import { getMessages, type Messages } from "@/i18n/messages";
 
 // How the app behaves, for this person and on this phone. The things you open
 // and use (accounts, Spaces, documents, connections, help) are on More
-// (features/more/groups.ts). Nothing is listed in both. Pages with no native
-// screen open on the web.
+// (features/more/groups.ts). Nothing is listed in both, and every row
+// opens a screen in the app.
 
 export type SettingsRow = {
   /** Its words in the catalog (account.settings.rows). */
@@ -17,9 +17,7 @@ export type SettingsRow = {
   description: string;
   showDescription?: boolean;
   /** A screen in this app. */
-  route?: "/appearance" | "/growth-preferences" | "/notifications" | "/pay-button" | "/phone-numbers" | "/plan-billing" | "/privacy" | "/privacy-policy" | "/regional-preferences" | "/report-settings" | "/security" | "/sign-in-security" | "/sync";
-  /** A page on the web, opened in the browser (the user may need to sign in). */
-  webPath?: string;
+  route: "/appearance" | "/growth-preferences" | "/notifications" | "/pay-button" | "/phone-numbers" | "/plan-billing" | "/privacy" | "/privacy-policy" | "/regional-preferences" | "/report-settings" | "/security" | "/sign-in-security" | "/sync" | "/terms-of-use";
   /** Shown only while plans can be bought, or to someone who has one to manage or restore. */
   needsBilling?: boolean;
   growthOnly?: boolean;
@@ -73,7 +71,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   ]),
   group("legal", [
     row("privacyPolicy", "file-text", { showDescription: true, route: "/privacy-policy" }),
-    row("terms", "file-text", { webPath: "/legal/terms" }),
+    row("terms", "file-text", { route: "/terms-of-use" }),
   ]),
 ];
 

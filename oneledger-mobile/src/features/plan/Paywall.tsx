@@ -227,11 +227,9 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
     // Moving to a plan that isn't sold weekly moves the choice to monthly.
     setInterval(current => intervalFor(id, current));
   }
-  async function legal(path: "privacy" | "terms") {
-    setLinkError(null);
-    try { await Linking.openURL(`${config.apiBaseUrl}/legal/${path}`); }
-    catch { setLinkError(w.openFailed); }
-  }
+  // Read inside the app; coming back finds the same plan and price still chosen.
+  const openPrivacy = () => router.push("/privacy-policy");
+  const openTerms = () => router.push("/terms-of-use");
   // The page slides between plans of the same family, like the pictures above it.
   const family = familyOf(selected);
   const slide = useDrag({
@@ -281,8 +279,8 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   const links = <View style={styles.links}>
     <Pressable accessibilityRole="button" accessibilityLabel={words.billingTitle} onPress={() => setSheet("billing")} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{w.billingShort}</Text></Pressable>
     {restoreAvailable() ? <Pressable accessibilityRole="button" accessibilityLabel={w.restore} onPress={() => void restore()} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{w.restore}</Text></Pressable> : null}
-    <Pressable accessibilityRole="link" accessibilityLabel={words.common.privacyNotice} onPress={() => void legal("privacy")} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{words.common.privacy}</Text></Pressable>
-    <Pressable accessibilityRole="link" accessibilityLabel={words.common.termsOfUse} onPress={() => void legal("terms")} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{words.common.terms}</Text></Pressable>
+    <Pressable accessibilityRole="link" accessibilityLabel={words.common.privacyNotice} onPress={openPrivacy} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{words.common.privacy}</Text></Pressable>
+    <Pressable accessibilityRole="link" accessibilityLabel={words.common.termsOfUse} onPress={openTerms} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{words.common.terms}</Text></Pressable>
   </View>;
   const cta = offerTrial ? w.tryFree(plan.name) : w.continueWith(plan.name);
   const disclosure = offer ? subscriptionDisclosure({ plan: selected, interval }, offer) : null;
@@ -314,7 +312,7 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
           : <Pressable accessibilityRole="button" accessibilityLabel={w.close} onPress={() => void closePlans()} style={[styles.close, pill]}><Feather name="x" size={22} color={colors.textPrimary}/></Pressable>}
         {step.name === "choose" ? <Pressable accessibilityRole="button" accessibilityLabel={w.viewCurrent} onPress={() => setSheet("current")} style={[styles.current, pill]}><Text variant="label">{w.yourPlan}</Text></Pressable> : null}
       </View>
-      {step.name === "timeline" && offer ? <TrialTimeline selection={{ plan: selected, interval }} offer={offer} now={step.now} tileSize={tileSize} busy={starting} error={startError} onStart={() => void buy()} onTerms={() => void legal("terms")} onPrivacy={() => void legal("privacy")}/>
+      {step.name === "timeline" && offer ? <TrialTimeline selection={{ plan: selected, interval }} offer={offer} now={step.now} tileSize={tileSize} busy={starting} error={startError} onStart={() => void buy()} onTerms={openTerms} onPrivacy={openPrivacy}/>
         : step.name === "started" ? <TrialStarted selection={{ plan: selected, interval }} price={offer?.price ?? null} endsAt={step.endsAt} tileSize={tileSize} onDone={() => { if (setup) void closePlans(); else router.navigate("/"); }}/>
         : <>
       <View style={styles.scroll}>

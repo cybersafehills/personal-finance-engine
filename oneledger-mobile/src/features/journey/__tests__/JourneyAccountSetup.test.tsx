@@ -143,7 +143,8 @@ it.each([["en", en], ["fr", fr]] as const)("opens the Terms of Use from the jour
   setLocale(locale);
   await render(<SignUp />);
   await fireEvent.press(screen.getByText(messages.common.termsOfUse));
-  expect(openURL).toHaveBeenCalledWith(expect.stringMatching(/\/legal\/terms$/));
+  expect(mockPush).toHaveBeenLastCalledWith("/terms-of-use");
+  expect(openURL).not.toHaveBeenCalled();
   openURL.mockRestore();
 });
 
