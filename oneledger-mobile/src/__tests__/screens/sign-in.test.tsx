@@ -75,8 +75,35 @@ describe("Sign-in screen", () => {
     mockSignIn.mockResolvedValue({ ok: true });
     await render(<SignIn />);
     await fill("me@example.com", "hunter2");
-    await fireEvent(screen.getByLabelText("Password"), "submitEditing");
+    await fireEvent(screen.getByLabelText("Password"), "submitEditing", { nativeEvent: { text: "hunter2" } });
     await waitFor(() => expect(mockSignIn).toHaveBeenCalledTimes(1));
+  });
+
+  it("signs in with what the box holds when Return arrives before the app has caught up", async () => {
+    mockSignIn.mockResolvedValue({ ok: true });
+    await render(<SignIn />);
+    // On a slow phone: the first letters reached the app, the rest are only in the box.
+    await fill("me@example.com", "hun");
+    await fireEvent(screen.getByLabelText("Password"), "submitEditing", { nativeEvent: { text: "hunter2" } });
+    await waitFor(() => expect(mockSignIn).toHaveBeenCalledWith("me@example.com", "hunter2"));
+    expect(screen.queryByText("Enter your email and password.")).toBeNull();
+  });
+
+  it("still asks for the password when Return is pressed on an empty box", async () => {
+    await render(<SignIn />);
+    await fill("me@example.com", "");
+    await fireEvent(screen.getByLabelText("Password"), "submitEditing", { nativeEvent: { text: "" } });
+    expect(await screen.findByText("Enter your email and password.")).toBeTruthy();
+    expect(mockSignIn).not.toHaveBeenCalled();
+  });
+
+  it("uses what the password box really holds once typing ends", async () => {
+    mockSignIn.mockResolvedValue({ ok: true });
+    await render(<SignIn />);
+    await fill("me@example.com", "hun");
+    await fireEvent(screen.getByLabelText("Password"), "endEditing", { nativeEvent: { text: "hunter2" } });
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(mockSignIn).toHaveBeenCalledWith("me@example.com", "hunter2"));
   });
 
   it("ignores a second press while signing in", async () => {
@@ -89,7 +116,7 @@ describe("Sign-in screen", () => {
     void fireEvent.press(button);
     await waitFor(() => expect(mockSignIn).toHaveBeenCalledTimes(1));
     void fireEvent.press(button);
-    void fireEvent(screen.getByLabelText("Password"), "submitEditing");
+    void fireEvent(screen.getByLabelText("Password"), "submitEditing", { nativeEvent: { text: "hunter2" } });
     expect(mockSignIn).toHaveBeenCalledTimes(1);
     finish({ ok: true });
     await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));

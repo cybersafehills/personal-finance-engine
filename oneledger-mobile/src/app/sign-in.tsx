@@ -23,16 +23,20 @@ export default function SignIn() {
   const [problem, setProblem] = useState<SignInProblem | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit() {
+  /**
+   * `typed`: what the password box really holds. Return on the keyboard hands it over, because
+   * on a slow phone the state can still be behind it and would say the box is empty.
+   */
+  async function submit(typed = password) {
     if (busy) return;
-    if (!email.trim() || !password) {
+    if (!email.trim() || !typed) {
       setProblem({ kind: "inline", message: getMessages().signIn.missing });
       return;
     }
     setBusy(true);
     setProblem(null);
     try {
-      const result = await signIn(email.trim(), password);
+      const result = await signIn(email.trim(), typed);
       if (!result.ok) return setProblem(signInProblem(result));
       setPassword("");
       releaseAfterSignIn();
@@ -75,13 +79,14 @@ export default function SignIn() {
         label={m.common.password}
         value={password}
         onChangeText={setPassword}
+        onEndEditing={(e) => setPassword(e.nativeEvent.text)}
         placeholder={t.passwordPlaceholder}
         secret
         autoCapitalize="none"
         autoComplete="current-password"
         textContentType="password"
         returnKeyType="go"
-        onSubmitEditing={submit}
+        onSubmitEditing={(e) => void submit(e.nativeEvent.text)}
         error={problem?.kind === "inline" ? problem.message : undefined}
       />
 
@@ -94,7 +99,7 @@ export default function SignIn() {
 
       <AuthLink label={t.forgot} align="end" onPress={() => router.push({ pathname: "/reset-password", params: { email: email.trim() } })} />
 
-      <AuthButton label={notice?.kind === "unreachable" ? t.tryAgain : t.submit} loading={busy} onPress={submit} />
+      <AuthButton label={notice?.kind === "unreachable" ? t.tryAgain : t.submit} loading={busy} onPress={() => void submit()} />
       <AuthLink lead={t.newHere} label={t.create} onPress={() => router.push(config.growthOnboarding ? "/get-started" : "/sign-up")} />
     </AuthScene>
   );
