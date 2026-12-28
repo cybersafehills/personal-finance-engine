@@ -10,7 +10,7 @@
 | Subscriptions | 2.1(b), 3.1.1, 3.1.2 | No review pictures. Price, period, renewal, restore and terms are shown | Certain today | Subscriptions not approved | Six pictures | No |
 | Privacy label | 5.1.1, 5.1.2 | Purchase History now lists Analytics | Low | Rejected, or a wrong public label | None: published 27 December | No |
 | Outside AI | 5.1.2(i) | Names Anthropic and asks first | Low | Rejected | N-08 | No |
-| Account deletion | 5.1.1(v) | In the app; 30-day wait explained; never done for real | Low to moderate | Rejected | MT-23 | If it fails |
+| Account deletion | 5.1.1(v) | In the app; 30-day wait explained; schedule and cancel passed on Build 6, 28 December; never carried through to the end | Low to moderate | Rejected | MT-23 | If it fails |
 | Money app | 3.2.1(viii) | OneLedger holds and moves no money. The notes explain it | Moderate | Apple asks for a licence or a company account | Legal answer ready before submitting | No |
 | Seller type | 5.1.1(ix) | Seller is a person; the rule expects a company for sensitive fields | Moderate | Asked to move to a company account | Owner and lawyer | No |
 | Store pictures | 2.3.3 | The first picture is a drawn poster | Low to moderate | Asked to replace it | Have an app picture ready | No |

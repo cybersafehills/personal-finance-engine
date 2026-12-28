@@ -40,7 +40,7 @@ Build 5 loses the AI Insights choice, which fails a P1 test. Build 5's pages als
 | Types, lint, Expo check (20 of 20) | 3 | 3 | 0 | 0 | 0 | This Mac; 17 lint warnings |
 | Package audit, high level | 1 | 1 | 0 | 0 | 0 | 22 moderate |
 | Release app bundle and simulator compile | 2 | 2 | 0 | 0 | 0 | This Mac |
-| iPhone tests | 11 | 9 | 2 | 0 | 53 | 51 of the 53 accepted by the owner, 28 December. [Report 6](6-test-and-submission-plan.md) |
+| iPhone tests | 12 | 10 | 2 | 0 | 52 | 51 of the 52 accepted by the owner, 28 December. [Report 6](6-test-and-submission-plan.md) |
 
 ## Seen in the simulator, 27 December
 
