@@ -40,7 +40,7 @@ Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live 
 | Plans | Four: Free, Personal, Personal Plus, Business. Six subscriptions |
 | Score | 73.6% on 28 December; 63.7% on 27 December; 60.4% before. Target 95% |
 | Evidence, 99 checks, records merged | 15 fully proven, 74 partly, 10 not run |
-| Open findings | P0 0, P1 0, P2 15, P3 17 |
+| Open findings | P0 0, P1 0, P2 13, P3 17 |
 | Gates | 8 pass, none fails, 5 not proven (28 December) |
 | Apple risk today | HIGH until the six subscriptions go in with the version |
 | Launch switch | Off, read live. It holds website accounts only |
