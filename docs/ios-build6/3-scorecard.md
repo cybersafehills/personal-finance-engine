@@ -1,16 +1,16 @@
 # 3. Scorecard
 
-**72.2% on 28 December, once the six subscription pictures were uploaded; 71.7% earlier that day. It was 63.7% on 27 December, 60.4% before that, and the target is 95%.** The same 12 categories, weights and 99 checks. 100 is proven where it runs, 75 has only a small gap or is proven by tests, 50 is partly proven, 25 is a large gap, 0 is not run or missing.
+**72.4% on 28 December, once both budget fixes passed on Build 7; 72.2% with the subscription pictures, 71.7% earlier that day. It was 63.7% on 27 December, 60.4% before that, and the target is 95%.** The same 12 categories, weights and 99 checks. 100 is proven where it runs, 75 has only a small gap or is proven by tests, 50 is partly proven, 25 is a large gap, 0 is not run or missing.
 
 - **A:** before Build 4. **B:** after Build 4.
 - **C:** the last recorded score, 25 December, just before Build 5 was made. No later score exists.
 - **D:** today, before these records. **E:** once these records are merged (pull request 561). Until then D is the true score. No app code differs between them.
-- **F:** 28 December, after the iPhone tests of Build 6. A check the owner accepted on his own word counts as 50. If those six were counted as not run, the score would be 68.7%; as almost proven, 73.9%. The subscription pages were read again on 28 December; the rest of App Store Connect was last read on 27 December.
+- **F:** 28 December, after the iPhone tests of Build 6 and the three checks of Build 7. A check the owner accepted on his own word counts as 50. If those six were counted as not run, the score would be 68.7%; as almost proven, 73.9%. The subscription pages were read again on 28 December; the rest of App Store Connect was last read on 27 December.
 
 | Category | Weight | A | B | C | D | E | E, weighted | F |
 |---|---|---|---|---|---|---|---|---|
 | Security, authentication and isolation | 12 | 61.1% | 66.7% | 66.7% | 66.7% | 66.7% | 8.00 | 72.2% |
-| Core functionality | 12 | 56.2% | 68.8% | 68.8% | 68.8% | 68.8% | 8.25 | 72.9% |
+| Core functionality | 12 | 56.2% | 68.8% | 68.8% | 68.8% | 68.8% | 8.25 | 75.0% |
 | Financial accuracy | 10 | 62.5% | 67.5% | 67.5% | 65.0% | 65.0% | 6.50 | 70.0% |
 | Privacy | 10 | 55.6% | 61.1% | 58.3% | 61.1% | 61.1% | 6.11 | 80.6% |
 | Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 58.3% | 58.3% | 5.83 | 66.7% |
@@ -21,7 +21,7 @@
 | UI, UX and accessibility | 6 | 45.8% | 58.3% | 58.3% | 58.3% | 58.3% | 3.50 | 58.3% |
 | App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 71.4% | 71.4% | 3.57 | 78.6% |
 | Testing, CI and release management | 3 | 50.0% | 100.0% | 90.0% | 60.0% | 90.0% | 2.70 | 95.0% |
-| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **72.2%** |
+| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **72.4%** |
 
 | Evidence, 99 checks | Fully proven (100) | Partly proven (25 to 75) | Not run or missing (0) |
 |---|---|---|---|
@@ -55,12 +55,12 @@ The three checks still at zero: launch time and memory on an iPhone, crash alert
 
 ## Gates
 
-28 December: 6 pass, 2 fail, 5 are not proven. **One failure is enough to stop submission, whatever the score.**
+28 December: 7 pass, 1 fails, 5 are not proven. **One failure is enough to stop submission, whatever the score.**
 
 | Gate | State | Reason |
 |---|---|---|
 | No P0 | PASS | None found |
-| No P1 | FAIL | Four open: final build, tests on the final app, B6-10 and B6-11 (both fixed, to check on Build 7) |
+| No P1 | FAIL | One open: the final build is not attached to the App Store version |
 | No critical security failure | PASS | None found in tests or code |
 | Money is right | NOT PROVEN | Tests pass; no iPhone result. B6-02 is known and does not fail this gate: see below |
 | Apple's rules met | NOT PROVEN | Subscription pictures added 28 December. Seller and encryption are the owner's to settle |
@@ -70,8 +70,8 @@ The three checks still at zero: launch time and memory on an iPhone, crash alert
 | Live services match | PASS | Read live |
 | Build settings valid | PASS | Build 6 signed, inspected and accepted by Apple |
 | Privacy answers match | PASS | Published 27 December |
-| No critical iPhone failure | NOT PROVEN | N-08 passed. The two budget faults must be checked on Build 7 |
-| Proof on the final app | FAIL | Build 7 will be the final app, and is not made |
+| No critical iPhone failure | PASS | N-08 passed; both budget faults passed on Build 7. The rest is on the owner's word |
+| Proof on the final app | NOT PROVEN | Build 7 is made and inspected and its three checks passed. The other rows were not run again on it |
 
 **B6-02 and the money gate.** A bank can send two messages for one payment. The server joins them on purpose, otherwise such a payment would count twice. The price is a rare case: two equal payments within 15 minutes, each missing a different message, are kept as one. No such case has been seen, and bank messages are not yet proven at all (B5-03). It is therefore a P2 that must be fixed before the app promises bank tracking, and before public release. If a real payment is lost this way, it becomes a P1.
 
@@ -104,7 +104,7 @@ The three checks still at zero: launch time and memory on an iPhone, crash alert
 | Security, authentication and isolation | iPhone security tests (MT-02, 03, 18, 21) | 0 | 0 | 0 | 0 | 0 | 50 | MT-21 passed on Build 6; Owner accepted, 28 Dec for the rest |
 | Core functionality | Add, categorise and search entries | 75 | 75 | 75 | 75 | 75 | 75 | Tests; bank account and balance saved in the simulator |
 | Core functionality | Remove a wrong entry | 75 | 75 | 75 | 75 | 75 | 75 | Tests (earlier evidence, kept) |
-| Core functionality | Budgets and goals | 75 | 75 | 75 | 75 | 75 | 50 | Goals right; two budget faults seen on Build 6 (B6-10, B6-11), fixed on main, not in a build |
+| Core functionality | Budgets and goals | 75 | 75 | 75 | 75 | 75 | 75 | Goals right; two budget faults seen on Build 6 (B6-10, B6-11), fixed and passed on Build 7 |
 | Core functionality | Sign-up questions | 50 | 75 | 75 | 75 | 75 | 75 | Country and currency removed; seen in the simulator (earlier evidence, kept) |
 | Core functionality | Statement import without phone pairing | 75 | 75 | 75 | 75 | 75 | 75 | Tests (earlier evidence, kept) |
 | Core functionality | Automatic Tracking | 50 | 50 | 50 | 50 | 50 | 75 | 8 MoMo messages became 8 records on Build 6; still no real Airtel or bank message |
@@ -113,7 +113,7 @@ The three checks still at zero: launch time and memory on an iPhone, crash alert
 | Core functionality | Offline start and edits | 50 | 75 | 75 | 75 | 75 | 75 | Simulator: opens with no server and shows saved entries, but slowly (B6-03) |
 | Core functionality | Household and business Spaces | 75 | 75 | 75 | 75 | 75 | 75 | Tests (earlier evidence, kept) |
 | Core functionality | Website version the app needs is live | 50 | 100 | 100 | 100 | 100 | 100 | 929f825d; nothing after it needs deploying |
-| Core functionality | iPhone core tests | 0 | 0 | 0 | 0 | 0 | 50 | Owner accepted, 28 Dec; MT-07 and MT-08 failed |
+| Core functionality | iPhone core tests | 0 | 0 | 0 | 0 | 0 | 50 | Owner accepted, 28 Dec; MT-07 and MT-08 passed on Build 7 |
 | Financial accuracy | Amounts typed with dots, commas or spaces | 75 | 75 | 75 | 75 | 75 | 75 | Tests, and 5.000 read as RWF 5,000 in the simulator today (earlier evidence, kept) |
 | Financial accuracy | Same payment not counted twice | 75 | 75 | 75 | 50 | 50 | 50 | Tests pass, but two real bank payments can be kept as one (B6-02) |
 | Financial accuracy | Totals return after removing an entry | 75 | 75 | 75 | 75 | 75 | 75 | Tests (earlier evidence, kept) |
