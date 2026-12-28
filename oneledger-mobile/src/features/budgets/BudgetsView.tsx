@@ -15,6 +15,7 @@ import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { BudgetDrafts } from "./BudgetDrafts";
 import { AllocationEditor } from "./AllocationEditor";
 import { canEditAllocations } from "./allocation-editor";
+import { canLinkCategories } from "./category-groups";
 import { fetchBudgets } from "@/api/mobile-api";
 import {
   Badge,
@@ -63,6 +64,8 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
   const { session } = useSession();
   const loadPermission = useCallback(() => activeId ? canEditAllocations(activeId) : Promise.resolve(false), [activeId]);
   const { data: canEdit } = useQuery(loadPermission, "budget-edit");
+  const loadLinking = useCallback(() => activeId ? canLinkCategories(activeId) : Promise.resolve(false), [activeId]);
+  const { data: canLink } = useQuery(loadLinking, "budget-link-categories");
   const showDrafts = Platform.OS !== "web" && canEdit === true && !!activeId && !!session;
 
   return (
@@ -107,7 +110,7 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
         />
       ) : data ? (
         data.budgets.map((budget, index) => (
-          <BudgetCard key={`${activeId}:${budget.id}`} budget={budget} guideEnabled={index === 0}>
+          <BudgetCard key={`${activeId}:${budget.id}`} budget={budget} guideEnabled={index === 0} canLink={canLink === true}>
             {canEdit && activeId && session ? (
               <AllocationEditor userId={session.user.id} workspaceId={activeId} budgetId={budget.id} onSaved={refresh} />
             ) : null}
@@ -121,7 +124,7 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
   );
 }
 
-function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget; children?: ReactNode; guideEnabled?: boolean }) {
+function BudgetCard({ budget, children, guideEnabled = false, canLink }: { budget: Budget; children?: ReactNode; guideEnabled?: boolean; canLink: boolean }) {
   // Like the drafts above and Home's budget card: the eye hides amounts here too.
   // Status badges stay; bars and alert wording go, since both give amounts away.
   const { amountsHidden } = usePrivacy();
@@ -132,6 +135,11 @@ function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget
   const sum = totals(budget.allocations);
   const worst = statusDisplay(worstStatus(budget.allocations));
   const pace = paceLabel(budget.elapsedFraction);
+  // Beside the alert that says spending is left out when there is one, otherwise with the budget's other settings.
+  const leftOut = budget.unmappedCount > 0;
+  const chooseGroups = canLink ? (
+    <Button label={words.groups.open} variant={leftOut ? "primary" : "secondary"} onPress={() => router.push("/budget-categories")} />
+  ) : null;
 
   return (
     <>
@@ -163,6 +171,7 @@ function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget
           </Text>
         </>}
         {children}
+        {leftOut ? null : chooseGroups}
       </Card>
 
       </GuideAnchor>
@@ -180,6 +189,7 @@ function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget
               {alertText(alert)}
             </Text>
           ))}
+          {leftOut ? chooseGroups : null}
           {budget.uncategorizedCount > 0 ? (
             <Button
               label={words.categorise}
