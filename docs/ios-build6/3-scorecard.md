@@ -1,6 +1,6 @@
 # 3. Scorecard
 
-**72.4% on 28 December, once both budget fixes passed on Build 7; 72.2% with the subscription pictures, 71.7% earlier that day. It was 63.7% on 27 December, 60.4% before that, and the target is 95%.** The same 12 categories, weights and 99 checks. 100 is proven where it runs, 75 has only a small gap or is proven by tests, 50 is partly proven, 25 is a large gap, 0 is not run or missing.
+**73.2% on 28 December, once Build 7 was attached to the App Store version; 72.4% when both budget fixes passed on it; 72.2% with the subscription pictures, 71.7% earlier that day. It was 63.7% on 27 December, 60.4% before that, and the target is 95%.** The same 12 categories, weights and 99 checks. 100 is proven where it runs, 75 has only a small gap or is proven by tests, 50 is partly proven, 25 is a large gap, 0 is not run or missing.
 
 - **A:** before Build 4. **B:** after Build 4.
 - **C:** the last recorded score, 25 December, just before Build 5 was made. No later score exists.
@@ -13,22 +13,22 @@
 | Core functionality | 12 | 56.2% | 68.8% | 68.8% | 68.8% | 68.8% | 8.25 | 75.0% |
 | Financial accuracy | 10 | 62.5% | 67.5% | 67.5% | 65.0% | 65.0% | 6.50 | 70.0% |
 | Privacy | 10 | 55.6% | 61.1% | 58.3% | 61.1% | 61.1% | 6.11 | 80.6% |
-| Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 58.3% | 58.3% | 5.83 | 66.7% |
+| Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 58.3% | 58.3% | 5.83 | 70.8% |
 | Stability and performance | 10 | 32.1% | 35.7% | 32.1% | 32.1% | 32.1% | 3.21 | 50.0% |
 | Subscriptions, credits and monetization | 8 | 46.9% | 62.5% | 65.6% | 75.0% | 75.0% | 6.00 | 78.1% |
 | Backend and production | 8 | 40.6% | 78.1% | 78.1% | 78.1% | 78.1% | 6.25 | 78.1% |
 | Native iOS | 6 | 33.3% | 79.2% | 62.5% | 62.5% | 62.5% | 3.75 | 87.5% |
 | UI, UX and accessibility | 6 | 45.8% | 58.3% | 58.3% | 58.3% | 58.3% | 3.50 | 58.3% |
-| App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 71.4% | 71.4% | 3.57 | 78.6% |
+| App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 71.4% | 71.4% | 3.57 | 85.7% |
 | Testing, CI and release management | 3 | 50.0% | 100.0% | 90.0% | 60.0% | 90.0% | 2.70 | 95.0% |
-| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **72.4%** |
+| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **73.2%** |
 
 | Evidence, 99 checks | Fully proven (100) | Partly proven (25 to 75) | Not run or missing (0) |
 |---|---|---|---|
 | C | 13 (13%) | 73 (74%) | 13 (13%) |
 | D | 12 (12%) | 77 (78%) | 10 (10%) |
 | E | 15 (15%) | 74 (75%) | 10 (10%) |
-| F | 24 (24%) | 72 (73%) | 3 (3%) |
+| F | 26 (26%) | 70 (71%) | 3 (3%) |
 
 The three checks still at zero: launch time and memory on an iPhone, crash alerts, and the backup restore.
 
@@ -55,12 +55,12 @@ The three checks still at zero: launch time and memory on an iPhone, crash alert
 
 ## Gates
 
-28 December: 7 pass, 1 fails, 5 are not proven. **One failure is enough to stop submission, whatever the score.**
+28 December: 8 pass, none fails, 5 are not proven. **Every gate must pass before submission, whatever the score.**
 
 | Gate | State | Reason |
 |---|---|---|
 | No P0 | PASS | None found |
-| No P1 | FAIL | One open: the final build is not attached to the App Store version |
+| No P1 | PASS | None open. Build 7 attached 28 December |
 | No critical security failure | PASS | None found in tests or code |
 | Money is right | NOT PROVEN | Tests pass; no iPhone result. B6-02 is known and does not fail this gate: see below |
 | Apple's rules met | NOT PROVEN | Subscription pictures added 28 December. Seller and encryption are the owner's to settle |
@@ -134,7 +134,7 @@ The three checks still at zero: launch time and memory on an iPhone, crash alert
 | Privacy | No amounts in alerts or on the lock screen | 50 | 50 | 50 | 50 | 50 | 75 | One locked-screen alert on Build 6, no amount |
 | Privacy | iPhone privacy tests (MT-20, 23, 24) | 0 | 0 | 0 | 0 | 0 | 50 | MT-23 passed; Owner accepted, 28 Dec for MT-20 and MT-24 |
 | Apple App Review compliance | 2.1 Reviewer can sign in | 0 | 0 | 25 | 75 | 75 | 75 | Both fields saved; works on the owner's report. Repeat on Build 6 |
-| Apple App Review compliance | 2.1 Finished build attached | 0 | 0 | 0 | 50 | 50 | 50 | A valid build, 5, is attached; not the final one |
+| Apple App Review compliance | 2.1 Finished build attached | 0 | 0 | 0 | 50 | 50 | 100 | Build 7 attached 28 Dec, and read back |
 | Apple App Review compliance | 2.1(b) Subscriptions complete | 25 | 25 | 50 | 50 | 50 | 75 | Rwanda, names, notes and six review pictures in place, read back 28 Dec; not yet submitted |
 | Apple App Review compliance | 2.3 Accurate listing | 25 | 25 | 50 | 75 | 75 | 75 | New text and pictures; the first is a drawn poster |
 | Apple App Review compliance | 3.1 Purchase screens | 75 | 75 | 75 | 75 | 75 | 75 | Price, renewal, restore and terms shown (earlier evidence, kept) |
@@ -180,7 +180,7 @@ The three checks still at zero: launch time and memory on an iPhone, crash alert
 | UI, UX and accessibility | VoiceOver | 50 | 50 | 50 | 50 | 50 | 50 | Tests; no pass on a phone (earlier evidence, kept) |
 | UI, UX and accessibility | Large text | 25 | 25 | 25 | 25 | 25 | 25 | Capped at 125% (earlier evidence, kept) |
 | UI, UX and accessibility | Glass docks | 25 | 50 | 50 | 50 | 50 | 50 | Simulator only (earlier evidence, kept) |
-| App Store Connect and review materials | Build attached | 0 | 0 | 0 | 50 | 50 | 50 | Build 5; must become 6 |
+| App Store Connect and review materials | Build attached | 0 | 0 | 0 | 50 | 50 | 100 | Build 7, 28 Dec, and read back |
 | App Store Connect and review materials | Listing text | 25 | 25 | 75 | 75 | 75 | 75 | English read back; French per the 24 Dec record (earlier evidence, kept) |
 | App Store Connect and review materials | Screenshots | 0 | 0 | 0 | 75 | 75 | 75 | Ten in place; compare with Build 6 |
 | App Store Connect and review materials | Reviewer account and notes | 0 | 0 | 25 | 75 | 75 | 75 | Both ready; repeat the sign-in on Build 6 |

@@ -1,6 +1,6 @@
 # 8. Build 7 record
 
-**BUILD 7 IS IN TESTFLIGHT since 28 December, for Owner and Testers only. All three of its iPhone checks passed.** It is meant to be the final build. It is not attached to the App Store version (Build 5 still is) and nothing was submitted.
+**BUILD 7 IS IN TESTFLIGHT since 28 December, for Owner and Testers only. All three of its iPhone checks passed.** It is meant to be the final build. It is attached to App Store version 1.0.0, in place of Build 5, since 28 December, about 23:25 Kigali, with the owner's yes. Read back after a reload: Build 7, manual release. No encryption question appeared. Nothing was submitted.
 
 | Item | Value |
 |---|---|

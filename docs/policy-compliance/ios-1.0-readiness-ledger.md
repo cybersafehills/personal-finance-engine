@@ -38,11 +38,11 @@ Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live 
 | Tests | Every blocking suite passes on the candidate. 6 Safari website tests fail in a step that does not block |
 | Live services | Database 277 of 277; website `929f825d`; console `eb9e788e`; 21 jobs succeeding. No deployment needed first |
 | Plans | Four: Free, Personal, Personal Plus, Business. Six subscriptions |
-| Score | 72.4% on 28 December; 63.7% on 27 December; 60.4% before. Target 95% |
+| Score | 73.2% on 28 December; 63.7% on 27 December; 60.4% before. Target 95% |
 | Evidence, 99 checks, records merged | 15 fully proven, 74 partly, 10 not run |
-| Open findings | P0 0, P1 1, P2 15, P3 17 |
-| Gates | 7 pass, 1 fails, 5 not proven (28 December) |
-| Apple risk today | CRITICAL |
+| Open findings | P0 0, P1 0, P2 15, P3 17 |
+| Gates | 8 pass, none fails, 5 not proven (28 December) |
+| Apple risk today | HIGH until the six subscriptions go in with the version |
 | Launch switch | Off, read live. It holds website accounts only |
 
 | Verdict | Condition or reason |
@@ -51,7 +51,7 @@ Read 27 December 2026, about 10:00 to 13:00 Kigali, from GitHub, Expo, the live 
 | BUILD 6 SOURCE CONSOLIDATED | One commit holds everything |
 | GO — BUILD 6 | Done, with the owner's yes. [Record](../ios-build6/5-build-6-record.md) |
 | POTENTIAL FINAL BINARY — DEVICE QUALIFICATION PENDING | If no P1 iPhone test fails |
-| NO-GO — APP STORE SUBMISSION | One P1 is open: Build 7 is not attached. The owner's questions are open too |
+| NO-GO — APP STORE SUBMISSION | The owner's questions are open and five gates are not proven |
 | NO-GO — PUBLIC LAUNCH | Not approved by Apple; [launch points](../ios-build6/7-public-launch.md) |
 
 C is the last recorded score, before Build 5 was made. D is today. E is D once these records are merged. F waits for the iPhone tests.
@@ -62,19 +62,19 @@ C is the last recorded score, before Build 5 was made. D is today. E is D once t
 | Core functionality | 12 | 56.2% | 68.8% | 68.8% | 68.8% | 68.8% | 8.25 | 75.0% |
 | Financial accuracy | 10 | 62.5% | 67.5% | 67.5% | 65.0% | 65.0% | 6.50 | 70.0% |
 | Privacy | 10 | 55.6% | 61.1% | 58.3% | 61.1% | 61.1% | 6.11 | 80.6% |
-| Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 58.3% | 58.3% | 5.83 | 66.7% |
+| Apple App Review compliance | 10 | 39.6% | 43.8% | 47.9% | 58.3% | 58.3% | 5.83 | 70.8% |
 | Stability and performance | 10 | 32.1% | 35.7% | 32.1% | 32.1% | 32.1% | 3.21 | 50.0% |
 | Subscriptions, credits and monetization | 8 | 46.9% | 62.5% | 65.6% | 75.0% | 75.0% | 6.00 | 78.1% |
 | Backend and production | 8 | 40.6% | 78.1% | 78.1% | 78.1% | 78.1% | 6.25 | 78.1% |
 | Native iOS | 6 | 33.3% | 79.2% | 62.5% | 62.5% | 62.5% | 3.75 | 87.5% |
 | UI, UX and accessibility | 6 | 45.8% | 58.3% | 58.3% | 58.3% | 58.3% | 3.50 | 58.3% |
-| App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 71.4% | 71.4% | 3.57 | 78.6% |
+| App Store Connect and review materials | 5 | 25.0% | 28.6% | 42.9% | 71.4% | 71.4% | 3.57 | 85.7% |
 | Testing, CI and release management | 3 | 50.0% | 100.0% | 90.0% | 60.0% | 90.0% | 2.70 | 95.0% |
-| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **72.4%** |
+| **Overall** | **100** | **47.6%** | **61.0%** | **60.4%** | **62.8%** | **63.7%** | **63.68** | **73.2%** |
 
 ### Open before submission
 
-1. B4-03: attach Build 7 to the App Store version. It is made and tested; attaching needs the owner's yes.
+1. B4-03: closed 28 December. Build 7 is attached to the App Store version.
 2. B4-05: run the [iPhone tests](../ios-build6/6-test-and-submission-plan.md). On Build 6, 10 of 64 have passed and two failed (MT-07, MT-08); both passed on Build 7. The owner accepted the rest on 28 December. The owner says the testers' part is done, 27 December; their results are not here yet.
 3. B4-29: closed. N-08 passed on Build 6 on 28 December. It failed on Build 5.
 4. B4-04: done 28 December. Six subscription review pictures uploaded and read back.

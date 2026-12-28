@@ -2,11 +2,11 @@
 
 [Apple's guidelines](https://developer.apple.com/app-store/review/guidelines/), last changed 16 October 2026, were read again on 27 December. App Store Connect was read the same day. **Nothing was changed in it.**
 
-**Risk today: CRITICAL until Build 7 and the six subscriptions go in with the version.** Today the version would send Build 5. **After every step of report 6: MODERATE,** because a person sells a money app.
+**Risk today: HIGH until the six subscriptions go in with the version.** Build 7 is attached. **After every step of report 6: MODERATE,** because a person sells a money app.
 
 | Area | Rule | Evidence | Likelihood of rejection | If it happens | What to do | New build |
 |---|---|---|---|---|---|---|
-| App complete | 2.1(a) | Build 7 is in TestFlight and its three checks passed; Build 5 is still attached | High until attached | Rejected | Attach Build 7 | No |
+| App complete | 2.1(a) | Build 7 is in TestFlight and its three checks passed; it is attached to the version | Low | Rejected | None | No |
 | Subscriptions | 2.1(b), 3.1.1, 3.1.2 | Six review pictures added 28 December. Price, period, renewal, restore and terms are shown | Low | Subscriptions not approved | Submit them with the app version | No |
 | Privacy label | 5.1.1, 5.1.2 | Purchase History now lists Analytics | Low | Rejected, or a wrong public label | None: published 27 December | No |
 | Outside AI | 5.1.2(i) | Names Anthropic and asks first | Low | Rejected | N-08 | No |
@@ -25,7 +25,7 @@ No chance of approval is given as a number: there is no evidence for one.
 
 | Page | Found on 27 December | Needed |
 |---|---|---|
-| Version 1.0.0 | Prepare for Submission, Build 5, manual release | Build 6 |
+| Version 1.0.0 | Prepare for Submission, Build 7, manual release | Done 28 December |
 | Text and pictures | New text; ten pictures; no video | Compare with Build 6 |
 | Support address | `/help` opens | Nothing |
 | App Privacy | 15 types, published again 27 December | None; B6-01 is closed |
@@ -43,7 +43,7 @@ P0 0, P1 7, P2 16, P3 17. Closed since the last list: B4-02, B4-06, B4-07, B5-01
 
 | ID | Severity | Finding | Evidence | How to see it | Effect on people | Apple | What closes it | Status | New build |
 |---|---|---|---|---|---|---|---|---|---|
-| B4-03 | P1 | Final build not attached | Build 5 attached | Version 1.0.0, Build | None | 2.1(a) | Attach Build 6 after its tests | Open | Yes |
+| B4-03 | P1 | Final build not attached | Build 5 attached | Version 1.0.0, Build | None | 2.1(a) | Build 7 attached 28 December | CLOSED | No |
 | B4-04 | P1 | Six subscriptions have no review picture | App Store Connect, 27 Dec | Open any product | Nobody can buy | 2.1(b) | One picture each, from Build 6 | Closed 28 December: all six uploaded and still there after a reload | No |
 | B4-05 | P1 | No iPhone evidence for the final app | Test sheet | Report 6 | Unknown faults | 2.1(a) | Run report 6 | Open | Yes |
 | B4-29 | P1 | AI Insights was not kept (N-08) | Failed on Build 5; works in the simulator | Settings > Report schedule | Choice lost | 5.1.2(i) | N-08 on Build 6 | Fixed, not verified | Yes |
