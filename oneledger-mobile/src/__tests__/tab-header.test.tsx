@@ -138,12 +138,19 @@ describe("holding your picture on Home", () => {
   };
   afterEach(async () => { await act(async () => setLocale("en")); });
 
-  it("opens Settings, Language and Sign out, each reachable by VoiceOver, and closes", async () => {
+  it("opens My Profile, Settings, Language and Sign out, each reachable by VoiceOver, and closes", async () => {
     await hold();
-    const rows = [screen.getByRole("link", { name: "Settings" }), screen.getByRole("button", { name: /^Language/ }), screen.getByRole("button", { name: "Sign out" })];
+    const rows = [screen.getByRole("link", { name: "My Profile" }), screen.getByRole("link", { name: "Settings" }), screen.getByRole("button", { name: /^Language/ }), screen.getByRole("button", { name: "Sign out" })];
     for (const row of rows) for (let up = row.parent; up; up = up.parent) expect(up.props.accessible).not.toBe(true);
     expect(router.push).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: "Close menu" }));
+    expect(screen.queryByTestId("profile-menu")).toBeNull();
+  });
+
+  it("goes to the profile from My Profile and closes behind itself", async () => {
+    await hold();
+    await fireEvent.press(screen.getByRole("link", { name: "My Profile" }));
+    expect(router.push).toHaveBeenLastCalledWith("/profile");
     expect(screen.queryByTestId("profile-menu")).toBeNull();
   });
 

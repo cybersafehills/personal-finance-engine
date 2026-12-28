@@ -19,7 +19,7 @@ import { HEADER_CONTROL } from "./HeaderButton";
 const HEADER_MAX_WIDTH = 480;
 const MENU_WIDTH = 300;
 
-/** Hold your picture on Home: Settings, language and Sign out, under the picture. */
+/** Hold your picture on Home: My Profile, Settings, language and Sign out, under the picture. */
 export function ProfileMenu({ visible, onClose }: { visible: boolean; onClose(): void }) {
   const styles = useStyles();
   const t = useMessages();
@@ -36,6 +36,7 @@ export function ProfileMenu({ visible, onClose }: { visible: boolean; onClose():
         <View testID="profile-menu" style={[styles.menu, { top, left, width: Math.min(MENU_WIDTH, width - space[4] * 2), maxHeight: height - top - insets.bottom - space[4] }]}>
           <ScrollView bounces={false} contentContainerStyle={styles.content}>
             <MenuGroup>
+              <MenuRow role="link" icon="user" label={t.insights.shell.myProfile} onPress={() => { onClose(); router.push("/profile"); }} />
               <MenuRow role="link" icon="settings" label={t.account.settings.title} onPress={() => { onClose(); router.push("/settings"); }} />
               <LanguageItem onLeave={onClose} />
               {/* Its confirmation opens over this menu: iOS can drop one that opens while another is closing. */}
