@@ -1,8 +1,8 @@
 # 6. Final iPhone tests and submission
 
-**64 rows, 40 of them must pass. On Build 6: 10 passed, 2 failed, 51 accepted by the owner, 1 still to run.** Results from other builds and from the simulator do not count.
+**64 rows, 40 of them must pass. On Build 6: 10 passed, 2 failed, 52 accepted by the owner, none left to run.** Results from other builds and from the simulator do not count.
 
-**Owner accepted** is the owner's decision of 28 December: he tested these features himself while building them and takes them as passed. It is his word, not a result seen on Build 6. Later that day he confirmed four of the six critical ones. MT-16 passed, with V-08, because the server agrees. MT-18, MT-12 and MT-04 are on his word. MT-23 then passed on his iPhone. Still to run: MT-03. MT-07 and MT-08 failed and are run again once their fixes are in a build.
+**Owner accepted** is the owner's decision of 28 December: he tested these features himself while building them and takes them as passed. It is his word, not a result seen on Build 6. Later that day he confirmed four of the six critical ones. MT-16 passed, with V-08, because the server agrees. MT-18, MT-12 and MT-04 are on his word. MT-23 then passed on his iPhone. He also confirmed MT-03 as done. MT-07 and MT-08 failed and are run again once their fixes are in a build.
 
 ## Before you start
 
@@ -65,7 +65,7 @@ Estimate, not measured: V rows 45 minutes; other P1 rows 4 to 5 hours of your ti
 | N-09 | Home after a payment | Rwandan SIM | Prepare a payment, open the dialler, cancel, return | Home shows a card that says it is waiting. It never says sent or paid |  | OWNER ACCEPTED | P1 | Rwandan SIM |
 | N-10 | Check this message | Automatic Tracking paired | Get a money message OneLedger is unsure about. Open the red row on Home. Answer it once | It is not counted before the answer, and counted once after it |  | OWNER ACCEPTED | P1 | MoMo SIM |
 | N-12 | Airtel Money and bank messages | A wallet for that provider | Receive one real message from each | One record each, right amount, right wallet. If this cannot be tested, do not advertise it |  | OWNER ACCEPTED | P1 if advertised | Airtel or bank SIM |
-| MT-03 | Sign in as the reviewer | Last: the reviewer's account | Type exactly what is in App Store Connect. | Home opens with the demo data; no launch message; both Spaces are there, on Free |  | NOT RUN | P1 | Reviewer account |
+| MT-03 | Sign in as the reviewer | Last: the reviewer's account | Type exactly what is in App Store Connect. | Home opens with the demo data; no launch message; both Spaces are there, on Free | Owner confirmed it done, 28 Dec. Server: the reviewer account's last sign-in is 26 Dec, on Build 5 | OWNER ACCEPTED | P1 | Reviewer account |
 | B6-T01 | Minimal stays Minimal | Minimal chosen | Leave for over 5 minutes, return; quit, reopen | No Classic page shows |  | OWNER ACCEPTED | P2 | iPhone |
 | B6-T02 | Calm syncing | Signed in | Move between pages for a minute | No sync mark on each page |  | OWNER ACCEPTED | P3 | iPhone |
 | B6-T03 | Sent card | A payment you need to make | Pay it, return to OneLedger | Recorded once; card closes after 30 seconds |  | OWNER ACCEPTED | P2 | MoMo SIM |
