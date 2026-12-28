@@ -79,7 +79,7 @@ C is the last recorded score, before Build 5 was made. D is today. E is D once t
 3. B4-29: closed. N-08 passed on Build 6 on 28 December. It failed on Build 5.
 4. B4-04: done 28 December. Six subscription review pictures uploaded and read back.
 5. B6-10: on the Free plan, creating a budget fails without saying that a plan is needed. Found on the owner's iPhone, 28 December. Fixed on main in PR #563. B6-11: spending does not count in a budget made on the iPhone, because categories can only be linked to a budget on the website. Fixed on main in PR #565. Both passed on Build 7, 28 December: closed. B6-01: closed. App Privacy was published on 27 December with Analytics added to Purchase History.
-6. Owner: seller question, grace period, Streamlined Purchasing. The encryption answer was confirmed on 28 December.
+6. Owner: seller question. Settled on 28 December: encryption answer confirmed; grace period 3 days, sandbox only; Streamlined Purchasing stays on.
 
 
 ## Build 5 readiness, 25 December

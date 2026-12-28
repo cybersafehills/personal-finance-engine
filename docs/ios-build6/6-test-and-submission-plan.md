@@ -99,7 +99,7 @@ Known, so do not report: the logo can stay for up to 44 seconds when the phone i
 |---|---|
 | A. Before Build 6 | Your yes. No code is missing |
 | B. Before testing | Nothing: live services are ready |
-| C. Before submission | Rows marked P1; attach Build 7; grace period, Streamlined Purchasing; seller answer |
+| C. Before submission | Rows marked P1; attach Build 7 (done); seller answer |
 | D. Before public release | Report 7 |
 | E. After 1.0 | P3 findings, larger text, B6-03 if not taken now |
 
@@ -111,7 +111,7 @@ Known, so do not report: the logo can stay for up to 44 seconds when the phone i
 | Six subscription pictures | P1 | Build 6 | Done 28 December | None | No | No |
 | App Privacy: Purchase History, Analytics | P1 | Your yes; at the same time as the tests | Owner or Claude | 10 minutes | No | Yes |
 | Compare store pictures with Build 6 | P2 | Build 6 | Claude | 30 minutes | No | Yes |
-| Grace period, Streamlined Purchasing (encryption confirmed 28 December) | P2 | Your yes; at any time | Owner or Claude | 15 minutes | No | Yes |
+| Grace period, Streamlined Purchasing, encryption | P2 | Done 28 December | None | None | No | No |
 | Seller question | P2 | Lawyer; at any time | Owner | Unknown | No | Owner accepts or waits |
 | Fix B6-02 | P2 | At any time | Claude | Small, server only | No | No |
 | Attach Build 7 and the six subscriptions, read all back | P1 | All above | Claude, owner's yes | 30 minutes | No | Yes |

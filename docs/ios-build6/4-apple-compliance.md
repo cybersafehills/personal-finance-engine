@@ -30,7 +30,7 @@ No chance of approval is given as a number: there is no evidence for one.
 | Support address | `/help` opens | Nothing |
 | App Privacy | 15 types, published again 27 December | None; B6-01 is closed |
 | Subscriptions | Six, English and French, Prepare for Submission. The group name is in English only. Six review pictures added 28 December | Submit with the app version |
-| Grace period, Streamlined Purchasing | Not set; on | 16 days; off |
+| Grace period, Streamlined Purchasing | 3 days, all renewals, sandbox only (28 December); on | Done. Production is a later choice by the owner |
 | Price and countries | Free; 1 of 175. The 24 December record names Rwanda | Keep |
 | Mac and Vision Pro | Both off | Keep |
 | Reviewer sign-in | Filled. The password was not looked at | Keep |
@@ -61,7 +61,7 @@ P0 0, P1 7, P2 16, P3 17. Closed since the last list: B4-02, B4-06, B4-07, B5-01
 | B4-14 | P2 | Older console dial-code functions need a stronger sign-in check | Earlier record | Source | Staff error | None | Database update before launch | Open | No |
 | B4-15 | P2 | Water codes with a meter number fail safely | Earlier record | Source | Bill not paid | None | Do not publish one | Open | No |
 | B4-16 | P2 | A dial number may hold letters | Earlier record | Source | Wrong dial | None | Digits only when publishing | Open | No |
-| B4-17 | P2 | Grace period not set; Streamlined Purchasing on | App Store Connect, 27 Dec | Subscriptions | A purchase made outside the app may give no plan | 3.1.1 | 16 days; off | Open | No |
+| B4-17 | P2 | Grace period not set; Streamlined Purchasing on | App Store Connect, 27 Dec | Subscriptions | A purchase made outside the app may give no plan | 3.1.1 | Owner chose 3 days, sandbox only; set and read back 28 December. Streamlined Purchasing stays on: Apple lets it be turned off only for contingent pricing or win-back offers, and none is known here. Do not add either offer before the server can match a purchase made outside the app | CLOSED | No |
 | B4-18 | P2 | Glass bars cannot be switched off remotely | Source | N-03 | A drawing fault needs a new build | None | N-03 | Open | Maybe |
 | B4-19 | P2 | Text stops growing at 125% | `typography.ts` | Largest text | Hard to read for some | None | After 1.0 | Post-1.0 | Yes |
 | B4-20 | P2 | No crash reports, no proven restore, slow uptime check | Reports off; no restore; check ran at 02:01 and 08:34 UTC | GitHub Actions | Slow recovery | None | Report 7 | Open | No |
