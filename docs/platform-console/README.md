@@ -20,7 +20,7 @@ small modules that fall out of the data already available.
 | System Health | `/platform/health` | The existing aggregate operational-health snapshot, behind a console permission. |
 | Audit Logs | `/security/audit-logs` | Paged, append-only audit trail. Opening it is itself audited. |
 | Access Management | `/security/access` | **Read-only** staff directory + your own permissions. |
-| Users | `/customers/users` | Customer directory, metadata only (masked ref, name, assigned plan, registered, last activity timestamp, status). Search, status filter, keyset paging; reads are audited. Needs `view_customer_metadata`. Migration `20270120000001`. |
+| Users | `/customers/users` | Customer directory, metadata only (masked ref, name, assigned plan, registered, last activity timestamp, status). Search, status filter, keyset paging; reads are audited. Needs `view_customer_metadata`. Migration `20270120000001`. The Platform Owner also sees and searches emails (`view_customer_email`) and can pause, suspend, reactivate or delete one or up to 25 users (`manage_customer_accounts`, fresh two-step code, reason, audited). Migration `20270422000000` explains the block and what it does not stop. |
 
 Everything else in the navigation is shown as a non-interactive **Soon** entry. No control in the console is decorative.
 
@@ -128,6 +128,8 @@ Source of truth: `console_role_permissions` (seeded in the migration). ✔ = hel
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | view_aggregate_metrics | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | view_customer_metadata | ✔ | ✔ | | | ✔ | |
+| view_customer_email | ✔ | | | | | |
+| manage_customer_accounts | ✔ | | | | | |
 | view_financial_metrics | ✔ | | ✔ | | | ✔ |
 | view_audit_logs | ✔ | ✔ | | ✔ | | |
 | view_staff | ✔ | ✔ | | ✔ | | |

@@ -98,6 +98,24 @@ dr_q "insert into public.console_staff (user_id, role) values ('$DR_U', (select 
 dr_expect "a staff account is refused" "$(dr_run "$DR_EMAIL")" "REFUSED: this is a staff account"
 dr_q "delete from public.console_staff where user_id = '$DR_U';" >/dev/null
 
+# "Delete now" in the Platform Console erases the same full account, as the signed-in owner. Rolled back.
+DR_NOW="$(psql -d pfe_rls -q -t -A 2>&1 <<SQL || true
+begin;
+insert into public.console_staff (user_id, role) values ('$DR_FRIEND', 'platform_owner');
+insert into storage.objects (bucket_id, name) values ('profile-avatars', '$DR_U/dr.jpg');
+select set_config('request.jwt.claim.sub', '$DR_FRIEND', true), set_config('request.jwt.claims',
+  jsonb_build_object('sub', '$DR_FRIEND', 'aal', 'aal2', 'amr', jsonb_build_array(jsonb_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true) \\g /dev/null
+set local role authenticated;
+select public.console_customer_action('$DR_U', 'suspend', 'Rehearsing delete now');
+select public.console_customer_action('$DR_U', 'delete_now', 'Rehearsing delete now');
+reset role;
+select 'left:' || (select count(*) from auth.users where id = '$DR_U') || ':' || (select count(*) from public.workspaces where id = '$DR_WS')
+  || ':' || (select count(*) from public.transactions where workspace_id = '$DR_WS') || ':' || (select count(*) from public.storage_purge_queue where object_path = '$DR_U/dr.jpg');
+rollback;
+SQL
+)"
+dr_expect "delete now in the console erases a full account and queues its files" "$DR_NOW" "left:0:0:0:1"
+
 # The real thing, through the daily job's own queue: asked for, not due, due, erased.
 as_user "$DR_U" "select public.request_account_deletion();" >/dev/null
 dr_expect "a new request is not due during the 30 days" "$(dr_q "select count(*) from public.pending_account_deletions(50) x where x::text = '$DR_U';")" "^0$"

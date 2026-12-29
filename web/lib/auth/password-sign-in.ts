@@ -64,6 +64,12 @@ export async function passwordSignIn(
     p_succeeded: !error,
   });
 
+  // Paused, suspended or waiting to be deleted (Platform Console). Supabase's
+  // own words are "User is banned".
+  if (error?.code === "user_banned") {
+    return { ok: false, error: "This account is on hold. Contact OneLedger support for help.", lockedOut: false };
+  }
+
   if (error) {
     // This exact failure is the one that pushes the count up to the
     // threshold - send the alert here, once per lockout episode, rather
