@@ -312,6 +312,7 @@ create table if not exists auth.mfa_factors (
 alter table auth.users
   add column if not exists recovery_sent_at timestamptz,
   add column if not exists email_change_sent_at timestamptz,
+  add column if not exists banned_until timestamptz,
   add column if not exists raw_app_meta_data jsonb;
 create table if not exists auth.sessions (
   id uuid primary key default extensions.gen_random_uuid(),
@@ -794,7 +795,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Renewal after a lapse (20270412000000): plan_lapse_archives (RLS on, service_role read only): 236.
 # App content (20270419000000): app_services, app_settings, app_content_versions (RLS on, functions only). 237 + 3 = 240.
 # Bank account numbers (20270420000000): wallet_account_numbers (RLS on, owner reads own rows). 240 + 1 = 241.
-if [ "$TABLE_COUNT" = "241" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Customer accounts in the console (20270422000000): customer_account_holds (RLS on, service_role read only). 241 + 1 = 242.
+if [ "$TABLE_COUNT" = "242" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1264,10 +1266,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Message checks (20270418000000): list_, dismiss_ and record_message_check (own questions only). 337 + 3 = 340.
 # App content (20270419000000): app_content and four console_app_* RPCs. 340 + 5 = 345.
 # Bank account numbers (20270420000000): set_wallet_account_number and create_bank_wallet, owner only. 345 + 2 = 347.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "347" ]; then
-  pass "authenticated holds EXECUTE on exactly the 347 functions expected, no more"
+# Customer accounts (20270422000000): console_customer_account and console_customer_action, console_assert-gated. 347 + 2 = 349.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "349" ]; then
+  pass "authenticated holds EXECUTE on exactly the 349 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 347 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 349 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10543,8 +10546,8 @@ check_console "non-staff cannot list the directory" \
   "$(console_call "$USER_A" aal2 "select public.console_customer_directory(null, null, 5);")" "not_authorized"
 check_console "staff at aal1 cannot list the directory" \
   "$(console_call "$CON_OWNER" aal1 "select public.console_customer_directory(null, null, 5);")" "mfa_required"
-CD_ROW="$(console_call "$CON_OWNER" aal2 "select public.console_customer_directory(null, null, 100);")"
-if printf '%s' "$CD_ROW" | grep -Eq 'email|example\.com'; then fail "Console: directory leaked an email"; else pass "Console: directory returns no email"; fi
+CD_ROW="$(console_call "$CON_SUPPORT" aal2 "select public.console_customer_directory(null, null, 100);")"
+if printf '%s' "$CD_ROW" | grep -Eq 'email|example\.com'; then fail "Console: directory leaked an email"; else pass "Console: directory returns no email to a role without view_customer_email"; fi
 check_console "directory rejects an invalid status filter" \
   "$(console_call "$CON_OWNER" aal2 "select public.console_customer_directory(null, 'bogus', 5);")" "invalid_status"
 check_console "analyst (no view_customer_metadata) cannot list the directory" \
@@ -12234,6 +12237,7 @@ source "$SCRIPT_DIR/app_content.sh"
 source "$SCRIPT_DIR/message_sources.sh"
 source "$SCRIPT_DIR/message_checks.sh"
 source "$SCRIPT_DIR/bank_account_numbers.sh"
+source "$SCRIPT_DIR/console_customer_accounts.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

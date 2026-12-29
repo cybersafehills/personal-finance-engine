@@ -1,5 +1,5 @@
 import "server-only";
-import { owesReenrollment } from "./auth/step-up";
+import { accountBlocked, owesReenrollment } from "./auth/step-up";
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -105,7 +105,7 @@ async function authenticate(
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
   const { data, error } = await anon.auth.getUser(token);
-  if (error || !data.user) return fail({ ok: false, error: "unauthorized" }, 401);
+  if (error || !data.user || accountBlocked(data.user)) return fail({ ok: false, error: "unauthorized" }, 401);
   if (
     !mfaSatisfied(tokenAal(token), data.user.factors) ||
     owesReenrollment(token, data.user.app_metadata)

@@ -43,3 +43,12 @@ const OPEN_PATHS = [
 export function openBeforeSecondFactor(pathname: string): boolean {
   return OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
+
+/**
+ * True while an account is paused, suspended or waiting to be deleted (Platform
+ * Console). Supabase Auth refuses sign-in and refresh, and the database refuses
+ * data; this stops pages for a session that is still open.
+ */
+export function accountBlocked(user: { banned_until?: string | null } | null | undefined, now: number = Date.now()): boolean {
+  return !!user?.banned_until && Date.parse(user.banned_until) > now;
+}
