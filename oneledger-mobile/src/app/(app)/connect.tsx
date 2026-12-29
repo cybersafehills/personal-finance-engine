@@ -40,7 +40,6 @@ import {
 } from "@/features/pairing/pairing";
 import { useTrackingExit } from "@/features/tracking/exit";
 import { useMessages } from "@/i18n/messages";
-import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
@@ -235,22 +234,32 @@ function ConnectPhone({
   const [showCode, setShowCode] = useState(!!initialCode);
   const [codeInput, setCodeInput] = useState(initialCode ?? "");
 
-  useEffect(() => {
-    let active = true;
-    listPairableAccounts().then((result) => {
-      if (!active) return;
-      if (!result.ok) {
-        setLoadError(result.message);
-        setAccounts([]);
-        return;
-      }
-      setAccounts(result.accounts);
-      setSelectedId(result.accounts[0]?.id ?? null);
-    });
-    return () => {
-      active = false;
-    };
+  const load = useCallback(async () => {
+    const result = await listPairableAccounts();
+    if (!result.ok) {
+      setLoadError(result.message);
+      // A failed re-read keeps the accounts already shown.
+      setAccounts((current) => current ?? []);
+      return;
+    }
+    setLoadError(null);
+    setAccounts(result.accounts);
+    setSelectedId((current) =>
+      result.accounts.some((a) => a.id === current) ? current : (result.accounts[0]?.id ?? null),
+    );
   }, []);
+  // Read again on every return: the account may have just been added, here or on the web.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void load();
+    });
+    return () => subscription.remove();
+  }, [load]);
 
   async function connect() {
     const account = accounts?.find((a) => a.id === selectedId);
@@ -278,19 +287,20 @@ function ConnectPhone({
   }
 
   const noAccount = accounts !== null && accounts.length === 0;
-  const canAddOnWeb = noAccount && !loadError && !!config.apiBaseUrl;
 
   let primary: ReactNode;
   if (showCode) {
     primary = (
       <Button label={words.withCode} fullWidth loading={busy} onPress={connectWithCode} />
     );
-  } else if (canAddOnWeb) {
-    primary = (
+  } else if (noAccount) {
+    primary = loadError ? (
+      <Button label={m.common.tryAgain} fullWidth onPress={() => void load()} />
+    ) : (
       <Button
-        label={words.openWeb}
+        label={words.addWallet}
         fullWidth
-        onPress={() => Linking.openURL(`${config.apiBaseUrl}/settings/accounts`)}
+        onPress={() => router.push({ pathname: "/accounts", params: { add: "1" } })}
       />
     );
   } else {
@@ -343,7 +353,7 @@ function ConnectPhone({
           variant="setup"
           title={loadError ?? words.noAccount}
           description={
-            loadError ? undefined : words.addOnWeb
+            loadError ? undefined : words.addFirst
           }
         />
       ) : accounts.length > 1 ? (

@@ -16,6 +16,7 @@ import { useNavigationChrome } from "@/components/shell/NavigationChromeContext"
 import { useDockClearance } from "@/components/shell/dockClearance";
 import { space } from "@/theme/tokens";
 import { makeStyles } from "@/theme/ThemeProvider";
+import { keyboardBehavior } from "@/lib/keyboard";
 
 import { PinnedFooter } from "./PinnedFooter";
 
@@ -61,10 +62,10 @@ export function Screen({
     <SafeAreaView style={[styles.safe, backgroundColor ? { backgroundColor } : undefined]} edges={onTabs || runsToEdge ? edges.filter(edge => edge !== "bottom") : edges}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={keyboardBehavior}
         // The frame starts below the native header, which the padding does not know about:
-        // without this the keyboard covers that much of a pinned action.
-        keyboardVerticalOffset={footer ? header : 0}
+        // without this the keyboard covers that much of a pinned action (on Android, of the page).
+        keyboardVerticalOffset={footer || Platform.OS === "android" ? header : 0}
       >
         {/* Inside the part that shrinks for the keyboard, so a pinned action rises with it. */}
         <View style={styles.flex}>

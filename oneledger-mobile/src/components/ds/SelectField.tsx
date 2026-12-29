@@ -1,6 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, StyleSheet, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
@@ -85,6 +85,7 @@ export function SelectField({
         <Feather name="chevron-down" size={18} color={colors.textMuted} />
       </PressableScale>
       <Modal visible={open} animationType="slide" transparent onRequestClose={close} accessibilityViewIsModal>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.keyboard}>
         <Pressable accessibilityRole="button" accessibilityLabel={msg.common.close} onPress={close} style={styles.scrim} />
         <SafeAreaView edges={["bottom"]} style={styles.sheet}>
           <View style={styles.sheetHeader}>
@@ -120,6 +121,7 @@ export function SelectField({
             }}
           />
         </SafeAreaView>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   );
@@ -143,6 +145,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   dot: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentSolid },
   dotText: { fontSize: 11, lineHeight: 14 },
   pressed: { backgroundColor: colors.background },
+  keyboard: { flex: 1 },
   scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
   sheet: { maxHeight: "75%", backgroundColor: colors.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingTop: space[2] },
   sheetHeader: { flexDirection: "row", alignItems: "center", gap: space[1], paddingHorizontal: space[4], paddingVertical: space[2] },

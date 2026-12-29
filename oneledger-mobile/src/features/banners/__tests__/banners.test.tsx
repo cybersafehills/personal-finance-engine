@@ -9,6 +9,7 @@ import { GuidesProvider } from "@/features/guides/GuidesProvider";
 import { ReportBanner } from "@/features/home/ReportBanner";
 import { PlanPreviewCard } from "@/features/settings/PlanPreviewCard";
 import { TrackingConsole } from "@/features/tracking/TrackingConsole";
+import { setLocale } from "@/i18n/store";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 let mockUser = "u1";
@@ -172,4 +173,18 @@ describe("App Experience card", () => {
     await render(<ExperienceDiscoveryCard surface="settings" />);
     expectFullSizeTarget("Dismiss");
   });
+});
+
+// The status word is translated, so the invitation must be recognised in French too.
+it("lets the tracking invitation be closed in French", async () => {
+  setLocale("fr", { persist: false });
+  try {
+    await render(<TrackingConsole />);
+    await settle();
+    expect(screen.getAllByRole("button").length).toBe(1);
+    await fireEvent.press(screen.getByRole("button"));
+    await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
+  } finally {
+    setLocale("en", { persist: false });
+  }
 });

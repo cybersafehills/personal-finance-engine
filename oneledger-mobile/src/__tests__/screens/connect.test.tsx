@@ -116,13 +116,27 @@ describe("Connect wizard: disclosure and connecting", () => {
     expect(screen.getByRole("button", { name: "Connect this phone" })).toBeTruthy();
   });
 
-  it("explains when there is no MoMo account yet, with a way to add one on the web", async () => {
+  it("adds a missing MoMo account inside the app, and sees it on the way back", async () => {
     mockListAccounts.mockResolvedValue({ ok: true, accounts: [] });
     await render(<Connect />);
     await acceptDisclosure();
     expect(await screen.findByText("No MTN MoMo account yet")).toBeTruthy();
-    await fireEvent.press(screen.getByText("Open OneLedger on the web"));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://app.example.test/settings/accounts");
+    await fireEvent.press(screen.getByText("Add an MTN MoMo account"));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/accounts", params: { add: "1" } });
+
+    mockListAccounts.mockResolvedValue({ ok: true, accounts: [account] });
+    await act(async () => appState?.("active"));
+    expect(await screen.findByRole("button", { name: "Connect this phone" })).toBeEnabled();
+  });
+
+  it("offers another try when the accounts could not be read", async () => {
+    mockListAccounts.mockResolvedValue({ ok: false, message: "Couldn't load your accounts." });
+    await render(<Connect />);
+    await acceptDisclosure();
+    expect(await screen.findByText("Couldn't load your accounts.")).toBeTruthy();
+    mockListAccounts.mockResolvedValue({ ok: true, accounts: [account] });
+    await fireEvent.press(screen.getByText("Try again"));
+    expect(await screen.findByRole("button", { name: "Connect this phone" })).toBeEnabled();
   });
 
   it("shows the reason when accounts cannot be loaded", async () => {

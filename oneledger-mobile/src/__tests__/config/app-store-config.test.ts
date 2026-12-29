@@ -192,10 +192,11 @@ describe("EAS", () => {
     expect(env.EXPO_PUBLIC_TRIAL_PAYWALL).toBeUndefined();
   });
 
-  it("offers phone alerts on iOS only, because Android has no Firebase credentials yet", () => {
+  it("offers phone alerts in store builds on both phones, and in the Android test APK", () => {
     expect(eas.build.production.ios.env.EXPO_PUBLIC_PUSH_ENABLED).toBe("true");
     expect(eas.build.production.env.EXPO_PUBLIC_PUSH_ENABLED).toBeUndefined();
-    expect(eas.build.production.android.env).toBeUndefined();
+    expect(eas.build.production.android.env).toEqual({ EXPO_PUBLIC_PUSH_ENABLED: "true" });
+    expect(eas.build.preview.android.env).toEqual({ EXPO_PUBLIC_PUSH_ENABLED: "true" });
   });
 
   it("turns on widgets, shortcuts and controls for iOS production builds only (owner, 20 Dec)", () => {

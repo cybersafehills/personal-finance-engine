@@ -112,15 +112,16 @@ the server learns of the sign-out can still arrive. By default it says only
 ## Activation checklist
 
 **iPhone alerts have been live in production since 2026-12-21.** The sender runs every
-minute, and a test alert reached a real iPhone. Android is not set up.
+minute, and a test alert reached a real iPhone. Android is connected (Firebase file and key are at Expo
+since 2026-12-29) but no alert has reached an Android phone yet; the first build with it is 1.0.0 (14).
 
 | # | Step | Who | Status |
 |---|---|---|---|
 | 1 | Expo project (`@dolyindesign/oneledger`, `extra.eas.projectId`) | done | **Done** |
-| 2 | Android: Firebase + FCM credentials | **you** | Open |
+| 2 | Android: Firebase + FCM credentials | done | **Done** 2026-12-29: `GOOGLE_SERVICES_JSON` (preview, production) and the FCM V1 key |
 | 3 | iOS: APNs key in EAS | done | **Done**: listed in `eas credentials` for `me.oneledger.app` |
 | 4 | Migrations (incl. `20270313000000`) and `send-push-notifications` in production | done | **Done** |
-| 5 | iOS build with `EXPO_PUBLIC_PUSH_ENABLED=true` | done | **Done**: 1.0.0 (3), TestFlight. Android waits for step 2 |
+| 5 | iOS build with `EXPO_PUBLIC_PUSH_ENABLED=true` | done | **Done**: 1.0.0 (3), TestFlight. Android from 1.0.0 (14) |
 | 6 | `NOTIFICATION_CRON_SECRET` in Edge Functions and Vault | done | **Done** 2026-12-21. Do not create it again |
 | 7 | Schedule (`supabase/scheduling/activate_push_notifications.sql`) | done | **Done** 2026-12-21, runs return 200 |
 | 8 | `PUSH_NOTIFICATIONS_ENABLED=true` | done | **Done** 2026-12-21 |
@@ -190,6 +191,11 @@ turn on "Send tips to this phone". Support replies also go to phones: their swit
 (`support_push`) is on too.
 
 ## Android: Firebase (about 15 minutes, your Google account)
+
+The project already exists: `oneledgercompanion`, owned by the company's Google account, with the
+Android app `me.oneledger.companion` in it. All five steps were done on
+2026-12-29; they are kept for a new project. `EXPO_PUBLIC_PUSH_ENABLED=true` is set for Android in
+`eas.json`.
 
 Without this an Android build cannot get a push token; the app says "Phone
 alerts aren't set up in this version of the app yet." (`push-errors.ts`).

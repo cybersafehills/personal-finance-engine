@@ -26,6 +26,7 @@ import { journeyProgress } from "./progress";
 import { CAST, JOURNEY_STEPS, NEED, skyAt, type Need } from "./steps";
 import { useMessages } from "@/i18n";
 import en from "@/i18n/messages/en";
+import { keyboardBehavior } from "@/lib/keyboard";
 
 type Action = { label: string; onPress(): void; disabled?: boolean; loading?: boolean };
 
@@ -130,7 +131,7 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
       </View>
 
       <SafeAreaView style={styles.fill} edges={["top", "left", "right", "bottom"]}>
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <KeyboardAvoidingView style={styles.fill} behavior={keyboardBehavior}>
           <View style={styles.header}>
             {onBack ? (
               <Pressable accessibilityRole="button" accessibilityLabel={m.common.back} onPress={onBack} hitSlop={8} style={styles.back}>

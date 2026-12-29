@@ -2,7 +2,7 @@ import { firstOfMonth } from "@/lib/kigali-time";
 import { router, Stack } from "expo-router";
 import * as Linking from "expo-linking";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
 
 import { Button, Screen, Text, TextField } from "@/components/ds";
 import { HoldToConfirmButton } from "@/components/motion/HoldToConfirmButton";
@@ -161,7 +161,7 @@ export default function DeleteAccount() {
         <Text variant="label" color="attention">{t.exportFirst}</Text>
       </View>
       <View style={styles.notice}>
-        <Text variant="label">{t.appStore}</Text>
+        <Text variant="label">{Platform.OS === "android" ? t.appStoreOnAndroid : t.appStore}</Text>
       </View>
       {exportBlock}
       <TextField label={t.reason} value={reason} onChangeText={setReason} maxLength={REASON_MAX} placeholder={t.reasonPlaceholder} />

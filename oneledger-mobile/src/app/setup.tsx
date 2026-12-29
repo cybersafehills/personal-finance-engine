@@ -20,6 +20,7 @@ import { lookup, setLocale, useLocale, useMessages } from "@/i18n";
 import { LaunchScreen } from "@/components/brand/LaunchScreen";
 import { readLastShownOnDevice } from "@/features/app-experience/lastShown";
 import { radii, space } from "@/theme/tokens";
+import { keyboardBehavior } from "@/lib/keyboard";
 
 // The account questions, in the app, on a white page like the website: name and language;
 // time zone; how it will be used; then, on iPhone, the optional
@@ -134,7 +135,7 @@ function SetupForm() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right", "bottom"]}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior={keyboardBehavior}>
         <View style={styles.head}>
           <View style={styles.bar} accessibilityRole="progressbar" accessibilityLabel={m.stepOf(index + 1, progress.length)}>
             {progress.map((s, i) => <View key={s} style={[styles.seg, i <= index && (s === "tracking" ? styles.segUrgent : styles.segOn)]} />)}
