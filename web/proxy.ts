@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
-import { openBeforeSecondFactor, owesReenrollment, owesSecondFactor } from "./lib/auth/step-up";
+import { accountBlocked, openBeforeSecondFactor, owesReenrollment, owesSecondFactor } from "./lib/auth/step-up";
 import { mustStayOnLaunchingSoon } from "./lib/launch-state";
 import { PRELAUNCH_PATH } from "./lib/prelaunch";
 import { parseAppExperience } from "./shared/app-experience";
@@ -105,9 +105,9 @@ export async function proxy(request: NextRequest) {
   // Always call getUser() (not getSession()) - it validates the token
   // against Supabase Auth rather than trusting whatever is in the cookie,
   // and this call is also what refreshes an expiring session.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getUser();
+  // A paused or suspended account is treated as signed out.
+  const user = accountBlocked(data.user) ? null : data.user;
 
   const pathname = request.nextUrl.pathname;
   // Validate before rendering/streaming, so malformed invitation URLs get a

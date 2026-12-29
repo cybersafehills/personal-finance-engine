@@ -16,6 +16,10 @@ Now the database refuses it. `public.session_assurance_ok()` is true when:
 2. the caller has no VERIFIED row in `auth.mfa_factors` (an unverified factor, i.e. mid-enrolment, never locks anybody out), or
 3. the JWT claim `aal` is `aal2`.
 
+It is always false for an account paused, suspended or being deleted from the Platform Console
+(`auth.users.banned_until` in the future, 20270422000000). The kill switch does not change that, and the
+API check answers those accounts 401 `account_blocked`.
+
 A RESTRICTIVE policy named `mfa_assurance_required` (`for all to authenticated`, `using` and
 `with check` both `(select public.session_assurance_ok())`) sits on every RLS-enabled table in
 `public` (193 tables at the time of writing) and on `storage.objects` (all buckets: profile avatars,

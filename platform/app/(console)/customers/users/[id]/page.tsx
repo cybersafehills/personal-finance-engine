@@ -5,11 +5,13 @@ import { Flash } from "../../../../../components/ui/Flash";
 import { Icon } from "../../../../../components/ui/Icon";
 import { auditView, consoleRpc, requireSession } from "../../../../../lib/console/access";
 import type { AccessGrants } from "../../../../../lib/console/access-grants";
+import { customerStatus } from "../../../../../lib/console/customer-accounts";
 import { can } from "../../../../../lib/console/permissions";
 import { customerSignals, type TicketRow } from "../../../../../lib/console/support";
 import { formatDate, formatDateTime, PLAN_LABELS, timeAgo } from "../../../../../lib/format";
 
 import { AccessGrantsCard } from "./AccessGrantsCard";
+import { AccountCard, type CustomerAccount } from "./AccountCard";
 import { grantMfaReset } from "./actions";
 import { MfaResetTable, VERIFICATION_METHODS, type MfaResetList } from "./MfaResetList";
 
@@ -43,6 +45,10 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const access = can(session.access, "grant_platform_access")
     ? await consoleRpc<AccessGrants>(session, "console_access_grants", { p_customer_id: id })
     : null;
+  const account = can(session.access, "manage_customer_accounts") && can(session.access, "view_customer_email")
+    ? await consoleRpc<CustomerAccount>(session, "console_customer_account", { p_id: id })
+    : null;
+  const status = customerStatus(account?.ok ? account.data.status : c.status);
   const totalAccounts = c.workspaces.reduce((a, w) => a + w.accounts, 0);
   const totalConnections = c.workspaces.reduce((a, w) => a + w.connections, 0);
   const lastActivity = [c.last_sign_in_at, ...c.workspaces.map((w) => w.last_activity)].filter(Boolean).sort().pop() ?? null;
@@ -53,8 +59,8 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   return (
     <>
       <Link href="/customers/users" className="mb-3 inline-flex items-center gap-1 text-sm text-text-3 hover:text-text"><Icon name="prev" size={14} /> All users</Link>
-      <PageHeader title={c.display_name ?? "Unnamed customer"} subtitle={`Customer ${c.customer_ref} · metadata only; no email, contact or financial data is shown.`}
-        actions={<StatusPill tone={c.status === "active" ? "positive" : "attention"}>{c.status}</StatusPill>} />
+      <PageHeader title={c.display_name ?? "Unnamed customer"} subtitle={account?.ok ? `Customer ${c.customer_ref} · ${account.data.email ?? "no email"}` : `Customer ${c.customer_ref} · metadata only; no email, contact or financial data is shown.`}
+        actions={<StatusPill tone={status.tone}>{status.label}</StatusPill>} />
       <Flash ok={sp.ok} err={sp.err} />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Workspaces" value={c.workspaces.length} hint={c.workspaces.map((w) => PLAN_LABELS[w.plan ?? ""] ?? "No plan").join(", ") || "None"} />
@@ -94,6 +100,9 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           )}
         </Card>
       </div>
+      {account ? (account.ok
+        ? <AccountCard account={account.data} id={id} name={c.display_name ?? c.customer_ref} />
+        : <Card title="Account access" className="mt-4"><ErrorState message="Account access could not be loaded." /></Card>) : null}
       {access ? <AccessGrantsCard data={access.ok ? access.data : null} customer={id} /> : null}
       {resets ? (
         <Card title="Two-step reset" subtitle="For a customer with no authenticator and no recovery codes. Confirm who they are first. Never ask for a password, an authenticator code or secret, or a recovery code." className="mt-4">
