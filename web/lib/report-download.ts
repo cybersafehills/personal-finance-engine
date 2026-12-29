@@ -55,7 +55,7 @@ export async function createReportDownload(
 
   const { data: existing, error: existingError } = await admin
     .from("report_artifacts")
-    .select("storage_path")
+    .select("storage_path, template_version")
     .eq("report_run_id", id)
     .eq("format", "pdf")
     .maybeSingle();
@@ -65,10 +65,15 @@ export async function createReportDownload(
     return { ok: false, status: 500, error: "failed to look up report artifact" };
   }
 
-  let storagePath = existing?.storage_path ?? null;
+  // A PDF drawn by an older template is drawn again, so a fix to the document
+  // reaches reports that were already downloaded.
+  const outdated = existing && existing.template_version < REPORT_PDF_TEMPLATE_VERSION
+    ? existing.storage_path
+    : null;
+  let storagePath = existing && !outdated ? existing.storage_path : null;
 
   if (!storagePath) {
-    const candidatePath = `reports/${id}.pdf`;
+    const candidatePath = `reports/${id}-v${REPORT_PDF_TEMPLATE_VERSION}.pdf`;
 
     const pdfBuffer = await renderReportPdf({
       payload: report.report_payload,
@@ -90,7 +95,7 @@ export async function createReportDownload(
       return { ok: false, status: 500, error: "failed to generate report PDF" };
     }
 
-    const { error: insertError } = await admin.from("report_artifacts").insert({
+    const { error: insertError } = await admin.from("report_artifacts").upsert({
       report_run_id: id,
       format: "pdf",
       storage_path: candidatePath,
@@ -98,13 +103,14 @@ export async function createReportDownload(
       byte_size: pdfBuffer.byteLength,
       checksum: createHash("sha256").update(pdfBuffer).digest("hex"),
       template_version: REPORT_PDF_TEMPLATE_VERSION,
-    });
+    }, { onConflict: "report_run_id,format" });
 
-    // 23505 = a concurrent request already recorded this artifact - fine,
-    // report_artifacts_unique_format is exactly what's supposed to prevent a
-    // duplicate row here.
-    if (insertError && insertError.code !== "23505") {
+    if (insertError) {
       console.error("report pdf: artifact insert failed", insertError.message);
+    } else if (outdated && outdated !== candidatePath) {
+      // Only once nothing points at it: no copy of a person's figures is left behind.
+      const { error: removeError } = await admin.storage.from("report-artifacts").remove([outdated]);
+      if (removeError) console.error("report pdf: old artifact not removed", removeError.message);
     }
 
     storagePath = candidatePath;

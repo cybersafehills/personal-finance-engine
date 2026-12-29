@@ -216,9 +216,9 @@ test("report budget section applies every split", async () => {
        insert into transaction_splits (transaction_id, workspace_id, allocation_type, amount_minor)
        select id, workspace_id, 'WANTS', 7 from transactions
         where workspace_id = '${workspaceId}' and direction = 'out' and currency = 'RWF' and principal_effect_rwf = -7;`);
-  const rows = JSON.parse(sql(`select json_agg(t) from (select id, direction, category, principal_effect_rwf, fee_effect_rwf
+  const rows = JSON.parse(sql(`select json_agg(t) from (select id, direction, category, principal_effect_rwf, fee_effect_rwf, occurred_at
     from transactions where workspace_id = '${workspaceId}' and currency = 'RWF' and principal_effect_rwf = -7) t`));
-  const section = await lib.reports.computeBudgetSection(service(), workspaceId, rows, today);
+  const section = await lib.reports.computeBudgetSection(service(), workspaceId, async () => rows, today, "Africa/Kigali");
   const wants = section.allocations.find((a) => a.allocationType === "WANTS" || a.allocation_type === "WANTS");
   assert.equal(Number(wants.actualMinor ?? wants.actual_minor), 7 * HOUSEHOLD_ROWS);
 });

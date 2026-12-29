@@ -185,18 +185,3 @@ export function payloadWithinScope(
     isSubset(stored.transactionSourceIds, scope.transactionSourceIds) &&
     isSubset(stored.balanceSourceIds, scope.balanceSourceIds);
 }
-
-/**
- * Earlier reports (newest first) that may feed trends, streaks and the month
- * forecast: the unbroken run of ones still within scope.
- */
-export function usablePriorPayloads<
-  T extends { sourceScope?: ReportSourceScope },
->(newestFirst: readonly T[], scope: ReportScope): T[] {
-  const firstBlocked = newestFirst.findIndex((p) =>
-    !payloadWithinScope(p, scope)
-  );
-  return firstBlocked === -1
-    ? [...newestFirst]
-    : newestFirst.slice(0, firstBlocked);
-}
