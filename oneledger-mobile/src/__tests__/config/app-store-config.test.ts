@@ -196,7 +196,7 @@ describe("EAS", () => {
     expect(eas.build.production.ios.env.EXPO_PUBLIC_PUSH_ENABLED).toBe("true");
     expect(eas.build.production.env.EXPO_PUBLIC_PUSH_ENABLED).toBeUndefined();
     expect(eas.build.production.android.env).toEqual({ EXPO_PUBLIC_PUSH_ENABLED: "true" });
-    expect(eas.build.preview.android.env).toEqual({ EXPO_PUBLIC_PUSH_ENABLED: "true" });
+    expect(eas.build.preview.android.env.EXPO_PUBLIC_PUSH_ENABLED).toBe("true");
   });
 
   it("turns on widgets, shortcuts and controls for iOS production builds only (owner, 20 Dec)", () => {
@@ -205,6 +205,22 @@ describe("EAS", () => {
     for (const [name, profile] of Object.entries(eas.build)) {
       if (name !== "production") expect([name, JSON.stringify(profile).includes("ONELEDGER_IOS_ACTIONS")]).toEqual([name, false]);
     }
+  });
+
+  it("slims the directly installed APK only, because Google Play splits its bundle per phone", () => {
+    expect(eas.build.preview.android.env.ONELEDGER_SMALL_APK).toBe("1");
+    expect(JSON.stringify(eas.build.production)).not.toContain("ONELEDGER_SMALL_APK");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { smallApk } = require("../../../plugins/with-small-apk.cjs");
+    const out = smallApk([
+      { type: "property", key: "reactNativeArchitectures", value: "armeabi-v7a,arm64-v8a,x86,x86_64" },
+      { type: "property", key: "hermesEnabled", value: "true" },
+    ]);
+    expect(out).toEqual([
+      { type: "property", key: "hermesEnabled", value: "true" },
+      { type: "property", key: "reactNativeArchitectures", value: "armeabi-v7a,arm64-v8a" },
+      { type: "property", key: "expo.useLegacyPackaging", value: "true" },
+    ]);
   });
 
   it("keeps the build number under manual control (appVersionSource is local)", () => {

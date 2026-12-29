@@ -21,7 +21,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const sentry: NonNullable<ExpoConfig["plugins"]> = SENTRY_ORG && SENTRY_PROJECT_MOBILE && SENTRY_AUTH_TOKEN
     ? [["@sentry/react-native/expo", { organization: SENTRY_ORG, project: SENTRY_PROJECT_MOBILE }]]
     : [];
-  const plugins = [...(config.plugins ?? []), ...sentry].map(plugin =>
+  const smallApk = process.env.ONELEDGER_SMALL_APK === "1" ? ["./plugins/with-small-apk.cjs"] : [];
+  const plugins = [...(config.plugins ?? []), ...sentry, ...smallApk].map(plugin =>
     systemActions && plugin === "./plugins/with-native-actions.cjs"
       ? [plugin, { iosAppIntents: true, iosWidgets: true }] as [string, Record<string, boolean>]
       : plugin

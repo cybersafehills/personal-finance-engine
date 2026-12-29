@@ -10,7 +10,7 @@ or Xcode.
 |---|---|
 | Expo project | `@dolyindesign/oneledger` (personal account), id in `app.json` `extra.eas.projectId` |
 | Build profiles | `preview` (installable APK for testers), `production` (store bundle). `eas.json` |
-| App version | `1.0.0` (the first release of this app; the retired companion used `1.0.3`); Android `versionCode` 14, iOS `buildNumber` 7 |
+| App version | `1.0.0` (the first release of this app; the retired companion used `1.0.3`); Android `versionCode` 15, iOS `buildNumber` 7 |
 | Cloud build workflow | `.github/workflows/mobile-build.yml`, manual only |
 | Android signing | EAS-managed keystore (the companion was never on a store); back it up after the first build |
 | App icon / splash / notification icon | In place (supplied pack); see "Brand asset slots" for the remaining gaps |

@@ -139,7 +139,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
-      "versionCode": 14,
+      "versionCode": 15,
       "icon": "./assets/branding/android-legacy-icon-1024.png",
       "blockedPermissions": [
         "android.permission.WRITE_CONTACTS",

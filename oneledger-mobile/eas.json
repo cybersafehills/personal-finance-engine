@@ -28,7 +28,7 @@
     "preview": {
       "distribution": "internal",
       "environment": "production",
-      "android": { "buildType": "apk", "env": { "EXPO_PUBLIC_PUSH_ENABLED": "true" } },
+      "android": { "buildType": "apk", "env": { "EXPO_PUBLIC_PUSH_ENABLED": "true", "ONELEDGER_SMALL_APK": "1" } },
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me",
         "EXPO_PUBLIC_JOURNEY_ONBOARDING": "true",
