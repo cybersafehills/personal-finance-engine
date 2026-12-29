@@ -92,6 +92,8 @@ export type ReportPayload = {
   dateKey: string;
   timezone: string;
   financialSnapshot: FinancialSnapshot;
+  /** Recorded activity was added to the last balance known; absent on older reports. */
+  closingBalanceEstimated?: boolean;
   categoryTotals: CategoryTotal[];
   trends: TrendComparison[];
   alerts: ReportAlert[];

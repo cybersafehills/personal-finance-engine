@@ -84,7 +84,9 @@ export default async function ReportDetailPage({
       {payload && (
         <>
           <section className="rounded-card border border-border-subtle bg-surface px-6 py-7 text-center">
-            <p className="text-sm font-medium text-text-muted">Closing balance</p>
+            <p className="text-sm font-medium text-text-muted">
+              {payload.closingBalanceEstimated ? "Closing balance (estimated)" : "Closing balance"}
+            </p>
             <div className="mt-2">
               {payload.financialSnapshot.closingBalanceRwf !== null ? (
                 <span className="text-4xl font-semibold tabular-nums text-text-primary">

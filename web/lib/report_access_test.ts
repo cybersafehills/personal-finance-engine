@@ -11,7 +11,6 @@ import {
   resolveReportAccess,
   sourceScopeRecord,
   transactionSourceLimit,
-  usablePriorPayloads,
 } from "./report-access.ts";
 
 type Row = Record<string, unknown>;
@@ -223,17 +222,4 @@ Deno.test("a household report with no recorded scope is refused", () => {
   assertEquals(payloadWithinScope({}, restricted(["a"])), false);
   assertEquals(payloadWithinScope(null, restricted(["a"])), false);
   assertEquals(payloadWithinScope({}, { kind: "unrestricted" }), true);
-});
-
-Deno.test("earlier reports are reused only up to the first blocked one", () => {
-  const priors = [built(["a"]), built(["a", "b"]), built(["a"])];
-  assertEquals(usablePriorPayloads(priors, restricted(["a"])), [priors[0]]);
-  assertEquals(
-    usablePriorPayloads(priors, restricted(["a", "b"])),
-    priors,
-  );
-  assertEquals(
-    usablePriorPayloads(priors, { kind: "unrestricted" }),
-    priors,
-  );
 });

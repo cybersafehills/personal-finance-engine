@@ -2,6 +2,7 @@ import "server-only";
 import { Document, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatRwf, formatSignedRwf } from "./format";
 import { reportAlertMessage, budgetAlertMessage, allocationLabel } from "./report-alert-messages";
+import { printable } from "./pdf-text";
 import type { AiCommentaryPayload, ReportPayload } from "./report-types";
 
 // The PDF document renderer for the Daily Financial Report (Phase H).
@@ -12,7 +13,7 @@ import type { AiCommentaryPayload, ReportPayload } from "./report-types";
 // financial calculation of its own - every value here is read directly
 // from an already-generated report_payload.
 
-const TEMPLATE_VERSION = 1;
+const TEMPLATE_VERSION = 2;
 
 const styles = StyleSheet.create({
   page: { padding: 36, fontSize: 10, fontFamily: "Helvetica", color: "#111111" },
@@ -56,7 +57,7 @@ function Row({ label, value, bold = false }: { label: string; value: string; bol
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={bold ? styles.rowValueBold : undefined}>{value}</Text>
+      <Text style={bold ? styles.rowValueBold : undefined}>{printable(value)}</Text>
     </View>
   );
 }
@@ -84,7 +85,7 @@ function ReportDocument({
 
         <Text style={styles.sectionTitle}>Financial position</Text>
         <Row
-          label="Closing balance"
+          label={payload.closingBalanceEstimated ? "Closing balance (estimated)" : "Closing balance"}
           value={snapshot.closingBalanceRwf !== null ? formatRwf(snapshot.closingBalanceRwf) : "—"}
           bold
         />
@@ -170,9 +171,9 @@ function ReportDocument({
         {aiCommentary && (
           <>
             <Text style={styles.sectionTitle}>OneLedger Insights</Text>
-            <Text style={styles.bullet}>{aiCommentary.summary}</Text>
+            <Text style={styles.bullet}>{printable(aiCommentary.summary)}</Text>
             {aiCommentary.observations.map((observation, i) => (
-              <Text key={i} style={styles.bullet}>• {observation}</Text>
+              <Text key={i} style={styles.bullet}>• {printable(observation)}</Text>
             ))}
             <Text style={styles.disclaimer}>
               AI-generated interpretation of the figures above, provided for informational purposes only - not

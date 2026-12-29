@@ -783,7 +783,7 @@ test.describe("mobile API", () => {
       }
     } finally {
       await api.dispose();
-      await admin.storage.from("report-artifacts").remove([`reports/${reportId}.pdf`]);
+      await admin.storage.from("report-artifacts").remove([`reports/${reportId}-v2.pdf`]);
       await admin.from("report_runs").delete().eq("id", reportId); // artifacts go with it
     }
   });

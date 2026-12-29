@@ -2,12 +2,13 @@ import { completeRows } from "./all-rows";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseServer } from "./supabase-server";
-import { fetchBalanceBefore } from "./household-balance";
+import { fetchReportBalance } from "./household-balance";
 import { excludeLinkedTransfers, linkedTransferIdSet } from "./transfer-exclusion";
 import { ownAccountTransactionIds } from "./own-accounts";
 import {
   dailyReportPeriod,
   previousCompleteDayKey,
+  zonedDateKey,
   zonedTimeOfDay,
 } from "./report-period";
 import {
@@ -28,6 +29,7 @@ import {
   resolveAlertThresholds,
   ReportTransactionFact,
 } from "./report-math";
+import { historyStartKey, summarizeReportHistory } from "./report-history";
 import type {
   AllocationActualJson,
   BudgetAlertJson,
@@ -44,7 +46,6 @@ import {
   resolveReportAccess,
   sourceScopeRecord,
   transactionSourceLimit,
-  usablePriorPayloads,
 } from "./report-access";
 
 // Phase D: idempotent, service-role report generation. This module is the
@@ -65,9 +66,6 @@ import {
 // 20261128000000_report_alert_thresholds.sql) and resolved per candidate
 // via resolveAlertThresholds(). DEFAULT_ALERT_THRESHOLDS (from
 // report-math.ts) is the fallback for any column a row doesn't set.
-
-const ROLLING_AVERAGE_WINDOW_DAYS = 7;
-const NEGATIVE_CASHFLOW_LOOKBACK_DAYS = 14;
 
 type ServiceClient = SupabaseClient;
 
@@ -193,89 +191,22 @@ export function toReportTransactionFacts(
   }));
 }
 
-type PriorReportPayload = {
-  financialSnapshot: {
-    moneySpentRwf: number;
-    moneyReceivedRwf: number;
-    feesRwf: number;
-    transactionCount: number;
-    netMovementRwf: number;
-  };
-  sourceScope?: ReportPayload["sourceScope"];
-};
-
-async function fetchPriorReportPayloads(
+/** The local day of the oldest settled transaction the recipient may see, or null. */
+async function fetchFirstActivityKey(
   supabase: ServiceClient,
   workspaceId: string,
-  userId: string,
-  beforePeriodStart: Date,
-  limit: number,
-  sinceUtc?: Date,
-): Promise<PriorReportPayload[]> {
-  let query = supabase
-    .from("report_runs")
-    .select("report_payload")
-    .eq("workspace_id", workspaceId)
-    .eq("user_id", userId)
-    .eq("report_type", "daily")
-    .eq("status", "generated")
-    .lt("period_start", beforePeriodStart.toISOString())
-    .order("period_start", { ascending: false })
-    .limit(limit);
-
-  if (sinceUtc) {
-    query = query.gte("period_start", sinceUtc.toISOString());
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    throw new Error(`fetchPriorReportPayloads failed: ${error.message}`);
-  }
-  return (data ?? [])
-    .map((row) => row.report_payload as PriorReportPayload | null)
-    .filter((payload): payload is PriorReportPayload => payload !== null);
-}
-
-function average(values: number[]): number | null {
-  if (values.length === 0) return null;
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
-}
-
-/**
- * Consecutive-day negative-net-movement streak, most recent day first,
- * INCLUDING today - walks back through prior reports only as long as
- * every immediately-preceding day (no gaps) also had negative net
- * movement. Bounded lookback (14 days) since this only needs to answer
- * "has it been at least N days" for a small configured N.
- */
-async function computeConsecutiveNegativeDays(
-  supabase: ServiceClient,
-  workspaceId: string,
-  userId: string,
-  todayNetMovementRwf: number,
-  periodStartUtc: Date,
+  timezone: string,
   scope: ReportScope,
-): Promise<number> {
-  if (todayNetMovementRwf >= 0) return 0;
-
-  const priorPayloads = await fetchPriorReportPayloads(
-    supabase,
-    workspaceId,
-    userId,
-    periodStartUtc,
-    NEGATIVE_CASHFLOW_LOOKBACK_DAYS,
-  );
-
-  let streak = 1;
-  for (const payload of usablePriorPayloads(priorPayloads, scope)) {
-    if (payload.financialSnapshot.netMovementRwf < 0) {
-      streak += 1;
-    } else {
-      break;
-    }
-  }
-  return streak;
+): Promise<string | null> {
+  const sourceIds = transactionSourceLimit(scope);
+  if (sourceIds?.length === 0) return null;
+  let query = supabase.from("transactions").select("occurred_at")
+    .eq("workspace_id", workspaceId).eq("currency", "RWF").eq("settlement_state", "settled")
+    .neq("dedupe_state", "merged");
+  if (sourceIds) query = query.in("financial_source_id", sourceIds);
+  const { data, error } = await query.order("occurred_at", { ascending: true }).limit(1).maybeSingle();
+  if (error) throw new Error(`fetchFirstActivityKey failed: ${error.message}`);
+  return data ? zonedDateKey(new Date(data.occurred_at), timezone) : null;
 }
 
 type ActiveBudgetRow = {
@@ -399,13 +330,21 @@ function worstAllocationStatus(statuses: AllocationStatus[]): AllocationStatus {
 export async function computeBudgetSection(
   supabase: ServiceClient,
   workspaceId: string,
-  transactions: SettledTransactionRow[],
+  /** Settled transactions of the given local days, both included. */
+  loadTransactions: (fromKey: string, toKey: string) => Promise<SettledTransactionRow[]>,
   dateKey: string,
+  timezone: string,
 ): Promise<BudgetSection> {
   const active = await fetchActiveRwfBudget(supabase, workspaceId);
   if (!active) return { overallStatus: "no_active_budget" };
 
   const { budget, allocations } = active;
+  // The budget's targets are for its whole period, so its actuals are too: from
+  // the first day to the report's own day, not that day alone.
+  const lastKey = dateKey < budget.period_end ? dateKey : budget.period_end;
+  const transactions = lastKey < budget.period_start
+    ? []
+    : await loadTransactions(budget.period_start, lastKey);
 
   const { data: mappingsData, error: mappingsError } = await supabase
     .from("budget_category_mappings")
@@ -437,12 +376,17 @@ export async function computeBudgetSection(
       effectMinor: BigInt(
         Math.abs(Number(t.principal_effect_rwf) + Number(t.fee_effect_rwf)),
       ),
-      occurredAtDateKey: dateKey,
+      occurredAtDateKey: zonedDateKey(new Date(t.occurred_at), timezone),
     }));
 
+  // A move between the person's own accounts is kept only for its fee, so a
+  // split of the moved amount does not count (as in getBudgetActuals).
+  const feeOnlyIds = new Set(
+    transactions.filter((t) => Number(t.principal_effect_rwf) === 0).map((t) => t.id),
+  );
   const aggregation = aggregateOutflowsByAllocation(
     outflows,
-    splitsData.map((row) => ({
+    splitsData.filter((row) => !feeOnlyIds.has(row.transaction_id)).map((row) => ({
       transactionId: row.transaction_id,
       allocationType: row.allocation_type as AllocationType,
       amountMinor: BigInt(row.amount_minor),
@@ -586,76 +530,49 @@ export async function generateDailyReportForCandidate(
     const { scope } = access;
     const balanceScope = balanceScopeFor(scope);
 
-    const [
-      rawTransactions,
-      openingBalanceRwf,
-      closingBalanceRwf,
-      allPriorPayloads,
-    ] = await Promise.all([
+    const loadTransactions = (fromKey: string, toKey: string) =>
       fetchSettledTransactions(
         supabase,
         candidate.workspace_id,
-        periodStartUtc,
-        periodEndUtc,
+        dailyReportPeriod(fromKey, candidate.timezone).periodStartUtc,
+        dailyReportPeriod(toKey, candidate.timezone).periodEndUtc,
         scope,
-      ),
-      fetchBalanceBefore(
-        supabase,
-        candidate.workspace_id,
-        periodStartUtc,
-        balanceScope,
-      ),
-      fetchBalanceBefore(
-        supabase,
-        candidate.workspace_id,
-        periodEndUtc,
-        balanceScope,
-      ),
-      fetchPriorReportPayloads(
-        supabase,
-        candidate.workspace_id,
-        candidate.user_id,
-        periodStartUtc,
-        ROLLING_AVERAGE_WINDOW_DAYS,
-      ),
+      );
+
+    const [recentTransactions, opening, closing, firstActivityKey] = await Promise.all([
+      loadTransactions(historyStartKey(dateKey), dateKey),
+      fetchReportBalance(supabase, candidate.workspace_id, periodStartUtc, balanceScope),
+      fetchReportBalance(supabase, candidate.workspace_id, periodEndUtc, balanceScope),
+      fetchFirstActivityKey(supabase, candidate.workspace_id, candidate.timezone, scope),
     ]);
 
-    const priorPayloads = usablePriorPayloads(allPriorPayloads, scope);
-    const transactions = toReportTransactionFacts(rawTransactions);
+    const recentFacts = toReportTransactionFacts(recentTransactions);
+    const transactions = recentFacts.filter((t) =>
+      zonedDateKey(new Date(t.occurredAt), candidate.timezone) === dateKey
+    );
     const snapshot = computeFinancialSnapshot(
       transactions,
-      openingBalanceRwf,
-      closingBalanceRwf,
+      opening.amountRwf,
+      closing.amountRwf,
     );
     const categoryTotals = computeCategoryTotals(transactions);
+    const { averages, monthToDateSpentRwf, consecutiveNegativeDays } = summarizeReportHistory({
+      transactions: recentFacts,
+      dateKey,
+      timezone: candidate.timezone,
+      firstActivityKey,
+    });
 
     const trends = computeTrends({
       todaySpentRwf: snapshot.moneySpentRwf,
-      rolling7DayAvgSpentRwf: average(
-        priorPayloads.map((p) => p.financialSnapshot.moneySpentRwf),
-      ),
+      rolling7DayAvgSpentRwf: averages?.spentRwf ?? null,
       todayReceivedRwf: snapshot.moneyReceivedRwf,
-      rolling7DayAvgReceivedRwf: average(
-        priorPayloads.map((p) => p.financialSnapshot.moneyReceivedRwf),
-      ),
+      rolling7DayAvgReceivedRwf: averages?.receivedRwf ?? null,
       todayFeesRwf: snapshot.feesRwf,
-      rolling7DayAvgFeesRwf: average(
-        priorPayloads.map((p) => p.financialSnapshot.feesRwf),
-      ),
+      rolling7DayAvgFeesRwf: averages?.feesRwf ?? null,
       todayTransactionCount: snapshot.transactionCount,
-      rolling7DayAvgTransactionCount: average(
-        priorPayloads.map((p) => p.financialSnapshot.transactionCount),
-      ),
+      rolling7DayAvgTransactionCount: averages?.transactionCount ?? null,
     });
-
-    const consecutiveNegativeDays = await computeConsecutiveNegativeDays(
-      supabase,
-      candidate.workspace_id,
-      candidate.user_id,
-      snapshot.netMovementRwf,
-      periodStartUtc,
-      scope,
-    );
 
     const alerts = computeReportAlerts({
       transactions,
@@ -667,49 +584,23 @@ export async function generateDailyReportForCandidate(
     const budgetSection = await computeBudgetSection(
       supabase,
       candidate.workspace_id,
-      rawTransactions,
+      loadTransactions,
       dateKey,
-    );
-
-    // Month-to-date spend for the forecast: sum of moneySpentRwf across
-    // this report plus every prior report this month, from already-
-    // persisted snapshots rather than a fresh raw-transaction query -
-    // reports are their own natural cache for historical aggregates
-    // (master prompt §43).
-    const monthStartDateKey = `${dateKey.slice(0, 7)}-01`;
-    const { periodStartUtc: monthStartUtc } = dailyReportPeriod(
-      monthStartDateKey,
       candidate.timezone,
     );
-    const monthPriorPayloads = await fetchPriorReportPayloads(
-      supabase,
-      candidate.workspace_id,
-      candidate.user_id,
-      periodStartUtc,
-      31,
-      monthStartUtc,
-    );
-    const usableMonthPayloads = usablePriorPayloads(monthPriorPayloads, scope);
-    const monthToDateSpentRwf = usableMonthPayloads.reduce(
-      (sum, p) => sum + p.financialSnapshot.moneySpentRwf,
-      0,
-    ) + snapshot.moneySpentRwf;
 
-    // Leaving earlier days out would understate the month, so give no
-    // forecast rather than a low one.
-    const forecast = usableMonthPayloads.length < monthPriorPayloads.length
-      ? null
-      : computeMonthEndForecast(
-        monthToDateSpentRwf,
-        dayOfMonth(dateKey),
-        daysInMonth(dateKey),
-      );
+    const forecast = computeMonthEndForecast(
+      monthToDateSpentRwf,
+      dayOfMonth(dateKey),
+      daysInMonth(dateKey),
+    );
 
     const reportPayload: ReportPayload = {
       schemaVersion: 1,
       dateKey,
       timezone: candidate.timezone,
       financialSnapshot: snapshot,
+      closingBalanceEstimated: closing.estimated,
       categoryTotals,
       trends,
       alerts,

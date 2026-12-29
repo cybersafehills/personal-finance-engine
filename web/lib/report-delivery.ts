@@ -232,6 +232,7 @@ export async function deliverReportForCandidate(
       dateLabel: formatDateKeyLabel(payload.dateKey),
       reportUrl: `${siteUrl()}/reports/${reportRun.id}`,
       closingBalanceRwf: payload.financialSnapshot.closingBalanceRwf,
+      closingBalanceEstimated: payload.closingBalanceEstimated,
       moneyReceivedRwf: payload.financialSnapshot.moneyReceivedRwf,
       moneySpentRwf: payload.financialSnapshot.moneySpentRwf,
       feesRwf: payload.financialSnapshot.feesRwf,

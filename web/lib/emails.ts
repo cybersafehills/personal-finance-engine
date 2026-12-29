@@ -381,6 +381,8 @@ export async function sendDailyReportEmail(params: {
   dateLabel: string;
   reportUrl: string;
   closingBalanceRwf: number | null;
+  /** Recorded activity was added to the last balance known. */
+  closingBalanceEstimated?: boolean;
   moneyReceivedRwf: number;
   moneySpentRwf: number;
   feesRwf: number;
@@ -408,7 +410,11 @@ export async function sendDailyReportEmail(params: {
     {
       type: "rows",
       rows: [
-        { label: "Closing balance", value: closingBalanceText, strong: true },
+        {
+          label: params.closingBalanceEstimated ? "Closing balance (estimated)" : "Closing balance",
+          value: closingBalanceText,
+          strong: true,
+        },
         { label: "Money received", value: formatRwf(params.moneyReceivedRwf) },
         { label: "Money spent", value: formatRwf(params.moneySpentRwf) },
         { label: "Fees", value: formatRwf(params.feesRwf) },

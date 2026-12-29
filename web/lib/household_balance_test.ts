@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { fetchBalanceBefore, heldBalanceFor } from "./household-balance.ts";
+import { balanceFrom, fetchBalanceBefore, fetchReportBalance, heldBalanceFor } from "./household-balance.ts";
 // As text: CI runs these tests without permission to read files.
 import statements from "./statement-generation.ts" with { type: "text" };
 
@@ -77,4 +77,83 @@ Deno.test("statements do not read held household balances", () => {
   assert(!source.includes('from("financial_activity_v")'));
   assert(!source.includes('from("transaction_balances")'));
   assert(!source.includes("heldBalanceFor"));
+});
+
+const baseline = { amount: 31070, asOf: "2026-12-22T12:00:00Z", recordedAt: "2026-12-22T12:00:10Z" };
+let effectId = 0;
+const effect = (occurred_at: string, principal: number | null, over: Record<string, unknown> = {}) => ({
+  id: `e${effectId++}`, occurred_at, created_at: occurred_at, principal_effect_rwf: principal, fee_effect_rwf: 0,
+  settlement_state: "settled", affects_balance: true, ...over,
+});
+
+Deno.test("an entry added by hand after the last known balance changes the report's balance", () => {
+  assertEquals(balanceFrom(baseline, [effect("2026-12-28T10:00:00Z", -700)]), { amountRwf: 30370, estimated: true });
+  assertEquals(balanceFrom(baseline, []), { amountRwf: 31070, estimated: false });
+});
+
+Deno.test("the transaction that carried the balance is not counted twice", () => {
+  const same = effect(baseline.asOf, 30000, { created_at: baseline.recordedAt });
+  assertEquals(balanceFrom(baseline, [same]), { amountRwf: 31070, estimated: false });
+});
+
+Deno.test("unsettled activity leaves the last known balance as it was", () => {
+  const rows = [effect("2026-12-28T11:00:00Z", -1000), effect("2026-12-28T12:00:00Z", null, { settlement_state: "pending" })];
+  assertEquals(balanceFrom(baseline, rows), { amountRwf: 31070, estimated: false });
+  assertEquals(balanceFrom(baseline, [effect("2026-12-28T11:00:00Z", null)]).amountRwf, 31070);
+});
+
+Deno.test("failed, reversed and not-counted rows do not move the balance", () => {
+  const rows = [
+    effect("2026-12-28T11:00:00Z", 0, { settlement_state: "failed", affects_balance: false }),
+    effect("2026-12-28T11:00:01Z", -500, { settlement_state: "reversed" }),
+    effect("2026-12-28T11:00:02Z", -500, { affects_balance: false }),
+  ];
+  assertEquals(balanceFrom(baseline, rows), { amountRwf: 31070, estimated: false });
+});
+
+/** The known balance first, then one page of later rows. */
+function balanceQueries() {
+  const calls: unknown[][] = [];
+  const db = {
+    from(table: string) {
+      calls.push(["from", table]);
+      let after = "";
+      const chain: Record<string, unknown> = {
+        maybeSingle: () => Promise.resolve({
+          data: table === "balance_observations" ? null : {
+            balance_after_rwf: 900, account_id: "a1", occurred_at: baseline.asOf, created_at: baseline.recordedAt,
+          },
+          error: null,
+        }),
+        then: (done: (page: unknown) => void) =>
+          done({ data: after.startsWith("0000") ? [effect("2026-12-28T11:00:00Z", -100)] : [], error: null }),
+      };
+      for (const name of ["select", "eq", "not", "neq", "lt", "gte", "gt", "in", "order", "limit"]) {
+        chain[name] = (...args: unknown[]) => {
+          if (name === "gt") after = String(args[1]);
+          calls.push([name, ...args]);
+          return chain;
+        };
+      }
+      return chain;
+    },
+  };
+  return { db: db as never, calls, used: (name: string) => calls.filter((c) => c[0] === name).map((c) => c.slice(1)) };
+}
+
+Deno.test("a report allowed no balance reads nothing", async () => {
+  const q = balanceQueries();
+  assertEquals(await fetchReportBalance(q.db, "w", new Date(0), { kind: "none" }), { amountRwf: null, estimated: false });
+  assertEquals(q.calls, []);
+});
+
+Deno.test("a household balance uses only the allowed sources, for the later entries too", async () => {
+  const q = balanceQueries();
+  const scope = { kind: "sources" as const, sourceIds: ["s1"] };
+  assertEquals(await fetchReportBalance(q.db, "w", new Date("2026-12-29T00:00:00Z"), scope), { amountRwf: 800, estimated: true });
+  const tables = q.used("from").map(([table]) => table);
+  assertEquals(tables[0], "financial_activity_v");
+  assert(!tables.includes("balance_observations"));
+  assertEquals(q.used("in").length, tables.length);
+  assert(q.used("in").every((args) => JSON.stringify(args) === '["financial_source_id",["s1"]]'));
 });
