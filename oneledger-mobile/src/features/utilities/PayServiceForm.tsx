@@ -1,7 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { createPayIntent, fetchPayConfig } from "@/api/mobile-api";
@@ -22,6 +22,7 @@ import { formatRwf } from "@/lib/money";
 import { readWholeRwf } from "@/lib/amount-input";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { keyboardBehavior } from "@/lib/keyboard";
 
 import { providerLogo } from "../../../../web/shared/institutions";
 import { matchUtilityCode, payableNetworks, utilitySlots, type UtilityService } from "../../../../web/shared/utility-services";
@@ -216,7 +217,7 @@ export function PayServiceForm({ service, provider, name: companyName }: { servi
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
       <ScreenHeader title={slotTitle(slot, t)} />
-      <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
+      <KeyboardAvoidingView style={styles.safe} behavior={keyboardBehavior} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
           <View style={styles.row}>
             <ProviderLogo logo={providerLogo(slot.provider)} name={slot.name} size={44} />

@@ -52,10 +52,12 @@ function AndroidStatus({ children }: Draw) {
  */
 export function TrackingConsole({ always = false }: { always?: boolean }) {
   const { hidden, dismiss } = useDismissed("tracking-invite");
+  // The status word is already in the chosen language.
+  const words = useMessages();
   return <TrackingStatus>{(model) => {
     if (always) return <ConsoleCard model={model} />;
     if (!model.banner) return null;
-    const invitation = model.status === "Not set up";
+    const invitation = model.status === words.connect.tracking.notSetUp;
     if (invitation && hidden) return null;
     return <ConsoleCard model={model} onDismiss={invitation ? dismiss : undefined} />;
   }}</TrackingStatus>;

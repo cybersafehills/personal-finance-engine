@@ -700,6 +700,7 @@ const en = {
       buyFailed: "Couldn't complete that. If you were charged, your plan will update by itself.",
       restoreFailed: "Couldn't restore purchases. Please try again.",
       manageFallback: "Open the Settings app, tap your name, then Subscriptions.",
+      manageOnIphone: "If you subscribed on an iPhone, change or cancel it there: Settings > your name > Subscriptions.",
       saveProgressFailed: "Couldn't save your progress. Try again, or close and return later.",
       businessMonthly: "Business is offered monthly or yearly. Billing changed to monthly.",
       daysFree: (n: number) => `${n} days free`,

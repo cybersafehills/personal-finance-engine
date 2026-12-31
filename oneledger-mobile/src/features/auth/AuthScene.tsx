@@ -20,6 +20,7 @@ import { RevealFocusedField, useFocusedFieldInView } from "@/hooks/useFocusedFie
 import { authScenes, journey } from "@/theme/journey-art";
 import { getMessages, useMessages } from "@/i18n";
 import { fonts, MAX_FONT_SCALE } from "@/theme/typography";
+import { keyboardBehavior } from "@/lib/keyboard";
 
 export const SCENES = authScenes;
 
@@ -63,7 +64,7 @@ export function AuthScene({ title, subtitle, children, footer }: { title: string
       <StatusBar style={look === "night" ? "light" : "dark"} />
       <Backdrop width={width} height={height} />
       <SafeAreaView style={styles.fill} edges={["top", "left", "right", "bottom"]}>
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <KeyboardAvoidingView style={styles.fill} behavior={keyboardBehavior}>
           <ScrollView ref={page} style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={styles.top}>
               <CenteredMark animated onDark={look === "night"} />

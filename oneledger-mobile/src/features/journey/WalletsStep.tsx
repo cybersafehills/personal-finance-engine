@@ -10,6 +10,7 @@ import { WalletSetup } from "@/features/wallets/WalletSetup";
 import { useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { keyboardBehavior } from "@/lib/keyboard";
 
 export function WalletsStep({ busy, problem, onBack, onDone, onSeePlans }: {
   busy: boolean;
@@ -25,7 +26,7 @@ export function WalletsStep({ busy, problem, onBack, onDone, onSeePlans }: {
   const { list, extras, failed, message, refresh } = useWalletSetupData();
   return (
     <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.screen} behavior={keyboardBehavior}>
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"} contentContainerStyle={styles.body}>
           <Pressable accessibilityRole="button" accessibilityLabel={common.back} disabled={busy} onPress={onBack} style={styles.back}>
             <Feather name="arrow-left" size={22} color={colors.textPrimary} />

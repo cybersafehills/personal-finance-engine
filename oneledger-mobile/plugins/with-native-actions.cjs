@@ -18,8 +18,10 @@ ${ACTIONS.map(([id]) => `  <shortcut android:shortcutId="${id}" android:enabled=
   </shortcut>`).join('\n')}
 </shortcuts>\n`;
 }
-function stringsXml() {
-  return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${ACTIONS.map(([id, label]) => `  <string name="ol_action_${id.replaceAll('-', '_')}">${label}</string>`).join('\n')}\n</resources>\n`;
+// The long-press menu's names on a phone set to French.
+const FRENCH = Object.fromEntries(ACTIONS.map(([id, label]) => [id, require('./ios-actions-strings.cjs').FR[label]]));
+function stringsXml(names = {}) {
+  return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${ACTIONS.map(([id, english]) => [id, names[id] ?? english]).map(([id, label]) => `  <string name="ol_action_${id.replaceAll('-', '_')}">${label}</string>`).join('\n')}\n</resources>\n`;
 }
 function withNativeActions(config, { iosAppIntents = false, iosWidgets = false } = {}) {
   // Remains opt-in until a full Xcode build, intent metadata extraction and
@@ -111,9 +113,12 @@ function withNativeActions(config, { iosAppIntents = false, iosWidgets = false }
     await fs.mkdir(path.join(res, 'values'), { recursive: true });
     await fs.writeFile(path.join(res, 'xml/oneledger_shortcuts.xml'), shortcutsXml(mod.android.package));
     await fs.writeFile(path.join(res, 'values/oneledger_shortcuts.xml'), stringsXml());
+    await fs.mkdir(path.join(res, 'values-fr'), { recursive: true });
+    await fs.writeFile(path.join(res, 'values-fr/oneledger_shortcuts.xml'), stringsXml(FRENCH));
     return mod;
   }]);
 }
 module.exports = withNativeActions;
 module.exports.shortcutsXml = shortcutsXml;
 module.exports.stringsXml = stringsXml;
+module.exports.FRENCH = FRENCH;

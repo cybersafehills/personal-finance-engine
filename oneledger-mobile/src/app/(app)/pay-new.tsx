@@ -5,7 +5,7 @@ import { usePayPrompt } from "@/features/app-experience/payPrompt";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
-import { AppState, BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from "react-native";
+import { AppState, BackHandler, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 
@@ -67,6 +67,7 @@ import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { useMessages } from "@/i18n/messages";
 import { serverText } from "@/features/pay/server-text";
+import { keyboardBehavior } from "@/lib/keyboard";
 
 // The Pay screen: choose what the payment is for, dial the number and amount on the
 // pad, and tap Pay once. That tap prepares the payment and opens the phone's dialer
@@ -889,7 +890,7 @@ export default function PayNew() {
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
       <ScreenHeader title={person ? m.newPayment.sendTitle : m.newPayment.merchantTitle} />
       <Stack.Screen options={pageHeader({ headerRight: () => <Pressable accessibilityRole="button" accessibilityLabel={m.newPayment.moreWays} disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.headerMore}><Feather name="more-horizontal" size={22} color={colors.textPrimary}/></Pressable> })} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={keyboardBehavior} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">{m.newPayment.accountGone}</Text> : null}
           {/* The Express suggestion, only on an untouched form, as a pop-up just below the receiver box;

@@ -7,7 +7,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, FadeIn, FadeInLeft, FadeInRight, FadeOut, ReduceMotion, withTiming, type EntryAnimationsValues, type LayoutAnimation } from "react-native-reanimated";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 
@@ -131,7 +131,9 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   }, [heldTier, spaces, activeId]);
   // Apple's page can only change a subscription there is. From a Space without one, "subscribing" there
   // restarts an old subscription for whichever Space or account it was first bought for.
-  const canManage = held !== null || !data || data.storedPlan !== "free";
+  // Android has no store here, and Apple's page means nothing on it: the sheet says where to go instead.
+  const onAndroid = Platform.OS === "android";
+  const canManage = !onAndroid && (held !== null || !data || data.storedPlan !== "free");
   const offer = storeOffer({ plan: selected, interval });
   // Only the store knows whether this person still has a free trial.
   const offerTrial = offer !== null && offer.trialDays !== null;
@@ -346,7 +348,7 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
           {data ? <><Text variant="title">{planLabel(data.plan)}{data.onTrial && !data.granted ? w.trialSuffix : ""}</Text>{data.onTrial && data.trialEndsAt ? <Text variant="caption">{w.trialEnds(formatFullDateTime(data.trialEndsAt))}</Text> : null}{heldNote}<Text variant="caption" color="textSecondary">{w.recordsStay}</Text>{data.granted ? <Text variant="caption">{w.granted({ earned: data.granted.earned, plan: planLabel(data.granted.plan), until: data.granted.endsAt ? formatFullDateTime(data.granted.endsAt) : null, paidSeparate: data.storedPlan !== "free" })}</Text> : null}{error ? <Text color="attention">{w.refreshFailed}</Text> : null}</> : error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : <ActivityIndicator accessibilityLabel={w.loadingPlan} color={colors.brandAmber}/>}
           {data ? <CurrentPlanDetails stored={data.plan} credits={data.credits}/> : null}
           <Button label={refreshing ? w.refreshing : !data && error ? words.common.tryAgain : w.refresh} variant="secondary" loading={refreshing} onPress={refresh}/>
-          {canManage ? <Button label={w.manage} variant="ghost" onPress={() => void manage()}/> : null}
+          {canManage ? <Button label={w.manage} variant="ghost" onPress={() => void manage()}/> : onAndroid && data && data.storedPlan !== "free" ? <Text variant="caption" color="textSecondary">{w.manageOnIphone}</Text> : null}
         </> : sheet === "billing" ? <>
           <Text variant="heading" accessibilityRole="header">{words.billingTitle}</Text>
           <Text variant="title">{w.oneLedgerPlan(plan.name)}</Text>

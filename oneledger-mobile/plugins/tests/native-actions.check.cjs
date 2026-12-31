@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { shortcutsXml, stringsXml } = require('../with-native-actions.cjs');
+const { shortcutsXml, stringsXml, FRENCH } = require('../with-native-actions.cjs');
 const { XML } = require('expo/config-plugins');
 test('Android shortcuts encode only navigation, not a payment operation', async () => {
   const xml = await XML.parseXMLAsync(shortcutsXml('me.oneledger.app'));
@@ -14,6 +14,8 @@ test('Android shortcuts encode only navigation, not a payment operation', async 
   }
   const strings = await XML.parseXMLAsync(stringsXml());
   assert.equal(strings.resources.string.length, shortcuts.length);
+  assert.deepEqual(Object.keys(FRENCH).sort(), shortcuts.map(s => s.$['android:shortcutId']).sort());
+  assert.match(stringsXml(FRENCH), />Payer</);
   assert.throws(() => shortcutsXml('bad" android:data="evil'));
 });
 

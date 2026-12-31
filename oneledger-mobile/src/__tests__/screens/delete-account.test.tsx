@@ -1,6 +1,6 @@
 import * as Linking from "expo-linking";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 
 import DeleteAccount from "@/app/(app)/delete-account";
 import { resetRouterMock, router } from "@/test/router-mock";
@@ -35,6 +35,14 @@ beforeEach(() => {
 });
 
 describe("Delete account screen", () => {
+  it("sends an Android user back to the iPhone they subscribed on", async () => {
+    const os = jest.replaceProperty(Platform, "OS", "android");
+    await render(<DeleteAccount />);
+    expect(await screen.findByText(/Cancel it on that iPhone/)).toBeTruthy();
+    expect(screen.queryByText(/App Store/)).toBeNull();
+    os.restore();
+  });
+
   it("sends nothing until the second confirmation", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     mockApi.scheduleDeletion.mockResolvedValue(scheduled);

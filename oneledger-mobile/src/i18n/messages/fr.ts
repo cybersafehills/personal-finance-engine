@@ -673,6 +673,7 @@ const fr: Messages = {
       buyFailed: "Impossible de terminer l'opération. Si vous avez été facturé, votre formule se mettra à jour automatiquement.",
       restoreFailed: "Impossible de restaurer les achats. Veuillez réessayer.",
       manageFallback: "Ouvrez l'app Réglages, touchez votre nom, puis Abonnements.",
+      manageOnIphone: "Si vous vous êtes abonné sur un iPhone, modifiez ou annulez l'abonnement sur celui-ci : Réglages > votre nom > Abonnements.",
       saveProgressFailed: "Impossible d'enregistrer votre progression. Réessayez, ou fermez et revenez plus tard.",
       businessMonthly: "Business est proposé au mois ou à l'année. La facturation est passée au mois.",
       daysFree: (n) => `${n}\u00a0jours offerts`,

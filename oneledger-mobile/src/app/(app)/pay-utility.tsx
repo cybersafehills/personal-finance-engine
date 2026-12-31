@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { createPayIntent } from "@/api/mobile-api";
@@ -20,6 +20,7 @@ import { readWholeRwf } from "@/lib/amount-input";
 import { formatRwf } from "@/lib/money";
 import { PayServiceForm } from "@/features/utilities/PayServiceForm";
 import { space } from "@/theme/tokens";
+import { keyboardBehavior } from "@/lib/keyboard";
 
 import { isUtilityService } from "../../../../web/shared/utility-services";
 
@@ -114,7 +115,7 @@ function AirtimeForm() {
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
       <ScreenHeader title={words.airtimeTitle} />
-      <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
+      <KeyboardAvoidingView style={styles.safe} behavior={keyboardBehavior} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
           <SegmentedControl label={words.whoLabel} value={who} onChange={(v) => { setWho(v); setMessage(null); }} disabled={submitting} options={[{ value: "mine", label: words.mine }, { value: "other", label: words.other }]} />
           {who === "mine" ? (
