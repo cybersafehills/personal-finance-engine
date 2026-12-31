@@ -20,7 +20,7 @@ Keep it private
 What is included
 The Free plan has one wallet and unlimited transactions. Budgets, savings goals, extra wallets and sharing with other people need a paid plan. Paid plans are not sold in the Android app.
 
-You need an account and an internet connection to set up OneLedger. The app is in English and French. It is for people aged 16 or older.
+You need an account and an internet connection to set up OneLedger. The app is in English and French.
 
 Terms of Use: https://app.oneledger.me/legal/terms
 Privacy Policy: https://app.oneledger.me/legal/privacy

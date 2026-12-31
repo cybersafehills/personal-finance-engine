@@ -20,7 +20,7 @@ Gardez-le privé
 Ce qui est compris
 La formule Free (gratuite) comprend un portefeuille et des transactions illimitées. Les budgets, les objectifs d’épargne, les portefeuilles supplémentaires et le partage avec d’autres personnes demandent une formule payante. Les formules payantes ne sont pas vendues dans l’application Android.
 
-Il faut un compte et une connexion internet pour configurer OneLedger. L’application est en français et en anglais. Elle s’adresse aux personnes de 16 ans ou plus.
+Il faut un compte et une connexion internet pour configurer OneLedger. L’application est en français et en anglais.
 
 Conditions d’utilisation : https://app.oneledger.me/legal/terms
 Politique de confidentialité : https://app.oneledger.me/legal/privacy

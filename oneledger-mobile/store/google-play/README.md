@@ -34,6 +34,8 @@ because they need a paid plan.
 | 7 | Form to add a transaction by hand | Formulaire pour ajouter une transaction à la main |
 | 8 | Importing a CSV statement into a wallet | Import d'un relevé CSV dans un portefeuille |
 
+Google's forms and the reviewer notes are drafted in [forms.md](forms.md) and [review-notes.txt](review-notes.txt). The owner approved the answers on 31 December 2026; lines in [BRACKETS] in the notes are not true yet.
+
 Category: Finance. Support address: contact@cybersafehills.com. Website: https://www.oneledger.me.
 
 ## Before it goes live
@@ -43,7 +45,7 @@ Category: Finance. Support address: contact@cybersafehills.com. Website: https:/
 - The "Open your provider's payment code" part also needs one check on a real Android phone. If it fails, remove it.
 - "Paid plans are not sold in the Android app" must change if that decision changes.
 - The icon here has two stray green slivers removed. The app's own icon still has them.
-- The setup guide says 18+; the Privacy Policy says 16 or older. The texts follow the policy.
+- Google's audience is set to 18 and over, so the texts give no age. The Privacy Policy's minimum stays 16.
 
 ## Where the claims come from
 
@@ -54,7 +56,6 @@ Category: Finance. Support address: contact@cybersafehills.com. Website: https:/
 | Plans are not sold on Android | `docs/google-play-setup.md`; the store module is Apple only |
 | CSV goes into a franc account | `oneledger-mobile/src/app/(app)/import-statement.tsx` |
 | Fingerprint, face or passcode | `oneledger-mobile/src/i18n/areas/account.ts` |
-| 16 or older | `web/components/legal/PrivacyPolicy.tsx` |
 
 ## Check and redraw
 
