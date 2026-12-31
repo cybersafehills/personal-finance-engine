@@ -32,7 +32,7 @@ jobs:
       # network hiccups. Cache it across runs so a transient failure can't
       # recur once it's warm.
       - name: Cache Robolectric framework jars
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-android-all-${{ runner.os }}-v1
