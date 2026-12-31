@@ -28,6 +28,9 @@ jest.mock("@/features/pairing/pairing", () => ({
   listPairableAccounts: () => mockListAccounts(),
   connectThisPhone: (account: unknown) => mockConnectThisPhone(account),
 }));
+const mockRecordConsent = jest.fn();
+jest.mock("@/features/capture/consent", () => ({ recordTrackingConsent: (...args: unknown[]) => mockRecordConsent(...args) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "user-1" }));
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://app.example.test" } }));
 
 const account = { id: "a1", name: "MTN MoMo", provider: "mtn_momo", workspaceId: "w1" };
@@ -46,7 +49,7 @@ let appState: ((s: string) => void) | undefined;
 
 beforeEach(() => {
   resetRouterMock();
-  [mockHealth, mockPair, mockSendTest, mockOpenAccessSettings, mockListAccounts, mockConnectThisPhone].forEach((m) =>
+  [mockHealth, mockPair, mockSendTest, mockOpenAccessSettings, mockListAccounts, mockConnectThisPhone, mockRecordConsent].forEach((m) =>
     m.mockReset(),
   );
   flags.supported = true;
@@ -73,6 +76,11 @@ describe("Connect wizard: disclosure and connecting", () => {
     expect(screen.getByText("What is sent to OneLedger")).toBeTruthy();
     expect(screen.getByText("What stays on your phone")).toBeTruthy();
     expect(screen.getByText(/does not read your SMS inbox/)).toBeTruthy();
+    // Every kind of message that is sent is named, not MoMo alone.
+    expect(screen.getByText(/MTN MoMo, Airtel Money, bank alerts and electricity token receipts/)).toBeTruthy();
+    expect(screen.getByText(/whole text of the message/)).toBeTruthy();
+    expect(screen.getByText(/Signing out of OneLedger also stops it/)).toBeTruthy();
+    expect(mockRecordConsent).not.toHaveBeenCalled();
     expect(screen.getByText("Step 1 of 3")).toBeTruthy();
     // Nothing is connected or enabled before the person agrees.
     expect(mockConnectThisPhone).not.toHaveBeenCalled();
@@ -83,6 +91,13 @@ describe("Connect wizard: disclosure and connecting", () => {
     await render(<Connect />);
     await fireEvent.press(await screen.findByText("Not now"));
     expect(router.back).toHaveBeenCalled();
+    expect(mockRecordConsent).not.toHaveBeenCalled();
+  });
+
+  it("records the agreement, for this person and language, when they agree", async () => {
+    await render(<Connect />);
+    await acceptDisclosure();
+    expect(mockRecordConsent).toHaveBeenCalledWith("user-1", "en");
   });
 
   it("connects this phone to the chosen account, then moves on to allowing access", async () => {

@@ -32,6 +32,11 @@ object CaptureScheduler {
             .enqueueUniqueWork(DRAIN_ONESHOT, ExistingWorkPolicy.APPEND_OR_REPLACE, work)
     }
 
+    /** Called on disconnect: a drain already waiting for a network has nothing left to send. */
+    fun cancelDrain(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(DRAIN_ONESHOT)
+    }
+
     /** Called from Application start and BOOT_COMPLETED. */
     fun ensurePeriodic(context: Context) {
         val work = PeriodicWorkRequestBuilder<CaptureUploadWorker>(6, TimeUnit.HOURS)

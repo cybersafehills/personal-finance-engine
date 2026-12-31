@@ -56,6 +56,10 @@ class CaptureNotificationListenerService : NotificationListenerService() {
         if (notification.isOngoing) return
         if (notification.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         if (notification.packageName in IGNORED_NOTIFICATION_PACKAGES) return
+        // Not connected to an account (never set up, disconnected, or signed
+        // out): nothing is read and nothing is kept. Notification access can
+        // stay switched on in system settings long after the person has left.
+        if (!CaptureGraph.get(applicationContext).deviceStore.isPaired) return
 
         val text = extractText(notification)
         if (text == null) {

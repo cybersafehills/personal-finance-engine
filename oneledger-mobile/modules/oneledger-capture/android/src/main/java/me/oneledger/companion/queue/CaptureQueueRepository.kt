@@ -67,6 +67,13 @@ class CaptureQueueRepository(private val dao: QueuedCaptureDao) {
         }
     }
 
+    /**
+     * Forget every waiting message. Called when the phone is disconnected
+     * (the button, sign-out, or the session ending): what one person's phone
+     * captured must never be sent under the next person's connection.
+     */
+    suspend fun clear() = dao.deleteAll()
+
     suspend fun stats(now: Long = System.currentTimeMillis()): QueueStats {
         val oldest = dao.oldestCreatedAt()
         return QueueStats(
