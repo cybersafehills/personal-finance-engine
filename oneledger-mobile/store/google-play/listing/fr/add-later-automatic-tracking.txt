@@ -1,0 +1,2 @@
+Enregistrez vos messages d’argent automatiquement (facultatif)
+Si vous autorisez l’accès aux notifications, OneLedger peut lire les messages d’argent qui arrivent sur votre téléphone (mobile money, banque et reçus d’électricité) pour les ajouter à vos opérations. Le texte de ces messages est envoyé à votre compte OneLedger. C’est désactivé tant que vous ne l’activez pas, vous pouvez l’arrêter à tout moment, et tout le reste fonctionne sans cela.

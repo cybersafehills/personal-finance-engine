@@ -1,0 +1,2 @@
+Record money messages automatically (optional)
+If you allow notification access, OneLedger can read the money messages that arrive on your phone (mobile money, bank messages and electricity receipts) to add them to your records. The text of those messages is sent to your OneLedger account. It is off until you turn it on, you can turn it off at any time, and everything else works without it.
