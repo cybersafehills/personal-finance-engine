@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyChoicesPage() {
   return (
-    <LegalPage title="Privacy choices and account deletion" updated="22 December 2026">
+    <LegalPage title="Privacy choices and account deletion" updated="31 December 2026">
       <LegalSection title="Delete your OneLedger account">
         <ul className={legalList}>
           <li>
@@ -64,6 +64,16 @@ export default function PrivacyChoicesPage() {
           people and payment requests. For anything else we hold, such as
           uploaded documents, subscription records or support messages, write to{" "}
           <PrivacyEmail />.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Delete some of your data">
+        <p className={legalBody}>
+          To have particular records deleted without closing your account, write
+          to <PrivacyEmail /> from the email address on the account and tell us
+          which ones. Removing a transaction in the app takes it out of your
+          balance and reports, but keeps it on record so that you can put it
+          back.
         </p>
       </LegalSection>
 

@@ -6,7 +6,7 @@ export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 export const CONTACT_EMAIL = "contact@cybersafehills.com";
 export const PRIVACY_POLICY = {
   "title": "OneLedger Privacy Policy",
-  "updated": "26 December 2026",
+  "updated": "31 December 2026",
   "sections": [
     {
       "title": null,
@@ -57,17 +57,17 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Messages:",
-          "text": " the full text of mobile-money and similar transaction messages sent to OneLedger by Android capture, by your iPhone Shortcut or by email to your private import address. Newer versions of the Shortcut also send who the message came from."
+          "text": " the full text of mobile-money, bank, electricity-token and similar transaction messages sent to OneLedger by Android capture, by your iPhone Shortcut or by email to your private import address. Newer versions of the Shortcut also send who the message came from."
         },
         {
           "kind": "bullet",
           "term": "Devices:",
-          "text": " pairing credentials and, if you turn on alerts, a push token and your phone’s platform."
+          "text": " pairing credentials, your phone’s model when you connect an Android phone for Automatic Tracking and, if you turn on alerts, a push token and your phone’s platform."
         },
         {
           "kind": "bullet",
           "term": "Use of the service:",
-          "text": " notifications you have read, services you recently used, referrals and suggestions you send us, and technical logs needed to run and protect the service."
+          "text": " notifications you have read, services you recently used, referrals and suggestions you send us, the words you search for in your transactions, which are sent to our servers to find them and may remain in technical logs, and technical logs needed to run and protect the service."
         },
         {
           "kind": "bullet",
@@ -83,6 +83,11 @@ export const PRIVACY_POLICY = {
           "kind": "bullet",
           "term": "Error reports:",
           "text": " when the website, the apps or our servers hit an error, we may receive a report with the type of error, where in our code it happened, the app or browser version and the type of phone. It does not include the error’s message, the address of the page, your name or account, or any of your records. Sending it uses your internet connection, so the provider’s servers see your IP address; we ask them not to store it."
+        },
+        {
+          "kind": "bullet",
+          "term": "Google software on Android:",
+          "text": " the Android app includes Google software that delivers alerts and reads codes and posters. It sends Google technical data, such as an identifier for this installation of the app, your phone’s model and software version, the app version, how fast scanning worked and any error codes. Google uses it to deliver alerts and to check and improve its software. This technical data does not include your financial records. The text of an alert also passes through Google, as described under Alerts."
         },
         {
           "kind": "bullet",
@@ -178,12 +183,12 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Camera:",
-          "text": " to read payment QR codes and merchant posters. Posters are read on your phone and the photo is deleted afterwards. The text read from a code or poster may be sent to your account to prepare a payment."
+          "text": " to read payment QR codes and merchant posters. Codes and posters are read on your phone, and the photo of a poster is deleted afterwards. On Android this uses Google’s scanning software, described under Google software on Android. The text read from a code or poster may be sent to your account to prepare a payment."
         },
         {
           "kind": "bullet",
           "term": "Photos:",
-          "text": " only the picture you choose as your profile photo is uploaded."
+          "text": " only the pictures you choose are uploaded: your profile photo and, where bills are available, a picture or file of a bill."
         },
         {
           "kind": "bullet",
@@ -193,7 +198,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Android notification access:",
-          "text": " if you turn it on, the app checks posted notifications on your phone. Only messages that match a known financial provider are sent to your account, with the time, the sending app and the app version. Others are discarded on the phone. You can turn access off in Android settings."
+          "text": " if you turn it on, the app checks the notifications that appear on your phone, from any app. It looks for money messages: mobile money, bank alerts and electricity tokens. The whole text of those messages is sent to your account, with the time and the app version. The text can include names, phone numbers and your balance. Other notifications are discarded on the phone. The app does not read your SMS inbox. To stop it, disconnect your phone in the app or turn access off in Android settings. Newer versions of the app also stop when you sign out."
         },
         {
           "kind": "bullet",
@@ -228,7 +233,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Service providers",
-          "text": " who process data for us: Supabase (database, sign-in and files), Vercel (web hosting), Resend (email), Pindo (text messages in Rwanda: your number and the code), Sentry (error reports), and Expo, Apple and Google (alerts)."
+          "text": " who process data for us: Supabase (database, sign-in and files), Vercel (web hosting), Resend (email), Pindo (text messages in Rwanda: your number and the code), Sentry (error reports), and Expo, Apple and Google (alerts and, on Android, reading codes and posters)."
         },
         {
           "kind": "bullet",
@@ -270,7 +275,7 @@ export const PRIVACY_POLICY = {
       "blocks": [
         {
           "kind": "paragraph",
-          "text": "The web app uses cookies needed to sign you in, keep you signed in, remember your chosen Space and complete sign-up or a connection you start. Your browser also remembers a few display choices. The apps keep your session in secure storage and may keep an encrypted copy of your records on the phone for offline use. We do not use advertising cookies or third-party analytics."
+          "text": "The web app uses cookies needed to sign you in, keep you signed in, remember your chosen Space and complete sign-up or a connection you start. Your browser also remembers a few display choices. The apps keep your session in secure storage and may keep an encrypted copy of your records on the phone for offline use. On Android, a money message waiting to be sent stays in the app’s private storage on your phone until it is sent. We do not use advertising cookies, and we do not use another company’s analytics service to follow what you do in OneLedger. Google software on Android, described above, sends Google limited technical data."
         }
       ]
     },
@@ -335,7 +340,7 @@ export const PRIVACY_POLICY = {
 } as LegalDocument;
 export const PRIVACY_CHOICES = {
   "title": "Privacy choices and account deletion",
-  "updated": "22 December 2026",
+  "updated": "31 December 2026",
   "sections": [
     {
       "title": "Delete your OneLedger account",
@@ -372,6 +377,15 @@ export const PRIVACY_CHOICES = {
         {
           "kind": "paragraph",
           "text": "In the app or on the web, open Your data and choose Export. The file holds your profile, wallets, transactions, budgets, goals, rules, people and payment requests. For anything else we hold, such as uploaded documents, subscription records or support messages, write to privacy@cybersafehills.com."
+        }
+      ]
+    },
+    {
+      "title": "Delete some of your data",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "To have particular records deleted without closing your account, write to privacy@cybersafehills.com from the email address on the account and tell us which ones. Removing a transaction in the app takes it out of your balance and reports, but keeps it on record so that you can put it back."
         }
       ]
     },

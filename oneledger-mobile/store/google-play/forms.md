@@ -23,8 +23,9 @@ only after Google verifies the account, so match each question to its wording on
 - [ ] `EXPO_PUBLIC_SENTRY_DSN` is still unset for that build. If it is set, add **Crash logs**.
 - [ ] The live switches are read again: offers, offer counting, bills, credits, lender summary, AI assessment.
       If offer counting is ever switched on, review App interactions and add Advertising or marketing.
-- [ ] The Privacy Policy matches this form; Google requires it. It does not yet mention the technical data Google's scanner
-      and alert libraries collect, and it says "no third-party analytics". It names search words nowhere.
+- [ ] The matching Privacy Policy and privacy choices page are live; Google requires it. The wording was approved on
+      31 December 2026 and is in the code, but not published. See
+      [the changes](../../../docs/policy-compliance/drafts/android-privacy.md).
 - [ ] Permissions and libraries are read again from the store build itself. These answers come from the Build 15 test file.
 - [ ] Someone decides on the wording about plans. The Terms inside the app say plans are "sold only in the iPhone and iPad
       app". Google forbids leading people to another way to pay, and its page does not say whether plain words with no link
@@ -38,7 +39,7 @@ only after Google verifies the account, so match each question to its wording on
 | Is all of it encrypted in transit? | **Yes** (HTTPS only) |
 | Can people create an account in the app? | **Yes**, with an email address and password |
 | Account deletion address | `https://app.oneledger.me/legal/privacy-choices` |
-| Can people ask to delete some data without deleting the account? | **No for now.** They can, but that page does not say so. Add a line to the page, then answer Yes with the same address |
+| Can people ask to delete some data without deleting the account? | **Yes**, with the same address, once the updated page is live. Until then the answer is No |
 | Independent security review | **No** |
 
 **Shared: No for every type.** Companies that process data for us are not "sharing" under Google's rules, nor is
