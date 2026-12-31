@@ -1,8 +1,10 @@
 // The people-sticker catalogue. Every entry is a person (or small group)
 // emoji built from a base, an optional skin tone and an optional ZWJ job
 // suffix, so the set stays consistent and a new entry is one line. Only
-// emoji from Unicode 12.1 or earlier are used: they render on every iOS and
-// Android release the app supports. Ids are stable, lower-case slugs and are
+// emoji from Emoji 12.1 or earlier are used: every supported iPhone and Android
+// 11 or later draws them all. Android 7 to 10 miss some (Android 7.0 draws none of
+// the 🧑 people or the jobs), so ask canDrawSticker (drawable.ts) before showing one
+// and never store the answer. Ids are stable, lower-case slugs and are
 // stored in profiles.profile_avatar; never rename or reuse one. The database
 // check accepts any slug of that shape (see the 20270307 migration), so the
 // catalogue can grow without another migration. Keep web/lib/profile/stickers.ts

@@ -8,6 +8,7 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { AVATAR_COLORS, SKIN_TONES, STICKER_CATEGORIES, stickersFor, type Avatar } from "./model";
 import { swatchRow, withSkinTone } from "./picker-layout";
+import { canDrawSticker } from "./drawable";
 import type { Gender } from "./gender";
 import { SelectedBadge } from "./SelectedBadge";
 import { StickerPager } from "./StickerPager";
@@ -17,6 +18,18 @@ import { getMessages, useMessages } from "@/i18n/messages";
 const KINDS = ["initials", "sticker", "photo"] as const;
 const CATEGORIES = [...STICKER_CATEGORIES.map((c) => c.id), "classic"] as const;
 type Category = StickerCategory | "classic";
+
+/** The stickers offered in a category: ones that fit the person and that this phone can draw. */
+function offered(category: Category, tone: number, gender: Gender | null) {
+  const all = category === "classic" ? LEGACY_STICKERS : stickersFor(category, tone).filter((s) => stickerFits(s.id, gender));
+  return all.filter((s) => canDrawSticker(s.glyph));
+}
+/** The first sticker for someone who has none: a man, a woman, or a person who shows neither. */
+function firstSticker(tone: number, gender: Gender | null): string {
+  const people = offered("people", tone, gender);
+  const fits = gender ? people.find((s) => s.id.startsWith(gender === "male" ? "man" : "woman")) : people.find((s) => stickerFits(s.id, "male") && stickerFits(s.id, "female"));
+  return (fits ?? people[0] ?? LEGACY_STICKERS[0]).id;
+}
 
 /** Initials, a sticker or a photo: one choice at a time, with only that choice's controls. */
 export function AvatarPicker({ avatar, gender = null, onChange, savedPath, hasPhoto, picking, busy, onChoosePhoto, width, bleed }: {
@@ -37,7 +50,10 @@ export function AvatarPicker({ avatar, gender = null, onChange, savedPath, hasPh
 }) {
   const t = useMessages().account.profile;
   const current = stickerById(avatar.sticker) as { category?: StickerCategory; tone?: number } | undefined;
-  const [category, setCategory] = useState<Category>(() => current?.category ?? (avatar.sticker ? "classic" : "people"));
+  const categories = CATEGORIES.filter((c) => offered(c, 0, gender).length > 0);
+  const [wanted, setCategory] = useState<Category>(() => current?.category ?? (avatar.sticker ? "classic" : "people"));
+  // An older phone may be able to draw nothing in the category their sticker is from.
+  const category = categories.includes(wanted) ? wanted : categories[0] ?? "classic";
   // Skin tone and background share one row: only one is on screen at a time.
   const [styling, setStyling] = useState<"tone" | "background">("tone");
   const [tone, setTone] = useState<number>(current?.tone ?? 0);
@@ -48,7 +64,7 @@ export function AvatarPicker({ avatar, gender = null, onChange, savedPath, hasPh
     onChange({
       kind,
       color: avatar.color,
-      sticker: kind === "sticker" ? avatar.sticker || lastSticker || stickersFor("people", tone).find((s) => gender ? s.id.startsWith(gender === "male" ? "man" : "woman") : true)!.id : null,
+      sticker: kind === "sticker" ? avatar.sticker || lastSticker || firstSticker(tone, gender) : null,
       path: kind === "photo" ? savedPath : null,
       ...(kind === "initials" ? { chosen: true as const } : {}),
     });
@@ -74,10 +90,10 @@ export function AvatarPicker({ avatar, gender = null, onChange, savedPath, hasPh
       {avatar.kind === "sticker" ? (
         <>
           <View style={layout.stickers}>
-            <CategoryTabs value={category} onChange={setCategory} bleed={bleed} />
+            <CategoryTabs categories={categories} value={category} onChange={setCategory} bleed={bleed} />
             <StickerPager
               key={`${category}:${width}:${gender}`}
-              stickers={category === "classic" ? LEGACY_STICKERS : stickersFor(category, tone).filter((s) => stickerFits(s.id, gender))}
+              stickers={offered(category, tone, gender)}
               selected={avatar.sticker}
               width={width}
               bleed={bleed}
@@ -123,15 +139,15 @@ export function AvatarPicker({ avatar, gender = null, onChange, savedPath, hasPh
 }
 
 /** One line that scrolls sideways to the edge of the surface. It never wraps. */
-function CategoryTabs({ value, onChange, bleed }: { value: Category; onChange: (next: Category) => void; bleed: number }) {
+function CategoryTabs({ categories, value, onChange, bleed }: { categories: readonly Category[]; value: Category; onChange: (next: Category) => void; bleed: number }) {
   const scroll = useRef<ScrollViewInstance>(null);
   const opened = useRef(false);
   const reduced = useMotionReduced();
   const t = useMessages().account.profile;
   /** Keep the chosen category, and its neighbours, in view on a narrow phone. */
   function reveal(id: Category, animated: boolean) {
-    const index = CATEGORIES.indexOf(id);
-    if (index >= CATEGORIES.length - 2) scroll.current?.scrollToEnd({ animated });
+    const index = categories.indexOf(id);
+    if (index >= categories.length - 2) scroll.current?.scrollToEnd({ animated });
     else if (index <= 1) scroll.current?.scrollTo({ x: 0, animated });
   }
   return (
@@ -145,7 +161,7 @@ function CategoryTabs({ value, onChange, bleed }: { value: Category; onChange: (
       style={{ marginHorizontal: -bleed }}
       contentContainerStyle={[layout.tabs, { paddingHorizontal: bleed }]}
     >
-      {CATEGORIES.map((c) => (
+      {categories.map((c) => (
         <Chip key={c} label={t.categories[c]} selected={value === c} onPress={() => { onChange(c); reveal(c, !reduced); }} />
       ))}
     </ScrollView>
@@ -175,7 +191,10 @@ function Swatch({ label, selected, onPress, width, fill, children }: { label: st
 /** What the preview shows, for people who hear the page. */
 export function describeAvatar(avatar: Avatar, hasPhoto: boolean): string {
   const t = getMessages().account.profile;
-  if (avatar.kind === "sticker") return t.preview(stickerName(avatar.sticker) ?? t.stickerWord);
+  if (avatar.kind === "sticker") {
+    const sticker = stickerById(avatar.sticker);
+    return t.preview(sticker && !canDrawSticker(sticker.glyph) ? t.yourInitials : stickerName(avatar.sticker) ?? t.stickerWord);
+  }
   return t.preview(avatar.kind === "photo" && hasPhoto ? t.yourPhoto : t.yourInitials);
 }
 
