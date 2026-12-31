@@ -75,7 +75,6 @@ function build() {
     "{COMPANY_LINE}": `OneLedger is a product of ${name}.`,
     "{COMPANY_NAME}": name,
     "{CONTACT_EMAIL}": contactEmail,
-    "{WHERE_PLANS_ARE_SOLD}": read("lib/billing/plan-page.ts").match(/WHERE_PLANS_ARE_SOLD =\s*"([^"]+)"/)[1],
   };
   const policy = read("components/legal/PrivacyPolicy.tsx");
   const choices = read("app/legal/privacy-choices/page.tsx");

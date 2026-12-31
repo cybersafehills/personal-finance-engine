@@ -27,9 +27,10 @@ only after Google verifies the account, so match each question to its wording on
       31 December 2026 and is in the code, but not published. See
       [the changes](../../../docs/policy-compliance/drafts/android-privacy.md).
 - [ ] Permissions and libraries are read again from the store build itself. These answers come from the Build 15 test file.
-- [ ] Someone decides on the wording about plans. The Terms inside the app say plans are "sold only in the iPhone and iPad
-      app". Google forbids leading people to another way to pay, and its page does not say whether plain words with no link
-      count. The plan screen itself is careful: plans "can't be bought on this device right now".
+- [ ] The new Terms are in the store build. The owner chose neutral words on 31 December 2026: some versions of the app do
+      not sell plans. Google lets an app that sells nothing say in plain words, with no link, where things are sold
+      ([its help page](https://support.google.com/googleplay/android-developer/answer/10281818)), so the older sentence
+      looked allowed too. An earlier version of this note said the page did not cover that; it does.
 
 ## 1. Data safety
 

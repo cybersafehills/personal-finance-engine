@@ -55,7 +55,7 @@ the 30 days the page already gives.
 - [ ] A lawyer's reading is advisable for entries 4, 9 and the deletion promise.
 - [x] Applied to `web/components/legal/PrivacyPolicy.tsx` and `web/app/legal/privacy-choices/page.tsx`, and copied into the app with
       `oneledger-mobile/scripts/legal-content.js`.
-- [ ] On the day it goes live, set "Last updated" on both pages to that day and run the script again.
+- [ ] On the day it goes live, set "Last updated" on both pages, and on the Terms of Use (changed the same day), to that day and run the script again.
 - [ ] The sign-out sentence is true once [PR 573](https://github.com/cybersafehills/personal-finance-engine/pull/573) is
       in a released build. "Newer versions" is correct for people still on Build 15.
 - [ ] Publish the website before the app is sent to Google. The app's own copy changes only with a new build.
@@ -65,7 +65,6 @@ the 30 days the page already gives.
 - Google's published list covers its barcode scanner and alerts, not its text reader for posters. Entry 4 treats all three alike.
 - Google also uses this data to improve its own software, so a lawyer should confirm that calling it a service provider (row 8) is right.
 - That search words stay in technical logs was not seen in the logs. "May" is deliberate: they travel in the request's address.
-- The Terms, not this policy, say plans are "sold only in the iPhone and iPad app". That needs its own decision.
 
 Facts checked in: `CaptureWire.kt`, `OneLedgerCaptureModule.kt`, `ProviderMatchers.kt`, `features/transactions/queries.ts`,
 `bills.tsx`, Google's [ML Kit](https://developers.google.com/ml-kit/android-data-disclosure) and

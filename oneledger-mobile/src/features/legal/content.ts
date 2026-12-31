@@ -441,7 +441,7 @@ export const PRIVACY_CHOICES = {
 } as LegalDocument;
 export const TERMS_OF_USE = {
   "title": "OneLedger Terms of Use",
-  "updated": "22 December 2026",
+  "updated": "31 December 2026",
   "sections": [
     {
       "title": null,
@@ -511,7 +511,7 @@ export const TERMS_OF_USE = {
         {
           "kind": "bullet",
           "term": "Where to buy.",
-          "text": " Paid plans are sold only in the iPhone and iPad app, through the App Store. They cannot be bought on the website."
+          "text": " Some versions of the app do not sell plans. Where yours does, it shows the plans and the price before you confirm. Plans cannot be bought on the website. A paid plan covers its Space on every device where you sign in."
         },
         {
           "kind": "bullet",
