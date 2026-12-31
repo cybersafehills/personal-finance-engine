@@ -242,7 +242,9 @@ async function openSpace(me, userId, space) {
     if (made.error) fail(`could not create ${space.name}: ${made.error.message}`);
     return made.data;
   }
-  const renamed = await me.from("workspaces").update({ name: space.name }).eq("id", data.workspace_id).select("id").single();
+  // Signed-in people cannot edit a Space directly (20270421000000), so the service key names it.
+  // The id comes from the demo user's own membership above, so it can only be theirs.
+  const renamed = await admin.from("workspaces").update({ name: space.name }).eq("id", data.workspace_id).select("id").single();
   if (renamed.error) fail(`could not name ${space.name}: ${renamed.error.message}`);
   return data.workspace_id;
 }

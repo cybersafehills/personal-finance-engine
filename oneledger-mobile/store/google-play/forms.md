@@ -18,7 +18,8 @@ only after Google verifies the account, so match each question to its wording on
 - [ ] [PR 573](https://github.com/cybersafehills/personal-finance-engine/pull/573) is in the build sent to Google. Build 15 still says "MoMo" only when it also reads
       Airtel Money, bank and electricity messages, and it keeps reading after sign-out. The notes describe the fixed version.
 - [ ] The build has worked on a real Android phone, including Automatic Tracking and the dialer.
-- [ ] The demo account script works again (it fails when naming a Space), and the reviewer account has been made and tried.
+- [ ] The reviewer account has been made and tried. The script works again; the steps are in
+      [scripts/demo-account](../../../scripts/demo-account/README.md#google-play).
 - [ ] `EXPO_PUBLIC_SENTRY_DSN` is still unset for that build. If it is set, add **Crash logs**.
 - [ ] The live switches are read again: offers, offer counting, bills, credits, lender summary, AI assessment.
       If offer counting is ever switched on, review App interactions and add Advertising or marketing.
