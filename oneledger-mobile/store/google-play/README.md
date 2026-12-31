@@ -1,6 +1,6 @@
 # Google Play store page
 
-**Texts and banner approved by the owner on 31 December 2026. Nothing here has been entered on Google Play.**
+**Texts, banner and phone pictures approved by the owner on 31 December 2026. Nothing here has been entered on Google Play.**
 
 | Field | English | French | Limit |
 |---|---|---|---|
@@ -15,6 +15,25 @@ Alt text for the banner (140 characters at most):
 - English: The OneLedger character reading a receipt, beside the words "Your financial companion".
 - French: Le personnage OneLedger lit un reçu, à côté des mots « Votre compagnon financier ».
 
+## Phone pictures
+
+Eight per language, 1080 x 1920, no alpha: [English](screenshots/en), [French](screenshots/fr), in number order.
+Four show the Classic look (1, 4, 7, 8), three the Minimal look (2, 3, 5), and 6 shows both, as the owner asked.
+The untouched screens are in `screenshots/raw`: Build 15's code on an Android 7 emulator, a local test server and
+made-up people and amounts, with the clock set to 18 November 2026. Budgets, goals and extra Spaces are left out
+because they need a paid plan.
+
+| Picture | Alt text, English | Alt text, French |
+|---|---|---|
+| 1 | Home screen with the balance, quick transfers and recent transactions | Écran d'accueil avec le solde, les envois rapides et les transactions récentes |
+| 2 | Choosing who to pay from a list of recent people and shops | Choix de la personne ou du commerce à payer dans une liste |
+| 3 | Typing an amount of 5,000 francs to send | Saisie d'un montant de 5 000 francs à envoyer |
+| 4 | List of transactions grouped by day | Liste des transactions, jour par jour |
+| 5 | Spending for the month, split by category | Dépenses du mois, par catégorie |
+| 6 | The home screen in the Classic and Minimal looks | L'écran d'accueil dans les styles Classic et Minimal |
+| 7 | Form to add a transaction by hand | Formulaire pour ajouter une transaction à la main |
+| 8 | Importing a CSV statement into a wallet | Import d'un relevé CSV dans un portefeuille |
+
 Category: Finance. Support address: contact@cybersafehills.com. Website: https://www.oneledger.me.
 
 ## Before it goes live
@@ -25,7 +44,6 @@ Category: Finance. Support address: contact@cybersafehills.com. Website: https:/
 - "Paid plans are not sold in the Android app" must change if that decision changes.
 - The icon here has two stray green slivers removed. The app's own icon still has them.
 - The setup guide says 18+; the Privacy Policy says 16 or older. The texts follow the policy.
-- Phone pictures (2 to 8) are still missing. They must come from the Android app; do not reuse the iPhone ones.
 
 ## Where the claims come from
 
@@ -42,3 +60,4 @@ Category: Finance. Support address: contact@cybersafehills.com. Website: https:/
 
 - `node oneledger-mobile/store/google-play/check-listing.mjs`
 - `python3 brand-source/oneledger/generate-play-graphics.py`
+- `python3 brand-source/oneledger/generate-play-screenshots.py`
