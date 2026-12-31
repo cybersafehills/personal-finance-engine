@@ -1,5 +1,6 @@
 import { endGreeting } from "@/features/brand/signin-greeting";
 import { closeWidget } from "@/features/budget-widget/native";
+import { disconnectDevice } from "@/features/capture/capture";
 import { clearDraft } from "@/features/growth/draft";
 import { clearPendingCheck } from "@/features/ios-shortcuts/store";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
@@ -19,6 +20,9 @@ import { clearSenderPhotos } from "@/features/transfer-photos/cache";
  * are isolated by key and are not touched here. The offline database is removed
  * by ./offline-data, which asks first when unsent entries would be lost.
  * Device-level choices (theme, motion, app lock, welcome seen) are kept.
+ * Automatic Tracking on Android is disconnected: its key and the messages still
+ * waiting on the phone belong to the account that left, and the reader runs
+ * without the app, so it would otherwise keep adding to that account.
  * Never throws: each step is independent and best effort.
  */
 export async function clearLocalUserState(): Promise<void> {
@@ -27,7 +31,7 @@ export async function clearLocalUserState(): Promise<void> {
   takeAfterSetupRoute();
   clearNativeActions();
   closeWidget();
-  await Promise.allSettled([clearDraft(), clearSavedCodes(), clearPendingCheck(), releasePushToken(), clearShownNotifications()]);
+  await Promise.allSettled([disconnectDevice(), clearDraft(), clearSavedCodes(), clearPendingCheck(), releasePushToken(), clearShownNotifications()]);
   // Not awaited: a dead connection must not hold up sign-out. Retried until it works.
   void flushPushRevocations();
 }

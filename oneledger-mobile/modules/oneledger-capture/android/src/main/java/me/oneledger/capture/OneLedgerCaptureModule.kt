@@ -110,12 +110,20 @@ class OneLedgerCaptureModule : Module() {
     }
 
     /**
-     * Local wipe of the credential (same as the companion's Disconnect). Does
-     * not touch the server; the phone is revoked from the OneLedger web app.
+     * Local wipe: the credential AND every message still waiting to be sent.
+     * Runs for the Disconnect button and at sign-out, so nothing captured for
+     * one person can leave under another's connection. The credential goes
+     * first: from that moment the listener keeps nothing and the worker sends
+     * nothing. Does not touch the server; the phone is revoked from the
+     * OneLedger web app.
      */
     AsyncFunction("disconnect") Coroutine { ->
       val graph = CaptureGraph.get(context)
-      withContext(Dispatchers.IO) { graph.deviceStore.clear() }
+      withContext(Dispatchers.IO) {
+        graph.deviceStore.clear()
+        CaptureScheduler.cancelDrain(context)
+        graph.queue.clear()
+      }
     }
   }
 }

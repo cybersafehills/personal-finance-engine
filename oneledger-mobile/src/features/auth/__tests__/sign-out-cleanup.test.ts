@@ -17,6 +17,8 @@ jest.mock("@/lib/device-store", () => {
   };
 });
 jest.mock("@/api/supabase", () => ({ supabase: null }));
+const mockDisconnect = jest.fn();
+jest.mock("@/features/capture/capture", () => ({ disconnectDevice: () => mockDisconnect() }));
 jest.mock("expo-notifications", () => ({}));
 jest.mock("expo-device", () => ({ isDevice: true }));
 jest.mock("expo-constants", () => ({ expoConfig: {}, easConfig: {} }));
@@ -44,6 +46,19 @@ describe("clearLocalUserState", () => {
     expect(await loadPendingCheck()).toBeNull();
     expect(takeAfterSetupRoute()).toBeNull();
     expect(pendingNativeAction()).toBeNull();
+  });
+
+  it("disconnects Automatic Tracking, so the reader stops adding to the account that left", async () => {
+    mockDisconnect.mockReset().mockResolvedValue(undefined);
+    await clearLocalUserState();
+    expect(mockDisconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("still clears the rest when the tracking engine fails", async () => {
+    mockDisconnect.mockReset().mockRejectedValue(new Error("engine gone"));
+    await saveCode("Airtime", "*182*1#");
+    await expect(clearLocalUserState()).resolves.toBeUndefined();
+    expect(await loadSavedCodes()).toEqual([]);
   });
 
   it("keeps device-level choices", async () => {

@@ -30,6 +30,20 @@ class CaptureQueueRepositoryTest {
 
     private val msg = "Y'ello. Payment of 5,000 RWF completed. TxId: 1."
 
+    @Test fun clear_forgets_waiting_and_refused_messages() = runBlocking {
+        repo.enqueue("mtn_momo", msg, "2026-01-02T10:15:03Z", "com.android.mms")
+        repo.enqueue("bank_sms", "BK: your account was credited 1,000 RWF. Ref FT26001ABCD", "2026-01-02T10:16:03Z", "com.android.mms")
+        repo.onPermanentReject(repo.nextBatch().first().id, "no_wallet")
+        assertEquals(1, repo.stats().pending)
+        assertEquals(1, repo.stats().dead)
+
+        repo.clear()
+
+        assertEquals(0, repo.stats().pending)
+        assertEquals(0, repo.stats().dead)
+        assertTrue(repo.nextBatch().isEmpty())
+    }
+
     @Test fun same_message_same_minute_is_dropped_as_duplicate() = runBlocking {
         val a = repo.enqueue("mtn_momo", msg, "2026-01-02T10:15:03Z", "com.android.mms")
         val b = repo.enqueue("mtn_momo", msg, "2026-01-02T10:15:59Z", "com.android.mms")

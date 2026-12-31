@@ -39,4 +39,8 @@ interface QueuedCaptureDao {
 
     @Query("SELECT COUNT(*) FROM queued_capture")
     suspend fun total(): Int
+
+    /** Every waiting message, sent or not. Used when the phone is disconnected. */
+    @Query("DELETE FROM queued_capture")
+    suspend fun deleteAll()
 }

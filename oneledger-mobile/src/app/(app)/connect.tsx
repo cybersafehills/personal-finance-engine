@@ -22,6 +22,7 @@ import {
   sendCaptureTest,
   type CaptureHealth,
 } from "@/features/capture/capture";
+import { recordTrackingConsent } from "@/features/capture/consent";
 import { healthDetail, healthDisplay } from "@/features/capture/health-display";
 import { AccessConfirmPreview, AccessSwitchPreview } from "@/features/capture/previews";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
@@ -39,7 +40,9 @@ import {
   type PairableAccount,
 } from "@/features/pairing/pairing";
 import { useTrackingExit } from "@/features/tracking/exit";
+import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useMessages } from "@/i18n/messages";
+import { getLocale } from "@/i18n/store";
 import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
@@ -53,6 +56,12 @@ export default function Connect() {
 
   const [health, setHealth] = useState<CaptureHealth | null>(null);
   const [disclosureAccepted, setDisclosureAccepted] = useState(false);
+  const userId = useSessionUserId();
+  // Agreement comes before anything is connected; which wording was agreed to, and when, is kept on the phone.
+  const acceptDisclosure = useCallback(() => {
+    void recordTrackingConsent(userId, getLocale());
+    setDisclosureAccepted(true);
+  }, [userId]);
 
   const refresh = useCallback(async () => {
     setHealth(await getCaptureHealth());
@@ -102,7 +111,7 @@ export default function Connect() {
 
   const step = currentConnectStep(health, { disclosureAccepted });
 
-  if (step === "disclosure") return <Disclosure onAccept={() => setDisclosureAccepted(true)} />;
+  if (step === "disclosure") return <Disclosure onAccept={acceptDisclosure} />;
   if (step === "connect") {
     return (
       <ConnectPhone
