@@ -6,7 +6,7 @@ export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 export const CONTACT_EMAIL = "contact@cybersafehills.com";
 export const PRIVACY_POLICY = {
   "title": "OneLedger Privacy Policy",
-  "updated": "31 December 2026",
+  "updated": "1 January 2027",
   "sections": [
     {
       "title": null,
@@ -340,7 +340,7 @@ export const PRIVACY_POLICY = {
 } as LegalDocument;
 export const PRIVACY_CHOICES = {
   "title": "Privacy choices and account deletion",
-  "updated": "31 December 2026",
+  "updated": "1 January 2027",
   "sections": [
     {
       "title": "Delete your OneLedger account",
@@ -441,7 +441,7 @@ export const PRIVACY_CHOICES = {
 } as LegalDocument;
 export const TERMS_OF_USE = {
   "title": "OneLedger Terms of Use",
-  "updated": "31 December 2026",
+  "updated": "1 January 2027",
   "sections": [
     {
       "title": null,

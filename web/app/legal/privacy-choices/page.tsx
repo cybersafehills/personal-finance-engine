@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyChoicesPage() {
   return (
-    <LegalPage title="Privacy choices and account deletion" updated="31 December 2026">
+    <LegalPage title="Privacy choices and account deletion" updated="1 January 2027">
       <LegalSection title="Delete your OneLedger account">
         <ul className={legalList}>
           <li>

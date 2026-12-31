@@ -55,7 +55,7 @@ the 30 days the page already gives.
 - [ ] A lawyer's reading is advisable for entries 4, 9 and the deletion promise.
 - [x] Applied to `web/components/legal/PrivacyPolicy.tsx` and `web/app/legal/privacy-choices/page.tsx`, and copied into the app with
       `oneledger-mobile/scripts/legal-content.js`.
-- [ ] On the day it goes live, set "Last updated" on both pages, and on the Terms of Use (changed the same day), to that day and run the script again.
+- [x] "Last updated" set to 1 January 2027, the publishing day, on both pages and the Terms of Use; script run again.
 - [ ] The sign-out sentence is true once [PR 573](https://github.com/cybersafehills/personal-finance-engine/pull/573) is
       in a released build. "Newer versions" is correct for people still on Build 15.
 - [ ] Publish the website before the app is sent to Google. The app's own copy changes only with a new build.

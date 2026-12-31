@@ -9,7 +9,7 @@ import { LegalPage, LegalSection, legalList, legalBody, legalLink, PrivacyEmail 
 // source of truth for the wording; docs/policy-compliance/ maps it to the
 // store forms. Change what is collected => change this text in the same PR.
 
-export const PRIVACY_LAST_UPDATED = "31 December 2026";
+export const PRIVACY_LAST_UPDATED = "1 January 2027";
 
 export function PrivacyPolicy() {
   return (

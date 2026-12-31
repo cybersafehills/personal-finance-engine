@@ -11,7 +11,7 @@ import { LegalPage, LegalSection, legalBody, legalLink, legalList } from "./Lega
 // docs/policy-compliance/drafts/legal-review-brief.md and added only once approved.
 // Subscription wording must stay true to what billing does (docs/billing/subscription-group.md).
 
-export const TERMS_LAST_UPDATED = "31 December 2026";
+export const TERMS_LAST_UPDATED = "1 January 2027";
 
 export function TermsOfUse() {
   return (
