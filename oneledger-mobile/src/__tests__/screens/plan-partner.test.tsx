@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import type { Budget } from "@/features/budgets/types";
+import { fixToday } from "@/test/fix-today";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 import Plan from "@/app/(app)/(tabs)/plan";
@@ -63,7 +64,10 @@ const budget: Budget = {
   unmappedMinor: 0,
 };
 
+afterEach(() => { jest.useRealTimers(); });
+
 beforeEach(() => {
+  fixToday("2026-11-23T12:00:00Z");
   resetRouterMock();
   mockFetchBudgets.mockReset();
   mockCanEdit.mockReset().mockResolvedValue(false);
