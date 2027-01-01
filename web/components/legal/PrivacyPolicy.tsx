@@ -9,7 +9,7 @@ import { LegalPage, LegalSection, legalList, legalBody, legalLink, PrivacyEmail 
 // source of truth for the wording; docs/policy-compliance/ maps it to the
 // store forms. Change what is collected => change this text in the same PR.
 
-export const PRIVACY_LAST_UPDATED = "26 December 2026";
+export const PRIVACY_LAST_UPDATED = "1 January 2027";
 
 export function PrivacyPolicy() {
   return (
@@ -76,19 +76,22 @@ export function PrivacyPolicy() {
             cancellation or refund.
           </li>
           <li>
-            <strong>Messages:</strong> the full text of mobile-money and similar
-            transaction messages sent to OneLedger by Android capture, by your
+            <strong>Messages:</strong> the full text of mobile-money, bank,
+            electricity-token and similar transaction messages sent to OneLedger by Android capture, by your
             iPhone Shortcut or by email to your private import address. Newer
             versions of the Shortcut also send who the message came from.
           </li>
           <li>
-            <strong>Devices:</strong> pairing credentials and, if you turn on
-            alerts, a push token and your phone&rsquo;s platform.
+            <strong>Devices:</strong> pairing credentials, your phone&rsquo;s
+            model when you connect an Android phone for Automatic Tracking and,
+            if you turn on alerts, a push token and your phone&rsquo;s platform.
           </li>
           <li>
             <strong>Use of the service:</strong> notifications you have read,
             services you recently used, referrals and suggestions you send us,
-            and technical logs needed to run and protect the service.
+            the words you search for in your transactions, which are sent to our
+            servers to find them and may remain in technical logs, and technical
+            logs needed to run and protect the service.
           </li>
           <li>
             <strong>Setup answers:</strong> what you choose when you set up the
@@ -115,6 +118,17 @@ export function PrivacyPolicy() {
             address of the page, your name or account, or any of your records.
             Sending it uses your internet connection, so the provider&rsquo;s
             servers see your IP address; we ask them not to store it.
+          </li>
+          <li>
+            <strong>Google software on Android:</strong> the Android app includes
+            Google software that delivers alerts and reads codes and posters. It
+            sends Google technical data, such as an identifier for this
+            installation of the app, your phone&rsquo;s model and software
+            version, the app version, how fast scanning worked and any error
+            codes. Google uses it to deliver alerts and to check and improve its
+            software. This technical data does not include your financial
+            records. The text of an alert also passes through Google, as
+            described under Alerts.
           </li>
           <li>
             <strong>Support and waitlist:</strong> what you send us when you ask
@@ -195,13 +209,15 @@ export function PrivacyPolicy() {
           </li>
           <li>
             <strong>Camera:</strong> to read payment QR codes and merchant
-            posters. Posters are read on your phone and the photo is deleted
-            afterwards. The text read from a code or poster may be sent to your
+            posters. Codes and posters are read on your phone, and the photo of a
+            poster is deleted afterwards. On Android this uses Google&rsquo;s
+            scanning software, described under Google software on Android. The text read from a code or poster may be sent to your
             account to prepare a payment.
           </li>
           <li>
-            <strong>Photos:</strong> only the picture you choose as your profile
-            photo is uploaded.
+            <strong>Photos:</strong> only the pictures you choose are uploaded:
+            your profile photo and, where bills are available, a picture or file
+            of a bill.
           </li>
           <li>
             <strong>Face ID, fingerprint or phone passcode:</strong> your phone
@@ -210,10 +226,14 @@ export function PrivacyPolicy() {
           </li>
           <li>
             <strong>Android notification access:</strong> if you turn it on, the
-            app checks posted notifications on your phone. Only messages that
-            match a known financial provider are sent to your account, with the
-            time, the sending app and the app version. Others are discarded on
-            the phone. You can turn access off in Android settings.
+            app checks the notifications that appear on your phone, from any app.
+            It looks for money messages: mobile money, bank alerts and
+            electricity tokens. The whole text of those messages is sent to your
+            account, with the time and the app version. The text can include
+            names, phone numbers and your balance. Other notifications are
+            discarded on the phone. The app does not read your SMS inbox. To stop
+            it, disconnect your phone in the app or turn access off in Android
+            settings. Newer versions of the app also stop when you sign out.
           </li>
           <li>
             <strong>iPhone Shortcuts:</strong> iOS does not let the app read your
@@ -257,7 +277,8 @@ export function PrivacyPolicy() {
             <strong>Service providers</strong> who process data for us: Supabase
             (database, sign-in and files), Vercel (web hosting), Resend (email), Pindo
             (text messages in Rwanda: your number and the code), Sentry
-            (error reports), and Expo, Apple and Google (alerts).
+            (error reports), and Expo, Apple and Google (alerts and, on Android,
+            reading codes and posters).
           </li>
           <li>
             <strong>Apple</strong>, if you subscribe in the iPhone app. Apple
@@ -304,8 +325,12 @@ export function PrivacyPolicy() {
           remember your chosen Space and complete sign-up or a connection you
           start. Your browser also remembers a few display choices. The apps keep
           your session in secure storage and may keep an encrypted copy of your
-          records on the phone for offline use. We do not use advertising cookies
-          or third-party analytics.
+          records on the phone for offline use. On Android, a money message waiting to
+          be sent stays in the app&rsquo;s private storage on your phone until it
+          is sent. We do not use advertising cookies, and we do not use another
+          company&rsquo;s analytics service to follow what you do in OneLedger.
+          Google software on Android, described above, sends Google limited
+          technical data.
         </p>
       </LegalSection>
 

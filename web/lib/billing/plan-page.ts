@@ -1,10 +1,10 @@
 import type { Plan } from "../../shared/plans.ts";
 import { PRICING_POLICY, type PublicPlanId } from "../../shared/pricing-policy.ts";
 
-// Words for Settings > Billing & Plan and the Terms of Use. Paid plans are sold only in the iPhone
+// Words for Settings > Billing & Plan. Paid plans are sold only in the iPhone
 // and iPad app, and the App Store shows the price, so no price is written on the website.
 
-/** Where a paid plan is bought. Also in the Terms of Use. */
+/** Where a paid plan is bought. The Terms say it without naming a store, because the Android app shows them too. */
 export const WHERE_PLANS_ARE_SOLD =
   "Paid plans are sold only in the iPhone and iPad app, through the App Store. They cannot be bought on the website.";
 

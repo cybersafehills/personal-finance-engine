@@ -1,0 +1,27 @@
+OneLedger is a record book for your money. Mobile money, bank account or cash: write down each amount, sort it, and look back at your month whenever you want.
+
+It keeps records. It is not a bank or a mobile money service. It does not hold your money, and it does not make payments for you.
+
+Keep your record
+- Add spending and income by hand
+- Import past transactions from a CSV file into a Rwandan franc account
+- Sort transactions into categories, and search them
+- See what came in, what went out and where it went
+
+Open your provider's payment code
+For supported services in Rwanda, OneLedger can prepare your provider's dial code (USSD) and open it in your phone's dialer. You make the call, check the details and enter your PIN with your provider. Never enter your PIN in OneLedger. Your provider makes the payment and may charge its own fees.
+
+Keep it private
+- Hide amounts on the screen
+- Lock the app with your fingerprint, face or phone passcode
+- Turn on two-step verification
+- Export your data, or delete your account from the app
+
+What is included
+The Free plan has one wallet and unlimited transactions. Budgets, savings goals, extra wallets and sharing with other people need a paid plan. Paid plans are not sold in the Android app.
+
+You need an account and an internet connection to set up OneLedger. The app is in English and French.
+
+Terms of Use: https://app.oneledger.me/legal/terms
+Privacy Policy: https://app.oneledger.me/legal/privacy
+Help: https://www.oneledger.me/help

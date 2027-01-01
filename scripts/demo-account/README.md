@@ -1,6 +1,6 @@
-# App Review demo account
+# Store review demo account
 
-`seed-demo-account.mjs` creates the account Apple's reviewer signs in with: email
+`seed-demo-account.mjs` creates the account a store's reviewer signs in with (Apple by default, Google below): email
 confirmed, two-step verification off, invented data only. It does not go through the
 website, so the pre-launch hold on web sign-ups does not affect it.
 
@@ -60,6 +60,24 @@ purchase gives no plan. See
 - `--months N` (default 2) is how many calendar months the budget covers.
 - `--teardown` erases the account, both Spaces and their data. The Spaces also leave the
   sandbox list, so add the new ids after creating them again.
+
+## Google Play
+
+Use a separate account, so Apple's stays on Free. Nothing can be bought in the Android app, so staff must give these
+Spaces a plan first, or the reviewer cannot see budgets and goals. The console has no button for that yet.
+
+1. `export DEMO_EMAIL='contact+playreview@cybersafehills.com'`, then run the live commands above with that email after
+   `--confirm`, plus `--password-file ~/oneledger-play-review-password.txt`. Skip the sandbox purchase list.
+2. Give both Spaces a plan. This changes the live database, so the owner approves it first. It must report `UPDATE 2`:
+
+   ```sql
+   update public.workspace_plans p
+      set plan = case w.kind when 'personal' then 'personal_plus' else 'business' end, assigned_by = 'admin'
+     from public.workspaces w, auth.users u
+    where w.id = p.workspace_id and w.created_by = u.id
+      and u.email = 'contact+playreview@cybersafehills.com' and w.name in ('Demo Personal', 'Demo Business');
+   ```
+3. Set `DEMO_PASSWORD` and run the script again: it adds the budget and goals.
 
 ## Test
 

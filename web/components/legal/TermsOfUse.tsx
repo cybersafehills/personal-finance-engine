@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { WHERE_PLANS_ARE_SOLD } from "../../lib/billing/plan-page";
 import { COMPANY_NAME, CONTACT_EMAIL } from "../../shared/company";
 import { LegalPage, LegalSection, legalBody, legalLink, legalList } from "./LegalPage";
 
@@ -12,7 +11,7 @@ import { LegalPage, LegalSection, legalBody, legalLink, legalList } from "./Lega
 // docs/policy-compliance/drafts/legal-review-brief.md and added only once approved.
 // Subscription wording must stay true to what billing does (docs/billing/subscription-group.md).
 
-export const TERMS_LAST_UPDATED = "22 December 2026";
+export const TERMS_LAST_UPDATED = "1 January 2027";
 
 export function TermsOfUse() {
   return (
@@ -59,7 +58,9 @@ export function TermsOfUse() {
             Business is for an Organization Space. Personal Plus is for a Personal or Household Space.
           </li>
           <li>
-            <strong>Where to buy.</strong> {WHERE_PLANS_ARE_SOLD}
+            <strong>Where to buy.</strong> Some versions of the app do not sell plans. Where yours does, it shows the
+            plans and the price before you confirm. Plans cannot be bought on the website. A paid plan covers its Space
+            on every device where you sign in.
           </li>
           <li>
             <strong>On iPhone and iPad</strong> you subscribe with an In-App Purchase. The price, in your local

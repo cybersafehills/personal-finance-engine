@@ -1,0 +1,27 @@
+OneLedger est un carnet de comptes pour votre argent. Mobile money, compte bancaire ou espèces : notez chaque montant, classez-le et revoyez votre mois quand vous le voulez.
+
+L’application garde vos opérations en mémoire. Ce n’est ni une banque ni un service de mobile money. Elle ne garde pas votre argent et ne fait pas de paiement à votre place.
+
+Tenez votre carnet
+- Ajoutez vos dépenses et vos revenus à la main
+- Importez vos anciennes transactions depuis un fichier CSV dans un compte en francs rwandais
+- Classez vos transactions par catégorie et retrouvez-les
+- Voyez ce qui est entré, ce qui est sorti et où l’argent est allé
+
+Ouvrez le code de paiement de votre opérateur
+Pour les services pris en charge au Rwanda, OneLedger peut préparer le code à composer (USSD) de votre opérateur et l’ouvrir dans l’application Téléphone. Vous lancez l’appel, vérifiez les détails et saisissez votre code PIN chez votre opérateur. Ne saisissez jamais votre code PIN dans OneLedger. Votre opérateur fait le paiement et peut prélever ses propres frais.
+
+Gardez-le privé
+- Masquez les montants à l’écran
+- Verrouillez l’application avec votre empreinte, votre visage ou le code du téléphone
+- Activez la vérification en deux étapes
+- Exportez vos données ou supprimez votre compte depuis l’application
+
+Ce qui est compris
+La formule Free (gratuite) comprend un portefeuille et des transactions illimitées. Les budgets, les objectifs d’épargne, les portefeuilles supplémentaires et le partage avec d’autres personnes demandent une formule payante. Les formules payantes ne sont pas vendues dans l’application Android.
+
+Il faut un compte et une connexion internet pour configurer OneLedger. L’application est en français et en anglais.
+
+Conditions d’utilisation : https://app.oneledger.me/legal/terms
+Politique de confidentialité : https://app.oneledger.me/legal/privacy
+Aide : https://www.oneledger.me/help

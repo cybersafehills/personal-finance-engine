@@ -7,6 +7,8 @@ are not either.
 
 ## Data safety form (draft answers)
 
+**Replaced on 31 December 2026 by [forms.md](../../oneledger-mobile/store/google-play/forms.md), which corrects several rows.**
+
 Encrypted in transit: **Yes**. Users can request deletion: **Yes, only once
 register D1 is closed.**
 
