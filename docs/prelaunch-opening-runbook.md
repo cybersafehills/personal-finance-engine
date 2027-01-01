@@ -84,7 +84,7 @@ per-account outcomes by id prefix only). Neither ever returns an address.
 2. Publish the marketing site with every setting it already has, plus
    `PUBLIC_ANDROID_PLAY_STORE_URL=https://play.google.com/store/apps/details?id=me.oneledger.companion`.
    Leave `PUBLIC_IOS_APP_STORE_URL` empty: the site then shows the Google Play
-   button, says "Android and the web", and says the iPhone app comes later.
+   button, says "Android and the web", and says the iPhone app is coming soon.
    Setting the App Store link later brings back the wording for both phones.
 3. Press **Launch** the same day. The help page tells iPhone owners to use the
    web version, which takes new people only once the switch is on.

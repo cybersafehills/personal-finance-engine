@@ -16,7 +16,9 @@ for (const f of pages) {
   if (/testimonial|SOC ?2|ISO ?27001|bank-grade|256-bit|trusted by/i.test(h)) fail(`${f}: unverified claim`);
   if (/no discount|12 monthly payments|twelve times the monthly/i.test(h)) fail(`${f}: annual-pricing calculation promoted as marketing copy`);
   if (/a dedicated mobile app is in development|not yet available in the app stores/i.test(h)) fail(`${f}: outdated mobile app copy`);
-  if (UNFINISHED.test(h)) fail(`${f}: unfinished or dated launch wording (${h.match(UNFINISHED)[0]})`);
+  // The owner's one exception: this exact sentence, while only Android is published.
+  const unfinished = (androidFirst ? h.replaceAll("The iPhone app is coming soon.", "") : h).match(UNFINISHED);
+  if (unfinished) fail(`${f}: unfinished or dated launch wording (${unfinished[0]})`);
   if (androidFirst && /iOS(?:,| &(?:amp;)?| and) Android|reach the App Store/.test(h)) fail(`${f}: promises the iPhone app before it is published`);
   // Prices stay off the site unless the build publishes them (as src/config.ts).
   if (!pricingOn && /\$\d|\bRWF ?[\d,]+ ?(?:\/|a |per )(?:month|year)/i.test(h.replace(/<script[\s\S]*?<\/script>/g, ""))) fail(`${f}: a price is shown while pricing is off`);
