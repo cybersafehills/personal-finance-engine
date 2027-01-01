@@ -60,7 +60,9 @@ pn_check 'delivery correlates to operation' "$(pn_q "select delivery from public
 # Real independent database connections race the last budget slot.
 PN_RACE_A="$(pn_user pn-race-a@example.com)"; PN_RACE_B="$(pn_user pn-race-b@example.com)"
 PN_RACE_ID_A="$(pn_id)"; PN_RACE_ID_B="$(pn_id)"
-pn_q "update public.phone_sms_control set daily_cap_minor=(select coalesce(sum(coalesce(actual_charge,maximum_charge)),0)+10 from public.phone_sms_operations);" >/dev/null
+# Count only what reserve_phone_sms counts: today in Kigali, plus unsettled sends.
+# pn_age moves rows into the past, so just after Kigali midnight some are yesterday's.
+pn_q "update public.phone_sms_control set daily_cap_minor=(select coalesce(sum(coalesce(actual_charge,maximum_charge)),0)+10 from public.phone_sms_operations where created_at >= date_trunc('day', now() at time zone 'Africa/Kigali') at time zone 'Africa/Kigali' or state in ('reserved','dispatching','unknown') or (state='accepted' and actual_charge is null));" >/dev/null
 PN_RACE_DIR="$(mktemp -d)"
 pn_reserve "$PN_RACE_ID_A" "$PN_RACE_A" 250783333333 > "$PN_RACE_DIR/a" & PN_PID_A=$!
 pn_reserve "$PN_RACE_ID_B" "$PN_RACE_B" 250784444444 > "$PN_RACE_DIR/b" & PN_PID_B=$!
