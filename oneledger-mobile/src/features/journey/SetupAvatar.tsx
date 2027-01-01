@@ -9,6 +9,7 @@ import { Button, Text } from "@/components/ds";
 import { DynamicSheet } from "@/components/motion/DynamicSheet";
 import { Avatar } from "@/features/profile/Avatar";
 import { AvatarPicker, describeAvatar } from "@/features/profile/AvatarPicker";
+import { canDrawSticker } from "@/features/profile/drawable";
 import type { Gender } from "@/features/profile/gender";
 import { avatarForGender, DEFAULT_AVATAR, resolveAvatar, SKIN_TONES, type Avatar as AvatarValue } from "@/features/profile/model";
 import { pickProfilePhoto } from "@/features/profile/photo-picker";
@@ -85,9 +86,9 @@ export function SetupAvatar({ state, gender, name, busy }: { state: SetupAvatarS
   const [picking, setPicking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const { avatar, photoUrl, savedPath } = state;
-  const sticker = avatar.kind === "sticker" ? (stickerById(avatar.sticker) as { id: string; tone?: number } | undefined) : undefined;
-  // Only people come in skin tones; a cat or their initials do not.
-  const toned = !!sticker && withSkinTone(sticker.id, 5) !== withSkinTone(sticker.id, 0);
+  const sticker = avatar.kind === "sticker" ? (stickerById(avatar.sticker) as { id: string; glyph: string; tone?: number } | undefined) : undefined;
+  // Only people come in skin tones; a cat, their initials or a sticker this phone cannot draw do not.
+  const toned = !!sticker && canDrawSticker(sticker.glyph) && withSkinTone(sticker.id, 5) !== withSkinTone(sticker.id, 0);
 
   async function choosePhoto() {
     setPicking(true);

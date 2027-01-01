@@ -1,8 +1,9 @@
 // The people-sticker catalogue. Every entry is a person (or small group)
 // emoji built from a base, an optional skin tone and an optional ZWJ job
 // suffix, so the set stays consistent and a new entry is one line. Only
-// emoji from Unicode 12.1 or earlier are used: they render on every iOS and
-// Android release the app supports. Ids are stable, lower-case slugs and are
+// emoji from Emoji 12.1 or earlier are used: every supported iPhone and Android
+// 11 or later draws them all. Older systems miss some, which the Android app
+// replaces with initials when it draws them. Ids are stable, lower-case slugs and are
 // stored in profiles.profile_avatar; never rename or reuse one. The database
 // check accepts any slug of that shape (see the 20270307 migration), so the
 // catalogue can grow without another migration. Keep oneledger-mobile/src/features/profile/stickers.ts
