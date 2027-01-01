@@ -12,6 +12,16 @@ export const TERMS_URL = `${APP_URL}/legal/terms`;
 export const IOS_STORE_URL = verifiedStoreUrl(import.meta.env.PUBLIC_IOS_APP_STORE_URL, "ios");
 export const ANDROID_STORE_URL = verifiedStoreUrl(import.meta.env.PUBLIC_ANDROID_PLAY_STORE_URL, "android");
 
+// The Android app can open first. While only its store link is set, the site names
+// Android and the web and says iPhone comes later. Setting the App Store link too
+// brings back the wording for both phones.
+export const ANDROID_FIRST = Boolean(ANDROID_STORE_URL) && !IOS_STORE_URL;
+export const PLATFORMS = ANDROID_FIRST ? "Android and the web" : "iOS, Android and the web";
+export const PHONE_APPS = ANDROID_FIRST ? "Android app" : "iOS & Android apps";
+export const EARLY_ACCESS_LEAD = ANDROID_FIRST
+  ? "Be invited to use OneLedger before it opens to everyone. The Android app comes first, and the iPhone app comes later."
+  : "Be invited to use OneLedger before it opens to everyone, when our iPhone and Android apps reach the App Store and Google Play.";
+
 // Keep in step with web/shared/company.ts.
 export const COMPANY_NAME = "CyberSafeHills & Partners Ltd";
 export const CONTACT_EMAIL = "contact@cybersafehills.com";

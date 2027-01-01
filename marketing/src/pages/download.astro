@@ -4,17 +4,17 @@ import Base from "../layouts/Base.astro";
 import StoreBadges from "../components/StoreBadges.astro";
 import FoldMascot from "../components/FoldMascot.astro";
 import Device from "../components/Device.astro";
-import { START_URL, START_ACCOUNT_LABEL, WAITLIST_ENABLED, LOGIN_URL } from "../config";
+import { PLATFORMS, START_URL, START_ACCOUNT_LABEL, WAITLIST_ENABLED, LOGIN_URL } from "../config";
 const benefits = [
   { title: "Your everyday picture", text: "Keep wallets, income and expenses in view when you’re planning the day ahead." },
   { title: "A little context, right when you need it", text: "Turn your recorded purchases into categories you can understand and budgets you can return to." },
   { title: "Plans that stay in view", text: "Keep your next savings goal close, with a clear record of the progress you make." },
 ];
 ---
-<Base title="OneLedger for iOS, Android and web" description="Meet OneLedger for iOS, Android and web. Bring your wallets together, understand spending and keep your next plan in view.">
+<Base title={`OneLedger for ${PLATFORMS}`} description={`Meet OneLedger for ${PLATFORMS}. Bring your wallets together, understand spending and keep your next plan in view.`}>
   <section class="container-x app-hero" aria-labelledby="download-title">
     <FoldMascot pose="welcome" height={160} class="mx-auto mb-7" eager />
-    <p class="eyebrow">OneLedger for iOS, Android and web</p>
+    <p class="eyebrow">OneLedger for {PLATFORMS}</p>
     <h1 id="download-title">Your money.<br /><span class="text-muted">Wherever life takes you.</span></h1>
     <p class="page-lead">A purchase on the go. A plan for the weekend. A clearer view of the month. Keep your everyday money together with OneLedger.</p>
     <StoreBadges />
