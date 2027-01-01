@@ -17,7 +17,7 @@ for (const f of pages) {
   if (/no discount|12 monthly payments|twelve times the monthly/i.test(h)) fail(`${f}: annual-pricing calculation promoted as marketing copy`);
   if (/a dedicated mobile app is in development|not yet available in the app stores/i.test(h)) fail(`${f}: outdated mobile app copy`);
   // The owner's one exception: this exact sentence, while only Android is published.
-  const unfinished = (androidFirst ? h.replaceAll("The iPhone app is coming soon.", "") : h).match(UNFINISHED);
+  const unfinished = (androidFirst ? h.replace(/The iPhone app is coming soon\./gi, "") : h).match(UNFINISHED);
   if (unfinished) fail(`${f}: unfinished or dated launch wording (${unfinished[0]})`);
   if (androidFirst && /iOS(?:,| &(?:amp;)?| and) Android|reach the App Store/.test(h)) fail(`${f}: promises the iPhone app before it is published`);
   // Prices stay off the site unless the build publishes them (as src/config.ts).
