@@ -9,7 +9,7 @@ New since Build 5
 - Calmer syncing: it no longer runs each time you change page
 - The "Money sent" card closes by itself after 30 seconds
 - Government services: find a service or pay an Irembo bill
-- Add wallet: add your bank as its own wallet and save its account number
+- Add your bank as its own wallet and save its account number
 - Send money: choose your own saved bank
 - When your plan is full, See plans appears next to the button you tapped
 - Pay no longer mixes Classic and Minimal
@@ -21,10 +21,10 @@ Please try
 3. In Minimal, leave the app for more than 5 minutes and come back. Does it stay in Minimal?
 4. Make a small payment you already need to make. Is it recorded once, and does the card close?
 5. Open Government services, Pay, eKash and Save on, in English and in French. Is everything readable?
-6. In Accounts, tap Add wallet and add your bank with its account number. Then start a transfer to a bank. Can you pick your own bank, and does its number fill in? The Free plan has one wallet, so you may see See plans instead. Does it open the plans?
+6. In More > Financial accounts, tap Add account and add your bank with its account number. Then start a transfer to a bank. Can you pick your own bank, and does its number fill in? The Free plan has one wallet, so you may see See plans instead. Does it open the plans?
 7. In Settings, change between Classic and Minimal, and open Pay after each change. Is everything in one style, and does Back work?
 
 Paying an Irembo bill is new. Check the bill and the amount on your phone's screen before you enter your PIN.
 
-Purchases here are tests and cost nothing.
+Buying a OneLedger plan here is a test and costs nothing. Paying people and bills uses your real money.
 Tell us your iPhone model, your iOS version and what you tapped. Please hide names and amounts in screenshots.
