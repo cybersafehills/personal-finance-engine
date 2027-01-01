@@ -1,12 +1,14 @@
 import { priceUsdCents, formatUsd, type PlanId, type Interval } from "./plans";
-import { PRICING_PUBLISHED } from "../config";
+import { ANDROID_FIRST, PRICING_PUBLISHED } from "../config";
 // Said while prices are kept off the site (PRICING_PUBLISHED off). True before and after launch, with no figure.
-const PRICE_IN_APP = "The app shows each plan, what it includes and its price before you choose. In the iPhone app, the App Store shows the final price in your currency, and nothing is charged until you confirm.";
+const PRICE_IN_APP = ANDROID_FIRST
+  ? "The app shows each plan and what it includes. Paid plans can’t be bought in the Android app yet."
+  : "The app shows each plan, what it includes and its price before you choose. In the iPhone app, the App Store shows the final price in your currency, and nothing is charged until you confirm.";
 const price = (plan: PlanId, interval: Interval) => formatUsd(priceUsdCents(plan, interval)!);
 export const QUESTIONS = [
   { q: "What is OneLedger?", a: "OneLedger is a personal finance app for organising wallets and transactions, understanding spending, and planning with budgets and reports.", topic: "Getting started" },
   { q: "Does OneLedger hold my money?", a: "OneLedger is a tracking and insight tool. It does not hold your funds. Payment utilities depend on the providers and features available in your account.", topic: "Your money" },
-  { q: "Can I use it on my phone?", a: "OneLedger is made for iPhone, Android phones and the web, with one account for all three. The app page shows what the phone apps do.", topic: "Getting started" },
+  { q: "Can I use it on my phone?", a: ANDROID_FIRST ? "Yes, on an Android phone. The app is on Google Play. The iPhone app is coming soon. Until then, you can use OneLedger in the web browser on your iPhone, with the same account." : "OneLedger is made for iPhone, Android phones and the web, with one account for all three. The app page shows what the phone apps do.", topic: "Getting started" },
   { q: "How much does it cost?", a: !PRICING_PUBLISHED ? PRICE_IN_APP : `Free is $0. Personal is ${price("personal", "monthly")}/month, Personal Plus is ${price("vip", "monthly")}/month and Business is ${price("business", "monthly")}/month. Paid plans also have annual options. Online checkout has not launched yet.`, topic: "Plans" },
   { q: "What can I do with a business workspace?", a: PRICING_PUBLISHED ? "Keep business wallets and categories separate from personal money. The features and pricing pages show what the Business plan includes." : "Keep business wallets and categories separate from personal money. The features page shows what OneLedger can do.", topic: "Spaces" },
   { q: "Can I start without a capture connection?", a: "Manual transaction recording is available. Supported SMS capture depends on a supported device and provider. You can begin with manual records.", topic: "Getting started" },

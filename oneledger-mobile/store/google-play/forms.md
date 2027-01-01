@@ -103,6 +103,13 @@ Google does not publish the questions, so these are answers by subject.
 | Gives personal information to third parties | **No** |
 | Digital purchases in the app | **No** on Android: plans and credit packs are sold only through Apple |
 | Web browser, search engine, news or educational product | **No** |
+| Shared content is the main content of the app | **No**: records are mostly the person's own |
+| Block people or content; report people or content; chat moderation | **No**: the app has none of these and no chat. A Space owner can remove a member |
+| Sharing can be limited to invited people | **Yes**: a Space is by invitation only |
+| Content that is not in the download (online content) | **Yes**: partner offers, tips and AI Insights come from the server |
+| Cash rewards, gift cards, crypto or transferable assets | **No**: invite rewards are plan days or credits, never cash |
+
+The last five were added on 2027-01-01, when Google's questions were first seen.
 
 ## 4. Audience, ads and the other forms
 
@@ -119,7 +126,7 @@ Google does not publish the questions, so these are answers by subject.
 
 ## 5. Sign-in details for the reviewer
 
-Choose **All or some functionality is restricted**, add one set, and paste [review-notes.txt](review-notes.txt) into "Any other instructions".
+Choose **All or some functionality is restricted**, add one set, and paste [review-notes-short.txt](review-notes-short.txt) into "Any other information required to access your app": Google allows 500 characters there. [review-notes.txt](review-notes.txt) is the full version, for anywhere with more room.
 Lines in [BRACKETS] are not true yet: confirm each one, then remove its brackets. Nothing may be pasted while one is left.
 
 | Field | Value |

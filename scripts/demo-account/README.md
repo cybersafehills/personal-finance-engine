@@ -68,11 +68,12 @@ Spaces a plan first, or the reviewer cannot see budgets and goals. The console h
 
 1. `export DEMO_EMAIL='contact+playreview@cybersafehills.com'`, then run the live commands above with that email after
    `--confirm`, plus `--password-file ~/oneledger-play-review-password.txt`. Skip the sandbox purchase list.
-2. Give both Spaces a plan. This changes the live database, so the owner approves it first. It must report `UPDATE 2`:
+2. Give both Spaces a plan. This changes the live database, so the owner approves it first. It must report `UPDATE 2`.
+   `household` is the plan the app calls Personal Plus (`personal_plus` shows as Personal), and the only one with the AI allowance:
 
    ```sql
    update public.workspace_plans p
-      set plan = case w.kind when 'personal' then 'personal_plus' else 'business' end, assigned_by = 'admin'
+      set plan = case w.kind when 'personal' then 'household' else 'business' end, assigned_by = 'admin'
      from public.workspaces w, auth.users u
     where w.id = p.workspace_id and w.created_by = u.id
       and u.email = 'contact+playreview@cybersafehills.com' and w.name in ('Demo Personal', 'Demo Business');

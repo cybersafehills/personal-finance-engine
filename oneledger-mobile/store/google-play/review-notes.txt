@@ -2,21 +2,21 @@ WHAT IT IS
 OneLedger is a record book for personal and small-business money. It is not a bank, wallet or payment service. It holds no funds, moves no money, and offers no loans, trading or investments. It is operated by CyberSafeHills & Partners Ltd.
 
 SIGN IN
-On the welcome screen tap "I already have an account". Use the email and password given above. No code is needed. [CONFIRM: setup is finished on this account, so the app opens on Home.] If a guide or question appears, you can skip it. All names and amounts in this account are invented. Please use this account: new sign-ups may not be open yet.
+On the welcome screen tap "I already have an account". Use the email and password given above. No code is needed. The app opens on Home. If a guide or question appears, you can skip it. All names and amounts in this account are invented. Please use this account: new sign-ups may not be open yet.
 
 PLANS
-Nothing is sold in the Android app and it takes no payment. [CONFIRM: The Demo Personal Space already has a paid plan, so budgets and savings goals can be reviewed without buying anything.]
+Nothing is sold in the Android app and it takes no payment. Both demo Spaces already have a paid plan, so budgets and savings goals can be reviewed without buying anything.
 
 PAYMENTS
 For supported services in Rwanda, the app prepares the mobile money provider's own USSD code and opens it in the phone's dialer. The user makes the call and enters the PIN with the provider. OneLedger never asks for a PIN. Codes work only with a Rwandan SIM, so elsewhere you will see the dialer open with the code and nothing more.
 
 AUTOMATIC TRACKING (OPTIONAL, NOTIFICATION ACCESS)
-More > Settings > Automatic Tracking. Before Android's notification access page opens, a notice explains what is read and sent, and the user must tap "I agree, continue". [CONFIRM, needs PR 573 in the build: the notice names all four message types below.]
+More > Settings > Automatic Tracking. Before Android's notification access page opens, a notice explains what is read and sent, and the user must tap "I agree, continue". The notice names all four message types below.
 - Each notification is checked on the phone.
 - Only recognised money messages (MTN MoMo, Airtel Money, bank alerts, electricity receipts) are sent to the user's own OneLedger account, to add the transaction.
 - All other notifications are ignored: not saved, not sent.
 - The app does not request SMS permission or read the SMS inbox.
-- Turning access off or disconnecting the phone stops it. [CONFIRM, needs PR 573 in the build: Signing out also stops it.]
+- Turning access off or disconnecting the phone stops it. Signing out also stops it.
 It needs real messages from a Rwandan provider. All other features work without it. [ADD: link to the video, if the form has no place for it.]
 
 OTHER PERMISSIONS
