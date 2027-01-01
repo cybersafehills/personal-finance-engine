@@ -5,6 +5,7 @@ import {
   adminClient,
   cleanupSeededTransactions,
   ensureWorkspaceAndAccount,
+  kigaliNow,
   seedTransaction,
   testUserId,
 } from "./seed";
@@ -71,7 +72,7 @@ test.beforeAll(async () => {
     .eq("workspace_id", workspaceId).eq("currency", "RWF").eq("status", "active")
     .limit(1).maybeSingle();
   if (active) return; // another spec holds the single active slot
-  const now = new Date();
+  const now = kigaliNow();
   const { data: budget, error: budgetError } = await admin.from("budgets").insert({
     workspace_id: workspaceId, name: BUDGET, currency: "RWF",
     period_start: day(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))),

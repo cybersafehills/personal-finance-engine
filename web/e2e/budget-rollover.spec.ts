@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { adminClient, ensureWorkspaceAndAccount } from "./seed";
+import { adminClient, ensureWorkspaceAndAccount, kigaliNow } from "./seed";
 
 // An ACTIVE budget whose month is over used to keep saying "On track" on Home
 // and "needs attention" in the Inbox forever. Now Home says it ended and one
@@ -33,7 +33,7 @@ test.beforeAll(async () => {
   ownsActiveSlot = true;
 
   // Two months ago through last month: over, whatever day this runs.
-  const now = new Date();
+  const now = kigaliNow();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1));
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0));
   const { data: budget, error } = await admin
@@ -105,7 +105,7 @@ test("an ended active budget says it ended and starts this month's with one tap"
     .eq("name", NAME)
     .order("period_start", { ascending: true });
   expect(rows?.map((r) => r.status)).toEqual(["archived", "active"]);
-  const today = day(new Date());
+  const today = day(kigaliNow());
   const current = rows![1];
   expect(current.period_start <= today && today <= current.period_end).toBe(true);
 

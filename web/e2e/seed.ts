@@ -40,6 +40,15 @@ function resolveLocalSupabaseCredentials(): {
   return { url: status.API_URL, serviceRoleKey: status.SERVICE_ROLE_KEY };
 }
 
+/**
+ * Now, shifted so its UTC fields read as Kigali's (UTC+2, no summer time).
+ * The app's days and months are Kigali's. A spec that builds its dates from
+ * plain UTC is a day, or a whole month, behind for two hours after midnight.
+ */
+export function kigaliNow(now = new Date()): Date {
+  return new Date(now.getTime() + 2 * 3600_000);
+}
+
 export function adminClient(): SupabaseClient {
   const { url, serviceRoleKey } = resolveLocalSupabaseCredentials();
   assertNotProductionSupabaseUrl(url);
