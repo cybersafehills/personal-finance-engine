@@ -7,11 +7,11 @@ const stores = [
   { id: "android", label: "Get OneLedger on Google Play", url: ANDROID_STORE_URL, asset: "/stores/google-play.png", width: 186, height: 72 },
 ];
 const pending = stores.filter(s => !s.url);
-const note = ANDROID_FIRST ? "On Google Play in Rwanda. The iPhone app comes later." : pending.length === 2 ? "Store downloads open at launch." : pending.length ? `${pending[0].id === "ios" ? "iOS" : "Android"} downloads open at launch.` : "";
+const note = ANDROID_FIRST ? "The iPhone app comes later." : pending.length === 2 ? "Store downloads open at launch." : pending.length ? `${pending[0].id === "ios" ? "iOS" : "Android"} downloads open at launch.` : "";
 ---
 <div class:list={["store-downloads", align === "left" && "store-downloads-left", compact && "store-downloads-compact"]}>
   <div class="store-badges" role="group" aria-label="OneLedger mobile apps">
-    {(ANDROID_FIRST ? stores.filter(s => s.url) : stores).map(s => s.url ? <a href={s.url} class="store-choice" data-store={s.id} aria-label={s.label}><img src={s.asset} alt="" width={s.width} height={s.height} loading="lazy" /></a> : <button type="button" class="store-choice" data-store={s.id} disabled aria-label={`${s.label}. Downloads open at launch.`}><img src={s.asset} alt="" width={s.width} height={s.height} loading="lazy" /></button>)}
+    {stores.map(s => s.url ? <a href={s.url} class="store-choice" data-store={s.id} aria-label={s.label}><img src={s.asset} alt="" width={s.width} height={s.height} loading="lazy" /></a> : <button type="button" class="store-choice" data-store={s.id} disabled aria-label={`${s.label}. ${ANDROID_FIRST ? "The iPhone app comes later." : "Downloads open at launch."}`}><img src={s.asset} alt="" width={s.width} height={s.height} loading="lazy" /></button>)}
   </div>
   {note && <p class="store-status">{note}</p>}
 </div>

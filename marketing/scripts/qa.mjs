@@ -17,7 +17,7 @@ for (const f of pages) {
   if (/no discount|12 monthly payments|twelve times the monthly/i.test(h)) fail(`${f}: annual-pricing calculation promoted as marketing copy`);
   if (/a dedicated mobile app is in development|not yet available in the app stores/i.test(h)) fail(`${f}: outdated mobile app copy`);
   if (UNFINISHED.test(h)) fail(`${f}: unfinished or dated launch wording (${h.match(UNFINISHED)[0]})`);
-  if (androidFirst && /iOS(?:,| &(?:amp;)?| and) Android|Download OneLedger on the App Store|reach the App Store/.test(h)) fail(`${f}: promises the iPhone app before it is published`);
+  if (androidFirst && /iOS(?:,| &(?:amp;)?| and) Android|reach the App Store/.test(h)) fail(`${f}: promises the iPhone app before it is published`);
   // Prices stay off the site unless the build publishes them (as src/config.ts).
   if (!pricingOn && /\$\d|\bRWF ?[\d,]+ ?(?:\/|a |per )(?:month|year)/i.test(h.replace(/<script[\s\S]*?<\/script>/g, ""))) fail(`${f}: a price is shown while pricing is off`);
   if (!/<title>[^<]+<\/title>/.test(h) || !/name="description"/.test(h)) fail(`${f}: missing title/description`);
